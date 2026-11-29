@@ -218,29 +218,29 @@ class TestServiceRefusesToSendWithoutValidCert(unittest.TestCase):
         self.assertTrue(res["error"].startswith("CERT: "))
 
     def test_no_cert_sends_nothing(self, mock_post):
-        self._assert_refused(CzechEETService().sign_and_submit_sale(SALE, _cfg("")), mock_post)
+        self._assert_refused(CzechEETService().sign_and_submit_sale(SALE, _cfg(""), prvni_zaslani=True), mock_post)
 
     def test_wrong_password_sends_nothing(self, mock_post):
-        res = CzechEETService().sign_and_submit_sale(SALE, _cfg(self._path(), password="wrong"))
+        res = CzechEETService().sign_and_submit_sale(SALE, _cfg(self._path(), password="wrong"), prvni_zaslani=True)
         self._assert_refused(res, mock_post)
 
     def test_expired_cert_sends_nothing(self, mock_post):
-        res = CzechEETService().sign_and_submit_sale(SALE, _cfg(self._path(days_before=60, days_after=-1)))
+        res = CzechEETService().sign_and_submit_sale(SALE, _cfg(self._path(days_before=60, days_after=-1)), prvni_zaslani=True)
         self._assert_refused(res, mock_post)
 
     def test_dic_mismatch_sends_nothing(self, mock_post):
-        res = CzechEETService().sign_and_submit_sale(SALE, _cfg(self._path(cn="CZ11111111"), dic="CZ22222222"))
+        res = CzechEETService().sign_and_submit_sale(SALE, _cfg(self._path(cn="CZ11111111"), dic="CZ22222222"), prvni_zaslani=True)
         self._assert_refused(res, mock_post)
 
     def test_playground_cert_in_production_sends_nothing(self, mock_post):
         if not os.path.exists(PLAYGROUND_CERT):
             self.skipTest("Playground certificate not present")
         cfg = _cfg(PLAYGROUND_CERT, password=PLAYGROUND_PWD, environment="production")
-        self._assert_refused(CzechEETService().sign_and_submit_sale(SALE, cfg), mock_post)
+        self._assert_refused(CzechEETService().sign_and_submit_sale(SALE, cfg, prvni_zaslani=True), mock_post)
 
     def test_valid_cert_is_sent_and_signed(self, mock_post):
         mock_post.return_value = _response(POK_RESPONSE)
-        res = CzechEETService().sign_and_submit_sale(SALE, _cfg(self._path()))
+        res = CzechEETService().sign_and_submit_sale(SALE, _cfg(self._path()), prvni_zaslani=True)
         mock_post.assert_called_once()
         self.assertIn(b"wsse:Security", mock_post.call_args.kwargs["data"])
         self.assertEqual(res["eet_status"], "EVD_OK")
@@ -249,7 +249,7 @@ class TestServiceRefusesToSendWithoutValidCert(unittest.TestCase):
 
     def test_unreachable_in_online_mode_returns_pending(self, mock_post):
         mock_post.side_effect = ConnectionError("down")
-        res = CzechEETService().sign_and_submit_sale(SALE, _cfg(self._path(), eet_mode=0, offline_mode=False))
+        res = CzechEETService().sign_and_submit_sale(SALE, _cfg(self._path(), eet_mode=0, offline_mode=False), prvni_zaslani=True)
         self.assertEqual(res["eet_status"], "OFFLINE_PENDING")
         self.assertIsNone(res["fik"])
         self.assertFalse(res["is_sent_to_eet"])

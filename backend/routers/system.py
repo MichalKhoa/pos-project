@@ -803,48 +803,11 @@ def shutdown_system(request: Request):
 
     logger.info("Shutdown requested by cashier via POS interface.")
 
-    # Process completion check: Flush pending offline EET sales if present
+    # Process completion check: Flush pending offline EET sales if present.
+    # Same path as the daemon, so a resend repeats the first message (audit C3).
     try:
-        from database import SessionLocal
-        from models import SaleModel, StoreConfigModel
-        from services.eet_service import CzechEETService
-
-        db = SessionLocal()
-        config = db.query(StoreConfigModel).first()
-        if config and not config.eet_enabled:
-            logger.info("Shutdown: EET is disabled in store config, skipping offline sales flush.")
-        else:
-            pending_sales = db.query(SaleModel).filter(
-                (SaleModel.is_sent_to_eet == False) | (SaleModel.eet_status == "OFFLINE_PENDING")
-            ).all()
-
-            if pending_sales:
-                logger.info(f"Shutdown: Flushing {len(pending_sales)} pending offline EET sales...")
-            store_dict = {
-                "eic_popl": config.dic if config else "CZ00000019",
-                "dic": config.dic if config else "CZ00000019",
-                "id_jednotky": config.id_provozovny if config else "11",
-                "id_provozovny": config.id_provozovny if config else "11",
-                "id_pokl": config.id_pokl if config else "1",
-                "eet_cert_path": config.eet_cert_path if config else "",
-                "eet_cert_password": config.get_decrypted_cert_password() if config else "",
-                "eet_environment": config.eet_environment if config else "playground"
-            }
-            eet_svc = CzechEETService()
-            for sale in pending_sales:
-                sale_data = {
-                    "receiptNumber": sale.receipt_number,
-                    "totalAmount": sale.total_amount,
-                    "taxSummary": sale.tax_summary or {},
-                    "timestamp": sale.timestamp.isoformat()
-                }
-                res = eet_svc.sign_and_submit_sale(sale_data, store_dict)
-                if res.get("eet_status") == "EVD_OK":
-                    sale.fik_code = res.get("fik")
-                    sale.eet_status = "EVD_OK"
-                    sale.is_sent_to_eet = True
-            db.commit()
-        db.close()
+        from services.eet_resend_daemon import resend_pending_offline_sales
+        resend_pending_offline_sales()
     except Exception as e:
         logger.warning(f"Error processing pending sales during shutdown: {e}")
 

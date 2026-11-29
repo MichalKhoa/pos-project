@@ -1,7 +1,6 @@
 import os
 import uuid
 import shutil
-import logging
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form, status
 from sqlalchemy.orm import Session
 from typing import Optional
@@ -9,7 +8,6 @@ from database import get_db
 from models import StoreConfigModel, SaleModel
 from services.eet_service import CzechEETService
 
-logger = logging.getLogger("pos-eet-router")
 router = APIRouter(prefix="/api/v1/eet", tags=["EET 2.0 Fiscalization"])
 eet_service = CzechEETService()
 
@@ -137,50 +135,9 @@ def process_offline_queue(db: Session = Depends(get_db)):
     if config and not config.eet_enabled:
         return {"processed": 0, "status": "EET_DISABLED", "message": "EET evidování je v nastavení vypnuto."}
 
-    pending_sales = db.query(SaleModel).filter(
-        (SaleModel.is_sent_to_eet == False) | (SaleModel.eet_status == "OFFLINE_PENDING")
-    ).all()
-
-    config = db.query(StoreConfigModel).first()
-    store_dict = {
-        "eic_popl": config.dic if config else "CZ00000019",
-        "dic": config.dic if config else "CZ00000019",
-        "id_jednotky": config.id_provozovny if config else "11",
-        "id_provozovny": config.id_provozovny if config else "11",
-        "id_pokl": config.id_pokl if config else "1",
-        "eet_cert_path": config.eet_cert_path if config else "",
-        "eet_cert_password": config.get_decrypted_cert_password() if config else "",
-        "eet_environment": config.eet_environment if config else "playground"
-    }
-
-    processed_count = 0
-    synced_ids = []
-
-    for sale in pending_sales:
-        sale_data = {
-            "receiptNumber": sale.receipt_number,
-            "totalAmount": sale.total_amount,
-            "taxSummary": sale.tax_summary or {},
-            "timestamp": sale.timestamp.isoformat()
-        }
-        res = eet_service.sign_and_submit_sale(sale_data, store_dict)
-        if res.get("eet_status") == "EVD_OK" or res.get("is_sent_to_eet"):
-            sale.fik_code = res.get("pok") or res.get("fik")
-            sale.eet_status = "EVD_OK"
-            sale.is_sent_to_eet = True
-            processed_count += 1
-            synced_ids.append(sale.id)
-        else:
-            logger.warning(f"Resend sale #{sale.receipt_number} remaining offline: {res.get('error')}")
-
-
-    db.commit()
-
-    return {
-        "status": "SUCCESS",
-        "processed_count": processed_count,
-        "synced_sales": synced_ids
-    }
+    # One resend path for daemon, queue and shutdown, so every resend repeats the first message (audit C3, H4)
+    from services.eet_resend_daemon import resend_pending_offline_sales
+    return {"status": "SUCCESS", "processed_count": resend_pending_offline_sales()}
 
 
 @router.get("/audit-logs")

@@ -6,7 +6,7 @@ from typing import List, Optional, Any, Dict
 import re
 from database import get_db
 from models import SaleModel, SaleItemModel, StoreConfigModel, ReceiptSequenceModel, InvoiceSequenceModel, PresetModel, StockMovementModel, CashMovementModel
-from services.eet_service import CzechEETService
+from services.eet_service import CzechEETService, eet_amount
 from services.security_utils import parse_iso_timestamp, round_currency
 from services.hardware_profile import get_hardware_profile
 from services.pohoda_export import generate_pohoda_datapack_xml
@@ -971,14 +971,25 @@ def create_sale(request: Request, sale: CreateSaleSchema, db: Session = Depends(
     if not sale.isRefund and computed_total == 0 and float(sale.tenderedAmount or 0) > 0:
         raise HTTPException(status_code=422, detail={"code": "ZERO_TOTAL"})
 
-    # Run EET Fiscal Signing (if EET is enabled in store config)
-    sale_payload = sale.model_dump()
-    sale_payload["receiptNumber"] = assigned_receipt_number
+    # Audit C3: EET gets the timestamp as SQLite stores it (wall-clock fields, offset dropped) and
+    # the paid amount: the same values the resend daemon rebuilds from the row, so every attempt
+    # sends the same dat_trzby and celk_trzba.
+    sale_ts = parse_iso_timestamp(sale.timestamp).replace(tzinfo=None)
+    sale_payload = {
+        "receiptNumber": assigned_receipt_number,
+        "totalAmount": eet_amount(computed_total, cash_rounding),
+        "timestamp": sale_ts,
+    }
+    eet_retry_count = 0
     if config and config.eet_enabled:
         # Audit H1: EET must never stop the sale from being saved. Any failure leaves the
         # sale queued as OFFLINE_PENDING with no fiscal codes; the resend daemon retries it.
         try:
-            eet_res = eet_service.sign_and_submit_sale(sale_payload, store_dict)
+            eet_res = eet_service.sign_and_submit_sale(sale_payload, store_dict, prvni_zaslani=True)
+            # eet_retry_count counts real sends; a CERT: refusal sent nothing. An exception
+            # also means nothing was sent: send_sale_to_eet never raises once it posts.
+            if not str(eet_res.get("error") or "").startswith("CERT:"):
+                eet_retry_count = 1
         except Exception as exc:
             _fin_log.exception("EET submit failed for sale_id=%s, saved as OFFLINE_PENDING", sale.id)
             eet_res = {
@@ -1005,7 +1016,7 @@ def create_sale(request: Request, sale: CreateSaleSchema, db: Session = Depends(
         db_sale = SaleModel(
             id=sale.id,
             receipt_number=assigned_receipt_number,
-            timestamp=parse_iso_timestamp(sale.timestamp),
+            timestamp=sale_ts,
             total_amount=computed_total,           # FIN-C1: server-computed, never client
             cash_rounding=cash_rounding,           # cash only: client whole-koruna total minus exact total
             cart_discount_percent=sale.cartDiscountPercent,
@@ -1022,6 +1033,7 @@ def create_sale(request: Request, sale: CreateSaleSchema, db: Session = Depends(
             id_provozovny=store_dict["id_provozovny"],
             id_pokl=store_dict["id_pokl"],
             is_sent_to_eet=eet_res.get("is_sent_to_eet", True),
+            eet_retry_count=eet_retry_count,
             is_refund=sale.isRefund,
             original_receipt_number=sale.originalReceiptNumber,
             refund_reason=sale.refundReason,

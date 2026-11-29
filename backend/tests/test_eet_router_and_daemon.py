@@ -82,7 +82,7 @@ class TestCzechEETService(unittest.TestCase):
             "timestamp": "2026-11-19T10:00:00Z",
         }
         with self.assertRaises(ValueError):
-            svc.sign_and_submit_sale(sale_data, {})
+            svc.sign_and_submit_sale(sale_data, {}, prvni_zaslani=True)
 
         cfg = {
             "dic": "CZ00000019",
@@ -94,7 +94,7 @@ class TestCzechEETService(unittest.TestCase):
         }
 
         mock_send.return_value = {"status": "EVD_OK", "fik": "FIK-123", "pok": "POK-123"}
-        online_res = svc.sign_and_submit_sale(sale_data, cfg)
+        online_res = svc.sign_and_submit_sale(sale_data, cfg, prvni_zaslani=True)
         self.assertTrue(online_res["is_sent_to_eet"])
         self.assertEqual(online_res["eet_status"], "EVD_OK")
         self.assertEqual(online_res["fik"], "FIK-123")
@@ -103,7 +103,7 @@ class TestCzechEETService(unittest.TestCase):
         self.assertTrue(online_res["pkp"])
 
         mock_send.return_value = {"status": "OFFLINE_PENDING", "fik": None}
-        offline_res = svc.sign_and_submit_sale(sale_data, {**cfg, "offline_mode": True})
+        offline_res = svc.sign_and_submit_sale(sale_data, {**cfg, "offline_mode": True}, prvni_zaslani=True)
         self.assertFalse(offline_res["is_sent_to_eet"])
         self.assertEqual(offline_res["eet_status"], "OFFLINE_PENDING")
         self.assertTrue(offline_res["bkp"])
@@ -354,7 +354,7 @@ class TestEETRouter(TempDbTestCase):
             db.close()
 
         with patch(
-            "routers.eet.eet_service.sign_and_submit_sale",
+            "services.eet_resend_daemon.eet_service.sign_and_submit_sale",
             side_effect=[
                 {"eet_status": "EVD_OK", "is_sent_to_eet": True, "fik": "FIK-201"},
                 {"eet_status": "OFFLINE_PENDING", "is_sent_to_eet": False, "error": "still offline"},
@@ -363,7 +363,6 @@ class TestEETRouter(TempDbTestCase):
             proc_res = self.client.post("/api/v1/eet/process-queue")
             self.assertEqual(proc_res.status_code, 200)
             self.assertEqual(proc_res.json()["processed_count"], 1)
-            self.assertEqual(proc_res.json()["synced_sales"], ["s-1"])
 
         db = SessionLocal()
         try:
