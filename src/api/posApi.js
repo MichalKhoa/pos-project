@@ -227,8 +227,15 @@ export async function createSaleBackend(saleData) {
 /**
  * Helper to normalize sale object keys across frontend (camelCase) and backend (snake_case)
  */
+const UNCONFIRMED_EET = new Set(['OFFLINE_PENDING', 'ERROR']);
+
 export function normalizeSale(sale) {
   if (!sale) return sale;
+
+  // Older builds stored a made-up FIK on sales EET never confirmed (EET audit C1)
+  if (UNCONFIRMED_EET.has(sale.eet_status || sale.eetStatus)) {
+    sale = { ...sale, fik: null, pok: null, fikCode: null, fik_code: null };
+  }
 
   let rawItems = sale.items || sale.sale_items || sale.cart_items || [];
   if (typeof rawItems === 'string') {

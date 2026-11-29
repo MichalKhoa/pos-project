@@ -5,7 +5,7 @@ from sqlalchemy import create_engine, Column, Integer, String, Boolean, Float, t
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
-from migrations import run_schema_migrations, _get_column_sql_def
+from migrations import run_schema_migrations, _get_column_sql_def, clear_fabricated_fik
 
 
 class TestMigrations(unittest.TestCase):
@@ -65,6 +65,45 @@ class TestMigrations(unittest.TestCase):
             self.assertIn("cash_rounding", cols)
             value = conn.execute(text("SELECT cash_rounding FROM sales WHERE id = 'old'")).scalar()
             self.assertIn(value, (0, 0.0))
+
+
+
+class TestClearFabricatedFik(unittest.TestCase):
+    """Audit C1 clean-up: a FIK on a sale that EET never confirmed was made up by an older build."""
+
+    def test_clears_fik_only_where_eet_did_not_confirm(self):
+        engine = create_engine("sqlite:///:memory:")
+        with engine.connect() as conn:
+            conn.execute(text("CREATE TABLE sales (id VARCHAR PRIMARY KEY, eet_status VARCHAR, fik_code VARCHAR)"))
+            conn.execute(text(
+                "INSERT INTO sales VALUES ('ok', 'EVD_OK', 'real-fik'), ('off', 'OFFLINE_PENDING', 'fake-1'), "
+                "('err', 'ERROR', 'fake-2'), ('dis', 'DISABLED', NULL)"
+            ))
+            conn.commit()
+
+        self.assertEqual(clear_fabricated_fik(engine), 2)
+        self.assertEqual(clear_fabricated_fik(engine), 0)
+
+        with engine.connect() as conn:
+            fiks = dict(conn.execute(text("SELECT id, fik_code FROM sales")).fetchall())
+        self.assertEqual(fiks, {"ok": "real-fik", "off": None, "err": None, "dis": None})
+
+    def test_no_sales_table(self):
+        self.assertEqual(clear_fabricated_fik(create_engine("sqlite:///:memory:")), 0)
+
+    def test_runs_with_schema_migrations(self):
+        engine = create_engine("sqlite:///:memory:")
+        with engine.connect() as conn:
+            conn.execute(text("CREATE TABLE sales (id VARCHAR PRIMARY KEY, receipt_number VARCHAR, total_amount NUMERIC)"))
+            conn.commit()
+        run_schema_migrations(engine=engine)
+        with engine.connect() as conn:
+            conn.execute(text("UPDATE sales SET eet_status = 'OFFLINE_PENDING'"))
+            conn.execute(text("INSERT INTO sales (id, eet_status, fik_code) VALUES ('off', 'OFFLINE_PENDING', 'fake')"))
+            conn.commit()
+        run_schema_migrations(engine=engine)
+        with engine.connect() as conn:
+            self.assertIsNone(conn.execute(text("SELECT fik_code FROM sales WHERE id = 'off'")).scalar())
 
 
 if __name__ == "__main__":

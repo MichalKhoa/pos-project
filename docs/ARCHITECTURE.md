@@ -475,13 +475,15 @@ Cash refunds are rounded like cash sales (3.50 paid as 4 is refunded as 4, round
 flowchart TD
     S[Sale accepted] --> E{EET enabled?}
     E -->|no| D[eet_status = DISABLED]
-    E -->|yes| P["Sign: PKP RSA-SHA256 (PKCS#12)<br/>BKP SHA-1 of PKP"]
+    E -->|yes| C{"Certificate valid,<br/>matches DIČ and environment?"}
+    C -->|no| Q
+    C -->|yes| P["Sign: PKP RSA-SHA256 (PKCS#12)<br/>BKP SHA-1 of PKP"]
     P --> N{Send SOAP<br/>WS-Security}
     N -->|FIK received| OK[EVD_OK]
-    N -->|network error| Q[OFFLINE_PENDING<br/>is_sent_to_eet = false]
+    N -->|network error, no POK| Q[OFFLINE_PENDING<br/>fik = NULL, sale still saved]
     N -->|rejected| ERR[ERROR]
-    Q --> Dm[eet_resend_daemon<br/>or POST /eet/process-queue]
-    Dm --> N
+    Q --> Dm["resend_pending_offline_sales<br/>(daemon, /process-queue, /force-resend, shutdown)"]
+    Dm -->|"same dat_trzby and celk_trzba,<br/>prvni_zaslani = false after a real send"| C
     P --> L[(eet_audit_logs)]
     N --> L
 ```

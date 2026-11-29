@@ -534,6 +534,7 @@ def run_schema_migrations(engine=None):
                 logger.warning(f"Could not ensure index on sales.timestamp: {e}")
 
     migrate_pin_settings(engine)
+    clear_fabricated_fik(engine)
 
     if added_columns:
         logger.info(f"Schema migrations completed: {len(added_columns)} columns added: {', '.join(added_columns)}")
@@ -578,6 +579,28 @@ def migrate_pin_settings(engine) -> int:
     if rows:
         logger.info(f"PIN settings migrated for {len(rows)} store_config row(s)")
     return len(rows)
+
+
+def clear_fabricated_fik(engine) -> int:
+    """Remove FIKs that older builds made up when EET was unreachable (audit C1).
+
+    EET returns a real FIK only with EVD_OK, so a FIK on an OFFLINE_PENDING or ERROR
+    sale is fabricated. Safe to run on every start: EVD_OK rows are never touched.
+    """
+    with engine.connect() as conn:
+        has_table = conn.execute(text(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='sales'"
+        )).first()
+        if not has_table:
+            return 0
+        cleared = conn.execute(text(
+            "UPDATE sales SET fik_code = NULL "
+            "WHERE fik_code IS NOT NULL AND eet_status IN ('OFFLINE_PENDING', 'ERROR')"
+        )).rowcount
+        conn.commit()
+    if cleared:
+        logger.info(f"Cleared fabricated FIK on {cleared} sale(s)")
+    return cleared
 
 
 if __name__ == "__main__":

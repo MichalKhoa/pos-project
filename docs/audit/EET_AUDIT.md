@@ -3,6 +3,8 @@
 Scope: `backend/services/eet_service.py`, `eet_soap.py`, `eet_crypto.py`, `eet_resend_daemon.py`, `backend/routers/eet.py`, and the EET part of `backend/routers/sales.py` (`create_sale`).
 Reference: the KasaDoKapsy implementation (`lib/core/eet/*`, `background_eet_worker.dart`) and the official EET 2.0 material in `KasaDoKapsy/docs/eet_reference/` (XSD v4.1, interface description v1.2, developer seminar of 23 June 2026).
 
+Status (2026-11-30): C1, C2, C3, H1 and H4 are fixed by [`docs/plans/EET_SAFETY_PLAN.md`](../plans/EET_SAFETY_PLAN.md) (commits 7bb0713, b4990cc, ed7a29b and the Phase 4 clean-up). H2, H3, H5, H6 and M1 to M7 are still open. Line numbers below describe the code as audited.
+
 ## What works
 
 - The WS-Security signature is correct. A local check signed a message with the official playground certificate (`CA_EET-Playground-CZ00000019.p12`). xmlsec verified the signature, and the `<Trzba>` body validated against `EETXMLSchema.xsd`.
@@ -16,11 +18,13 @@ Reference: the KasaDoKapsy implementation (`lib/core/eet/*`, `background_eet_wor
 ### Critical
 
 **C1. A made-up POK is stored and printed as a real FIK.**
+*Status: Fixed in Phase 1; the Phase 4 migration `clear_fabricated_fik` removes FIKs stored by older builds.*
 When the server is unreachable in offline mode, `send_sale_to_eet` returns `pok = f"{uuid4()}-ff"` (`eet_soap.py:296-306`). The `overeni_ok` branch does the same (`eet_soap.py:269-277`). `create_sale` stores this value in `fik_code`. The printer then prints `FIK: …` under the heading "Běžný online režim", because it only checks that `fik` is set (`escpos_service.py:1162-1173`). The fake value matches the official `PokType` pattern and ends in `-ff`, the playground marker. So the customer gets a receipt that claims a registration that never happened.
 KasaDoKapsy keeps `fik = null` until a real `<Potvrzeni pok>` arrives. It also treats an EVD_OK without a POK as still pending (R3-02).
 Fix: never generate a POK. On failure, store `fik_code = NULL` and `eet_status = OFFLINE_PENDING`.
 
 **C2. A missing or bad certificate leads to fake codes and unsigned messages.**
+*Status: Fixed in Phase 1: `certificate_problem` refuses to sign or send in every environment.*
 `load_p12_certificate` catches all errors (wrong password, expired, corrupt file) and leaves `private_key = None` (`eet_crypto.py:56-60`). After that:
 - `compute_pkp_and_bkp` returns a fake SHA-256 "PKP" and a SHA-1 "BKP" of the plain seed (`eet_crypto.py:112-118`), and the receipt prints them.
 - `_build_lxml_envelope` sends the message with no `wsse:Security` header (`eet_soap.py:74-79`), also in production.
@@ -30,6 +34,7 @@ KasaDoKapsy refuses all five cases in production before it sends anything (`eet_
 Fix: in production, refuse to sign or send without a valid certificate whose DIC matches. Remove the simulation fallback from `compute_pkp_and_bkp`, or limit it to tests.
 
 **C3. A resend is not the same message as the first attempt.**
+*Status: Fixed in Phase 3: `eet_amount` and `eet_dat_trzby` rebuild the same body from the stored sale; `eet_retry_count` drives `prvni_zaslani`.*
 The seminar rule: repeat the original body with a new header (new UUID, new `dat_odesl`, `prvni_zaslani` from true to false). `dat_trzby` and the amounts stay the same.
 - `prvni_zaslani` is always `True` (`eet_service.py:81`), on resends too.
 - `celk_trzba` changes between attempts. The first attempt uses the client `totalAmount`, which is the cash-rounded value (for example 4.00) (`sales.py:975-978`). The daemon and `/process-queue` use `sale.total_amount`, the exact value (3.50) (`eet_resend_daemon.py:56`, `eet.py:157`). The amount sent to the tax authority then differs from the receipt.
@@ -41,6 +46,7 @@ Fix: store `dat_trzby`, `celk_trzba` and `send_attempts` on the sale at the firs
 ### High
 
 **H1. In online mode, an EET outage stops sales from being saved.**
+*Status: Fixed in Phase 2: the SOAP client never raises, and `create_sale` always saves the sale.*
 With `eet_mode = 0` (the default), a network failure raises `ConnectionError` (`eet_soap.py:292-294`). `create_sale` does not catch it (`sales.py:977-978`), so the API returns HTTP 500 and the sale is not written to SQLite. The server-side offline queue is never used for new sales. The sale survives only in the browser's localStorage queue, and every replay waits up to 3 s for EET again.
 The law expects the opposite: issue the receipt, then send the data as soon as the connection is back, at most 48 h later.
 Fix: always save the sale. On a connectivity failure, save it as `OFFLINE_PENDING` and let the daemon send it.
@@ -54,6 +60,7 @@ The daemon thread (every 60 s), `POST /process-queue` and `POST /force-resend` a
 Fix: use one module-level lock around `resend_pending_offline_sales`. Make both endpoints call it.
 
 **H4. `POST /process-queue` can lose confirmed POKs.**
+*Status: Fixed in Phase 3: `/process-queue` calls `resend_pending_offline_sales()`.*
 `eet.py:134-183` has no per-sale `try`. The first `ConnectionError` ends the request with HTTP 500 before `db.commit()`. Sales that EET already confirmed earlier in the same call lose their POK and get sent again. The endpoint also does not store `bkp`/`pkp`, writes no audit row, has no batch limit, and falls back to the test EIC `CZ00000019` when there is no config.
 Fix: delete the loop and call `resend_pending_offline_sales()`, as `/force-resend` already does.
 
@@ -101,10 +108,10 @@ EET 2.0 drops BKP and the normal/simplified mode flag (seminar: "Vypuštění BK
 
 | Safety | POS | KasaDoKapsy |
 |---|---|---|
-| Never fabricates a POK/FIK | no (C1) | yes |
-| Production refuses missing, foreign, playground, expired or not-yet-valid certificates | no (C2) | yes |
-| Resend reuses `dat_trzby` and amount, `prvni_zaslani=false` | no (C3) | yes |
-| Sale saved even when EET is down | no in online mode (H1) | yes |
+| Never fabricates a POK/FIK | yes (C1 fixed) | yes |
+| Production refuses missing, foreign, playground, expired or not-yet-valid certificates | yes, in every environment (C2 fixed) | yes |
+| Resend reuses `dat_trzby` and amount, `prvni_zaslani=false` | yes (C3 fixed) | yes |
+| Sale saved even when EET is down | yes (H1 fixed) | yes |
 | Terminal vs retryable failure classes | no (H2) | yes |
 | XSD pre-flight validation | no (M1) | yes |
 | 48 h deadline reminders | no (M3) | yes |
