@@ -1,6 +1,6 @@
 # EET Safety: Implementation Plan (C1, C2, C3, H1)
 
-Status: APPROVED 2026-11-29 with the default decisions in section 3. Phase 1 committed (7bb0713). Phase 2 committed (b4990cc). Phase 3 done (not committed). Phase 4 is next.
+Status: APPROVED 2026-11-29 with the default decisions in section 3. Phase 1 committed (7bb0713). Phase 2 committed (b4990cc). Phase 3 committed (ed7a29b). Phase 4 done (not committed).
 Source: [`docs/audit/EET_AUDIT.md`](../audit/EET_AUDIT.md). projectmem issues #0016 (C1), #0017 (C2), #0018 (C3), #0019 (H1).
 Reference implementation: KasaDoKapsy `lib/core/eet/eet_dispatcher.dart` and `eet_soap_client.dart`.
 
@@ -90,6 +90,8 @@ Each phase is one commit with its tests. Write the failing repro first, then the
 2. Phase 3 review notes to decide here:
    - Rows queued by an older build that the old daemon never retried have `eet_retry_count = 0` although they were sent once. A one-time `UPDATE` to 1 is possible, but it must not touch rows refused with `CERT:` after the upgrade.
    - `dat_trzby` is computed from the stored wall-clock fields read as UTC. A client timestamp with a non-UTC offset, or a missing one (Prague fallback), gives the wrong instant. The React client always sends `…Z`. Fixing it changes stored timestamps, so it is a separate change.
+   - Decision (Phase 4): no change for either note. A legacy row with count 0 is resent once with `prvni_zaslani=true`; the flag is informational and the body stays the same, so the cost is one wrong flag. A one-time `UPDATE` cannot tell those rows from post-upgrade `CERT:` refusals without a new marker. The timestamp issue stays a separate change.
+   - `clear_fabricated_fik` runs only from `run_schema_migrations`. `settings_gui.py` calls `migrate_pin_settings` only to check the Admin PIN and never reads sales, so it does not need it.
 3. Update `docs/audit/EET_AUDIT.md`: mark C1, C2, C3, H1 and H4 as fixed, and add a section on `docs/ARCHITECTURE.md` if the EET flow is described there.
 4. Quality gates: backend unit tests, `npm run test`, `npm run lint`, `npm run build`.
 5. Run `/code-review high`, as CLAUDE.md requires for EET and SQLite migrations. Fix or report every finding.
