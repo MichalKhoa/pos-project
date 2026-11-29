@@ -45,7 +45,6 @@ class CzechEETService:
         cert_path = store_config.get("eet_cert_path") or ""
         cert_password = store_config.get("eet_cert_password") or ""
         environment = store_config.get("eet_environment") or "playground"
-        offline_mode = bool(store_config.get("offline_mode") or store_config.get("eet_mode") == 1)
 
         current_year = datetime.now(timezone.utc).strftime("%Y")
         receipt_number = sale_data.get("receiptNumber") or sale_data.get("receipt_number") or f"{current_year}-000001"
@@ -56,8 +55,20 @@ class CzechEETService:
         ts_dt = parse_iso_timestamp(sale_data.get("timestamp"))
         dat_trzby = ts_dt.strftime("%Y-%m-%dT%H:%M:%SZ")
 
-        # 1. Cryptographic PKP & BKP Calculation
+        # 1. Cryptographic PKP & BKP Calculation, only with a valid certificate that matches the DIC (audit C2)
         crypto_mgr = self.get_crypto_manager(cert_path, cert_password)
+        problem = crypto_mgr.certificate_problem(eic_popl, environment)
+        if problem:
+            logger.error(f"EET not sent for receipt {receipt_number}: {problem}")
+            return {
+                "pok": None,
+                "fik": None,
+                "bkp": None,
+                "pkp": None,
+                "eet_status": "OFFLINE_PENDING",
+                "is_sent_to_eet": False,
+                "error": f"CERT: {problem}",
+            }
         pkp, bkp = crypto_mgr.compute_pkp_and_bkp(
             eic_popl=eic_popl,
             id_jednotky=id_jednotky,
@@ -68,7 +79,7 @@ class CzechEETService:
         )
 
         # 2. Submit WS-Security Signed SOAP XML message
-        soap_client = EETSoapClient(environment=environment, offline_mode=offline_mode)
+        soap_client = EETSoapClient(environment=environment)
         eet_res = soap_client.send_sale_to_eet(
             eic_popl=eic_popl,
             id_jednotky=id_jednotky,
@@ -81,8 +92,7 @@ class CzechEETService:
             prvni_zaslani=True,
             overeni=False,
             private_key=crypto_mgr.private_key,
-            certificate=crypto_mgr.certificate,
-            offline_mode=offline_mode
+            certificate=crypto_mgr.certificate
         )
 
         return {
@@ -91,7 +101,8 @@ class CzechEETService:
             "bkp": bkp,
             "pkp": pkp,
             "eet_status": eet_res.get("status", "EVD_OK"),
-            "is_sent_to_eet": eet_res.get("status") == "EVD_OK"
+            "is_sent_to_eet": eet_res.get("status") == "EVD_OK",
+            "error": eet_res.get("error"),
         }
 
     def verify_eet_connection(self, store_config: Dict[str, Any]) -> Dict[str, Any]:
@@ -110,6 +121,18 @@ class CzechEETService:
         dat_trzby = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
         crypto_mgr = self.get_crypto_manager(cert_path, cert_password)
+        cert_info = crypto_mgr.get_certificate_info()
+        problem = crypto_mgr.certificate_problem(eic_popl, environment)
+        if problem:
+            return {
+                "status": "ERROR",
+                "environment": environment,
+                "pok": None,
+                "fik": None,
+                "bkp": None,
+                "certificate_info": cert_info,
+                "detail": f"CERT: {problem}",
+            }
         pkp, bkp = crypto_mgr.compute_pkp_and_bkp(
             eic_popl=eic_popl,
             id_jednotky=id_jednotky,
@@ -135,10 +158,8 @@ class CzechEETService:
             certificate=crypto_mgr.certificate
         )
 
-        cert_info = crypto_mgr.get_certificate_info()
-
         return {
-            "status": "SUCCESS" if eet_res.get("status") in ["EVD_OK", "VERIFIED_OFFLINE"] else "ERROR",
+            "status": "SUCCESS" if eet_res.get("status") in ["VERIFIED", "EVD_OK"] else "ERROR",
             "environment": environment,
             "pok": eet_res.get("pok"),
             "fik": eet_res.get("fik"),

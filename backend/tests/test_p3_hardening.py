@@ -9,7 +9,6 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")
 
 from routers.sales import SaleItemSchema
 from services.eet_service import CzechEETService
-from services.eet_soap import EETSoapClient
 from services.eet_resend_daemon import resend_pending_offline_sales
 from services.escpos_service import print_receipt_logo
 from migrations import run_schema_migrations
@@ -68,43 +67,8 @@ class TestP3Hardening(unittest.TestCase):
             resend_pending_offline_sales()
         self.assertIn("Missing DIC configuration", str(ctx.exception))
 
-    # 3. EET-M1: Raise on network failure even in non-prod when offline_mode=False
-    @patch("services.eet_soap.requests.post")
-    def test_eet_soap_network_failure_raises_when_online(self, mock_post):
-        mock_post.side_effect = ConnectionError("Network unreachable")
-        client = EETSoapClient(environment="playground", offline_mode=False)
-
-        with self.assertRaises(ConnectionError) as ctx:
-            client.send_sale_to_eet(
-                eic_popl="CZ12345678",
-                id_jednotky="11",
-                id_pokl="1",
-                porad_cis="2026-000001",
-                dat_trzby="2026-09-12T10:00:00Z",
-                celk_trzba=100.0,
-                pkp="DUMMY_PKP",
-                bkp="12345678-12345678-12345678-12345678-12345678"
-            )
-        self.assertIn("EET communication failed", str(ctx.exception))
-
-    @patch("services.eet_soap.requests.post")
-    def test_eet_soap_network_failure_fallback_when_offline_mode(self, mock_post):
-        mock_post.side_effect = ConnectionError("Network unreachable")
-        client = EETSoapClient(environment="playground", offline_mode=True)
-
-        res = client.send_sale_to_eet(
-            eic_popl="CZ12345678",
-            id_jednotky="11",
-            id_pokl="1",
-            porad_cis="2026-000001",
-            dat_trzby="2026-09-12T10:00:00Z",
-            celk_trzba=100.0,
-            pkp="DUMMY_PKP",
-            bkp="12345678-12345678-12345678-12345678-12345678"
-        )
-        self.assertEqual(res["status"], "OFFLINE_PENDING")
-        self.assertFalse(res["is_sent_to_eet"])
-        self.assertIn("Endpoint unreachable", res["error"])
+    # 3. EET-M1 network-failure behaviour moved to test_eet_safety.py (audit C1/H1:
+    #    the client returns OFFLINE_PENDING with no POK and never raises).
 
     # 4. PRN-H3: Cap logo base64 size before decode
     def test_print_receipt_logo_oversized_skipped(self):
