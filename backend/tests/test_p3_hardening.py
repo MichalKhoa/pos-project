@@ -42,7 +42,7 @@ class TestP3Hardening(unittest.TestCase):
             "timestamp": "2026-09-12T10:00:00Z"
         }
         with self.assertRaises(ValueError) as ctx:
-            service.sign_and_submit_sale(dummy_sale, {})
+            service.sign_and_submit_sale(dummy_sale, {}, prvni_zaslani=True)
         self.assertIn("Missing DIC configuration", str(ctx.exception))
 
         with self.assertRaises(ValueError) as ctx:

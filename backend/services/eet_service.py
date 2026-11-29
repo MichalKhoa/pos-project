@@ -15,6 +15,19 @@ CA_EET_URLS = {
 }
 
 
+def eet_dat_trzby(dt: datetime) -> str:
+    """EET dat_trzby in UTC. A naive value is UTC already (how SQLite returns sales.timestamp)."""
+    if dt.tzinfo is not None:
+        dt = dt.astimezone(timezone.utc)
+    return dt.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def eet_amount(total_amount, cash_rounding) -> float:
+    """EET celk_trzba: the amount the customer paid, exact total plus cash rounding (audit C3)."""
+    from services.security_utils import round_currency
+    return round_currency(float(total_amount or 0) + float(cash_rounding or 0))
+
+
 class CzechEETService:
     """
     EET 2.0 (v4.1 API) Complete Fiscalization Service.
@@ -32,10 +45,13 @@ class CzechEETService:
             self.crypto_managers[cache_key] = EETCryptoManager(cert_path, cert_password)
         return self.crypto_managers[cache_key]
 
-    def sign_and_submit_sale(self, sale_data: Dict[str, Any], store_config: Dict[str, Any]) -> Dict[str, Any]:
+    def sign_and_submit_sale(
+        self, sale_data: Dict[str, Any], store_config: Dict[str, Any], *, prvni_zaslani: bool
+    ) -> Dict[str, Any]:
         """
         Calculates PKP & BKP codes, formats EET v4.1 XML message,
         and submits to Financial Administration API (or stores offline).
+        prvni_zaslani is False for every send after the first real one (audit C3).
         """
         eic_popl = store_config.get("eic_popl") or store_config.get("dic")
         if not eic_popl:
@@ -50,10 +66,12 @@ class CzechEETService:
         receipt_number = sale_data.get("receiptNumber") or sale_data.get("receipt_number") or f"{current_year}-000001"
         total_amount = float(sale_data.get("totalAmount") or sale_data.get("total_amount") or 0.0)
 
-        # Format ISO timestamp safely using Czech / UTC timezone helper
-        from services.security_utils import parse_iso_timestamp
-        ts_dt = parse_iso_timestamp(sale_data.get("timestamp"))
-        dat_trzby = ts_dt.strftime("%Y-%m-%dT%H:%M:%SZ")
+        # Callers pass the stored datetime so every attempt computes the same dat_trzby (audit C3)
+        ts_dt = sale_data.get("timestamp")
+        if not isinstance(ts_dt, datetime):
+            from services.security_utils import parse_iso_timestamp
+            ts_dt = parse_iso_timestamp(ts_dt)
+        dat_trzby = eet_dat_trzby(ts_dt)
 
         # 1. Cryptographic PKP & BKP Calculation, only with a valid certificate that matches the DIC (audit C2)
         crypto_mgr = self.get_crypto_manager(cert_path, cert_password)
@@ -89,7 +107,7 @@ class CzechEETService:
             celk_trzba=total_amount,
             pkp=pkp,
             bkp=bkp,
-            prvni_zaslani=True,
+            prvni_zaslani=prvni_zaslani,
             overeni=False,
             private_key=crypto_mgr.private_key,
             certificate=crypto_mgr.certificate

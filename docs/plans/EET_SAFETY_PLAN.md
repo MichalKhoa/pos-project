@@ -1,6 +1,6 @@
 # EET Safety: Implementation Plan (C1, C2, C3, H1)
 
-Status: APPROVED 2026-11-29 with the default decisions in section 3. Phase 1 committed (7bb0713). Phase 2 done (not committed). Phase 3 is next.
+Status: APPROVED 2026-11-29 with the default decisions in section 3. Phase 1 committed (7bb0713). Phase 2 committed (b4990cc). Phase 3 done (not committed). Phase 4 is next.
 Source: [`docs/audit/EET_AUDIT.md`](../audit/EET_AUDIT.md). projectmem issues #0016 (C1), #0017 (C2), #0018 (C3), #0019 (H1).
 Reference implementation: KasaDoKapsy `lib/core/eet/eet_dispatcher.dart` and `eet_soap_client.dart`.
 
@@ -78,7 +78,7 @@ Each phase is one commit with its tests. Write the failing repro first, then the
    - `sign_and_submit_sale` takes an explicit `prvni_zaslani` and passes it through to `send_sale_to_eet`, instead of hard-coding `True` (`eet_service.py:81`).
 2. `create_sale`: compute the amount with `eet_amount(computed_total, cash_rounding)`, not the client `totalAmount`. Compute `dat_trzby` with `eet_dat_trzby` from the same datetime that is stored. Store `eet_retry_count = 1` when a send was attempted, and `0` when EET is off.
 3. `eet_resend_daemon.py`: build the sale data from `sale.total_amount`, `sale.cash_rounding` and `sale.timestamp`. Pass `prvni_zaslani = (sale.eet_retry_count or 0) == 0`, then increment the counter. Do not count attempts refused with a `CERT:` error: nothing was sent, so the next real send is still the first one (review finding from Phase 1). On success, also store `pkp_code` (today only `bkp_code` is stored).
-4. `routers/eet.py` `process_offline_queue`: replace its body with `resend_pending_offline_sales()`. Keep the response keys `status` and `processed_count`. `synced_sales` becomes a list of sale ids that `resend_pending_offline_sales` returns next to the count. Check the frontend callers of `/process-queue` first. If nothing reads `synced_sales`, drop the key.
+4. `routers/eet.py` `process_offline_queue`, and the shutdown flush in `routers/system.py` (a fourth send path found during Phase 3): replace the body with `resend_pending_offline_sales()`. Keep the response keys `status` and `processed_count`. `synced_sales` becomes a list of sale ids that `resend_pending_offline_sales` returns next to the count. Check the frontend callers of `/process-queue` first. If nothing reads `synced_sales`, drop the key.
 5. Tests:
    - capture the XML of the first attempt and of the resend, and assert that `dat_trzby` and `celk_trzba` are equal and that `prvni_zaslani` is true and then false
    - a cash rounding of +0.50 is included in `celk_trzba`
@@ -87,10 +87,13 @@ Each phase is one commit with its tests. Write the failing repro first, then the
 ### Phase 4: data clean-up and final check
 
 1. `migrations.py`: add `clear_fabricated_fik(engine)`, a single `UPDATE`, run once. It is safe to run again because it only touches rows that are not `EVD_OK`. Call it next to `migrate_pin_settings`, in both call sites. Add a test on a temporary SQLite database.
-2. Update `docs/audit/EET_AUDIT.md`: mark C1, C2, C3, H1 and H4 as fixed, and add a section on `docs/ARCHITECTURE.md` if the EET flow is described there.
-3. Quality gates: backend unit tests, `npm run test`, `npm run lint`, `npm run build`.
-4. Run `/code-review high`, as CLAUDE.md requires for EET and SQLite migrations. Fix or report every finding.
-5. Run `record_fix` for #0016 to #0019.
+2. Phase 3 review notes to decide here:
+   - Rows queued by an older build that the old daemon never retried have `eet_retry_count = 0` although they were sent once. A one-time `UPDATE` to 1 is possible, but it must not touch rows refused with `CERT:` after the upgrade.
+   - `dat_trzby` is computed from the stored wall-clock fields read as UTC. A client timestamp with a non-UTC offset, or a missing one (Prague fallback), gives the wrong instant. The React client always sends `…Z`. Fixing it changes stored timestamps, so it is a separate change.
+3. Update `docs/audit/EET_AUDIT.md`: mark C1, C2, C3, H1 and H4 as fixed, and add a section on `docs/ARCHITECTURE.md` if the EET flow is described there.
+4. Quality gates: backend unit tests, `npm run test`, `npm run lint`, `npm run build`.
+5. Run `/code-review high`, as CLAUDE.md requires for EET and SQLite migrations. Fix or report every finding.
+6. Run `record_fix` for #0016 to #0019.
 
 ## 5. Out of scope (later batches)
 

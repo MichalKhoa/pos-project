@@ -4,7 +4,7 @@ import threading
 from datetime import datetime, timezone
 from database import SessionLocal
 from models import SaleModel, StoreConfigModel, EetAuditLogModel
-from services.eet_service import CzechEETService
+from services.eet_service import CzechEETService, eet_amount
 
 logger = logging.getLogger("pos-eet-resend-daemon")
 eet_service = CzechEETService()
@@ -51,16 +51,20 @@ def resend_pending_offline_sales():
         consecutive_errors = 0
 
         for sale in pending_sales:
+            # Audit C3: rebuild exactly what the first attempt sent, from the stored fields
             sale_data = {
                 "receiptNumber": sale.receipt_number,
-                "totalAmount": sale.total_amount,
-                "taxSummary": sale.tax_summary or {},
-                "timestamp": sale.timestamp.isoformat()
+                "totalAmount": eet_amount(sale.total_amount, sale.cash_rounding),
+                "timestamp": sale.timestamp,
             }
-            sale.eet_retry_count = (sale.eet_retry_count or 0) + 1
 
             try:
-                res = eet_service.sign_and_submit_sale(sale_data, store_dict)
+                res = eet_service.sign_and_submit_sale(
+                    sale_data, store_dict, prvni_zaslani=(sale.eet_retry_count or 0) == 0
+                )
+                # eet_retry_count counts real sends; a CERT: refusal sent nothing
+                if not str(res.get("error") or "").startswith("CERT:"):
+                    sale.eet_retry_count = (sale.eet_retry_count or 0) + 1
                 status_code = res.get("eet_status", "EVD_OK")
                 fik = res.get("fik")
                 bkp = res.get("bkp")
@@ -68,6 +72,7 @@ def resend_pending_offline_sales():
                 if status_code == "EVD_OK" and fik:
                     sale.fik_code = fik
                     sale.bkp_code = bkp
+                    sale.pkp_code = res.get("pkp")
                     sale.eet_status = "EVD_OK"
                     sale.is_sent_to_eet = True
                     consecutive_errors = 0
