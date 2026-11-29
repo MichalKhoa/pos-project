@@ -1,6 +1,6 @@
 # EET Safety: Implementation Plan (C1, C2, C3, H1)
 
-Status: APPROVED 2026-11-29 with the default decisions in section 3. Phase 1 done (not committed). Phase 2 is next.
+Status: APPROVED 2026-11-29 with the default decisions in section 3. Phase 1 committed (7bb0713). Phase 2 done (not committed). Phase 3 is next.
 Source: [`docs/audit/EET_AUDIT.md`](../audit/EET_AUDIT.md). projectmem issues #0016 (C1), #0017 (C2), #0018 (C3), #0019 (H1).
 Reference implementation: KasaDoKapsy `lib/core/eet/eet_dispatcher.dart` and `eet_soap_client.dart`.
 

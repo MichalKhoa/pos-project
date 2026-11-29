@@ -975,7 +975,20 @@ def create_sale(request: Request, sale: CreateSaleSchema, db: Session = Depends(
     sale_payload = sale.model_dump()
     sale_payload["receiptNumber"] = assigned_receipt_number
     if config and config.eet_enabled:
-        eet_res = eet_service.sign_and_submit_sale(sale_payload, store_dict)
+        # Audit H1: EET must never stop the sale from being saved. Any failure leaves the
+        # sale queued as OFFLINE_PENDING with no fiscal codes; the resend daemon retries it.
+        try:
+            eet_res = eet_service.sign_and_submit_sale(sale_payload, store_dict)
+        except Exception as exc:
+            _fin_log.exception("EET submit failed for sale_id=%s, saved as OFFLINE_PENDING", sale.id)
+            eet_res = {
+                "fik": None,
+                "bkp": None,
+                "pkp": None,
+                "eet_status": "OFFLINE_PENDING",
+                "error": f"{type(exc).__name__}: {exc}",
+            }
+        eet_res["is_sent_to_eet"] = eet_res.get("eet_status") == "EVD_OK"
     else:
         eet_res = {
             "fik": None,
