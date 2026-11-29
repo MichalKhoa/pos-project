@@ -93,7 +93,10 @@ class TestEETCryptoManagerEdgeCases(unittest.TestCase):
         self.assertEqual(seed, "CZ12345678|11|POS-01|2026-0001|2026-07-31T11:00:00Z|150.50")
 
     def test_bkp_hash_structure_and_length(self):
-        mgr = EETCryptoManager()
+        cert_path = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "certs", "CA_EET-Playground-CZ00000019.p12"))
+        if not os.path.exists(cert_path):
+            self.skipTest("Playground certificate not present")
+        mgr = EETCryptoManager(cert_path, "aaaa1111")
         pkp, bkp = mgr.compute_pkp_and_bkp(
             eic_popl="CZ12345678",
             id_jednotky="11",

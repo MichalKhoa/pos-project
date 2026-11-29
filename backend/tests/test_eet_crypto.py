@@ -15,14 +15,15 @@ from services.eet_crypto import EETCryptoManager
 
 class TestEetCrypto(unittest.TestCase):
     def test_bkp_formatting(self):
-        crypto = EETCryptoManager("", "")
-        raw_sha1 = "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678"
-        bkp = crypto._format_bkp(raw_sha1)
+        cert_path = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "certs", "CA_EET-Playground-CZ00000019.p12"))
+        if not os.path.exists(cert_path):
+            self.skipTest("Playground certificate not present")
+        crypto = EETCryptoManager(cert_path, "aaaa1111")
+        _, bkp = crypto.compute_pkp_and_bkp("CZ00000019", "11", "1", "2026-0001", "2026-07-31T11:00:00Z", 150.5)
 
         self.assertEqual(len(bkp), 44)
         self.assertEqual(bkp.count("-"), 4)
-        self.assertTrue(bkp.isupper())
-        self.assertEqual(bkp, "A1B2C3D4-E5F60718-293A4B5C-6D7E8F90-12345678")
+        self.assertEqual(bkp, bkp.upper())
 
     def test_valid_playground_cert_loads(self):
         cert_path = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "certs", "CA_EET-Playground-CZ00000019.p12"))

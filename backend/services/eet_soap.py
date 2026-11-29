@@ -30,11 +30,10 @@ class EETSoapClient:
     """
 
 
-    def __init__(self, environment: str = "playground", timeout: float = 3.0, offline_mode: bool = False):
+    def __init__(self, environment: str = "playground", timeout: float = 3.0):
         self.environment = environment
         self.url = PRODUCTION_URL if environment == "production" else PLAYGROUND_URL
         self.timeout = timeout
-        self.offline_mode = offline_mode
 
     def _build_lxml_envelope(
         self,
@@ -221,14 +220,15 @@ class EETSoapClient:
         prvni_zaslani: bool = True,
         overeni: bool = False,
         private_key: Optional[Any] = None,
-        certificate: Optional[Any] = None,
-        offline_mode: Optional[bool] = None
+        certificate: Optional[Any] = None
     ) -> Dict[str, Any]:
         """
         Sends transaction payload to EET SOAP Endpoint and parses response POK code.
         """
-        if offline_mode is None:
-            offline_mode = self.offline_mode
+        if private_key is None or certificate is None:
+            # Audit C2: never send an unsigned message.
+            return {"status": "ERROR", "pok": None, "fik": None, "bkp": bkp, "pkp": pkp,
+                    "error": "CERT: no signing key loaded, nothing sent"}
 
         payload = self.build_soap_payload(
             eic_popl=eic_popl,
@@ -267,10 +267,11 @@ class EETSoapClient:
                         "raw_response": response.text
                     }
                 elif parsed_res.get("overeni_ok"):
+                    # Verification mode never issues a POK (audit C1: do not invent one).
                     return {
-                        "status": "EVD_OK",
-                        "pok": f"{uuid.uuid4()}-ff",
-                        "fik": f"{uuid.uuid4()}-ff",
+                        "status": "VERIFIED",
+                        "pok": None,
+                        "fik": None,
                         "bkp": bkp,
                         "pkp": pkp,
                         "raw_response": response.text
@@ -282,28 +283,24 @@ class EETSoapClient:
                         "bkp": bkp,
                         "pkp": pkp
                     }
-
-            logger.warning(f"EET SOAP Endpoint returned status {response.status_code}")
-            network_error = f"EET SOAP Endpoint returned status {response.status_code}"
+                network_error = "EET response contained no POK"
+            else:
+                network_error = f"EET SOAP Endpoint returned status {response.status_code}"
+            logger.warning(network_error)
         except Exception as e:
             logger.warning(f"EET SOAP Request unreachable/timed out: {e}")
             network_error = str(e)
 
-        # EET-M1: Raise on network failure even in non-prod when offline_mode=False
-        if not offline_mode:
-            raise ConnectionError(f"EET communication failed: {network_error}")
-
-        # Simulated POK for offline fallback
-        simulated_pok = f"{uuid.uuid4()}-ff"
-
+        # Audit C1/H1: never fabricate a POK and never raise. The sale stays pending
+        # with no FIK, and the resend daemon sends it again later.
         return {
-            "status": "OFFLINE_PENDING" if not overeni else "VERIFIED_OFFLINE",
-            "pok": simulated_pok,
-            "fik": simulated_pok,
+            "status": "OFFLINE_PENDING",
+            "pok": None,
+            "fik": None,
             "bkp": bkp,
             "pkp": pkp,
             "is_sent_to_eet": False,
-            "error": f"Endpoint unreachable ({network_error}), fallback to local BKP/PKP"
+            "error": f"Endpoint unreachable ({network_error})"
         }
 
     def parse_response(self, response_xml: str) -> Dict[str, Any]:
