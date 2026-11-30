@@ -998,6 +998,12 @@ export async function saveStoreConfigBackend(storeConfig) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body)
     });
+    if (res.status === 422) {
+      // Refused by validation (e.g. IČO, DIČ, EET IDs): nothing was stored. detail is the message to show.
+      const err = await res.json().catch(() => ({}));
+      const detail = typeof err.detail === 'string' ? err.detail : err.detail?.message;
+      return { status: 'ERROR', message: detail || 'HTTP error 422', detail, field: err.detail?.field };
+    }
     if (!res.ok) throw new Error(`HTTP error ${res.status}`);
     const data = await res.json();
     invalidateApiCache('config');

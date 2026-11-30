@@ -45,9 +45,8 @@ class TestP3Hardening(unittest.TestCase):
             service.sign_and_submit_sale(dummy_sale, {}, prvni_zaslani=True)
         self.assertIn("Missing DIC configuration", str(ctx.exception))
 
-        with self.assertRaises(ValueError) as ctx:
-            service.verify_eet_connection({})
-        self.assertIn("Missing DIC configuration", str(ctx.exception))
+        # /verify reports a missing DIC as an ERROR result (audit M1)
+        self.assertEqual(service.verify_eet_connection({})["status"], "ERROR")
 
     @patch("services.eet_resend_daemon.SessionLocal")
     def test_eet_resend_daemon_missing_dic_raises(self, mock_session_factory):

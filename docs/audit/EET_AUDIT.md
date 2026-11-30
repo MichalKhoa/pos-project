@@ -3,7 +3,7 @@
 Scope: `backend/services/eet_service.py`, `eet_soap.py`, `eet_crypto.py`, `eet_resend_daemon.py`, `backend/routers/eet.py`, and the EET part of `backend/routers/sales.py` (`create_sale`).
 Reference: the KasaDoKapsy implementation (`lib/core/eet/*`, `background_eet_worker.dart`) and the official EET 2.0 material in `KasaDoKapsy/docs/eet_reference/` (XSD v4.1, interface description v1.2, developer seminar of 23 June 2026).
 
-Status (2026-11-30): C1, C2, C3, H1 and H4 are fixed by [`docs/plans/EET_SAFETY_PLAN.md`](../plans/EET_SAFETY_PLAN.md) (commits 7bb0713, b4990cc, ed7a29b and the Phase 4 clean-up). H2, H3, H5, H6 and M1 to M7 are still open. Line numbers below describe the code as audited.
+Status (2026-11-30): C1, C2, C3, H1 and H4 are fixed by [`docs/plans/EET_SAFETY_PLAN.md`](../plans/EET_SAFETY_PLAN.md) (commits 7bb0713, b4990cc, ed7a29b and the Phase 4 clean-up). H2 and H3 (commit 6796979), H5 and H6 (b010231), M1 and M7 (a1f7d66), M3 and M5 (Phase 4) and M4 (Phase 5) are fixed by [`docs/plans/EET_REMAINING_PLAN.md`](../plans/EET_REMAINING_PLAN.md). M2 is mostly fixed (a naive non-UTC client timestamp remains) and M6 is tracked as audit C1 (Batch G). Line numbers below describe the code as audited.
 
 ## What works
 
@@ -52,10 +52,12 @@ The law expects the opposite: issue the receipt, then send the data as soon as t
 Fix: always save the sale. On a connectivity failure, save it as `OFFLINE_PENDING` and let the daemon send it.
 
 **H2. Permanent rejections are retried forever and block the queue.**
+*Status: Fixed in Phase 1: a rejection is a terminal `ERROR` and leaves the queue.*
 Every `<Chyba kod≠0>` becomes `status = ERROR` with `is_sent_to_eet = False`. The daemon query selects those rows again (`eet_resend_daemon.py:24-26`), oldest first, 20 at a time, and stops after 3 consecutive failures. So 3 permanently rejected old sales at the head of the queue stop every newer sale from being sent. Nothing tells apart `kod = -1` (temporary server error, retry) from `kod > 0` (rejection, do not retry).
 KasaDoKapsy classifies failures as connectivity, certificate, validation or rejected (`EetFailureKind`). Rejections become a terminal `ERROR` and leave the queue.
 
 **H3. Nothing stops two senders from submitting the same sale at the same time.**
+*Status: Fixed in Phase 1: one lock around `resend_pending_offline_sales`.*
 The daemon thread (every 60 s), `POST /process-queue` and `POST /force-resend` all read the same pending rows with no lock and no claim flag. One sale can be sent twice, both times with `prvni_zaslani = true`.
 Fix: use one module-level lock around `resend_pending_offline_sales`. Make both endpoints call it.
 
@@ -65,12 +67,14 @@ Fix: use one module-level lock around `resend_pending_offline_sales`. Make both 
 Fix: delete the loop and call `resend_pending_offline_sales()`, as `/force-resend` already does.
 
 **H5. The certificate cache and the upload can keep an old certificate or delete the active one.**
+*Status: Fixed in Phase 2: an upload is validated in a temp file first, and the cache key includes the file's mtime, inode and size.*
 - `get_crypto_manager` caches managers by `"path:password"` and never clears the cache (`eet_service.py:28-33`). A renewed certificate uploaded with the same filename and the same password overwrites the file, but the old certificate stays in use until a restart. The status page also keeps showing the old expiry date. A failed load is cached too.
 - `upload-cert` writes to `CERTS_DIR/<filename>` before it validates the file. If validation fails, it calls `os.remove`. When the upload has the same name as the active certificate, the active certificate is deleted while the config still points to it.
 
 Fix: write to a temporary file, validate it, then move it into place. Clear the cache entry for that path after a successful upload.
 
 **H6. The environment choice is not validated, and test responses are accepted in production.**
+*Status: Fixed in Phase 2: only playground and production are accepted, and a test response in production is a terminal `ERROR`.*
 Any value other than `"production"` selects the playground (`eet_soap.py:35`), and `upload-cert` accepts any string. A typo such as `"prod"` sends live sales to the playground. They get `EVD_OK` with `-ff` POKs that are not legally valid. Nothing checks the `test="true"` attribute or the `-ff` suffix.
 Fix: accept only `playground` or `production`. When the environment is production, treat a response with `test="true"` or a `-ff` POK as an error.
 KasaDoKapsy does not check the `test` flag either.
@@ -78,6 +82,7 @@ KasaDoKapsy does not check the `test` flag either.
 ### Medium
 
 **M1. No validation against the XSD before sending.**
+*Status: Fixed in Phase 3: one validator for the settings save and the send (`store_identity.py`).*
 The XSD requires: EIC `CZ\d{8,10}`, `id_jednotky` an integer from 1 to 999999999, `id_pokl` at most 20 characters, `porad_cis` at most 25 characters from `[0-9a-zA-Z.,:;/#-_ ]`, an amount below 100 000 000, and no `-0.00`. The builder accepts invalid values without complaint. The local check confirmed this: a body that fails the XSD was built with no error. `create_sale` also accepts a receipt number from the client if it is unique (`sales.py:915-917`). An invalid value leads to an EET rejection and then to the H2 loop.
 KasaDoKapsy validates all of these before it sends (`isValidDic`, `isValidIdProvozovny`, `isValidIdPokladny`, `isValidPoradCis`, amount bounds).
 
@@ -86,13 +91,16 @@ KasaDoKapsy validates all of these before it sends (`isValidDic`, `isValidIdProv
 Fix: call `.astimezone(timezone.utc)` before formatting, or store the string once (C3).
 
 **M3. No monitoring of the 48 h deadline.**
+*Status: Fixed in Phase 4: `/status` returns `deadline_level`, and a banner shows at 24 h and 44 h.*
 The daemon retries silently. Nothing warns the cashier when the oldest unsent sale approaches 48 h.
 KasaDoKapsy warns at 24 h and 44 h (`EetDeadlines`, `background_eet_worker.dart`).
 
 **M4. Leftovers from EET 1.0.**
+*Status: Fixed in Phase 5: the receipt prints "EET 2.0" with a FIK and "EET: čeká na odeslání" without one. PKP and BKP stay until the accountant confirms they can go. `eet_mode` is unused, the store dicts no longer carry it, and the column stays in the database.*
 EET 2.0 drops BKP and the normal/simplified mode flag (seminar: "Vypuštění BKP, příznaku pro běžný/zjednodušený režim"). Yet `eet_mode = 1` ("simplified offline") still exists, and the receipt prints "Zjednodušený neonline režim" and PKP/BKP. These do not break the protocol, but they mislead the cashier and the customer.
 
 **M5. Response handling.**
+*Status: Fixed in Phase 4: lxml with entity expansion and network access off, and `Varovani` warnings stored in the audit row. The response signature is not verified (out of scope).*
 - `xml.etree.ElementTree` parses data from the network. Use `defusedxml`, or lxml with `resolve_entities=False`.
 - A SOAP `Fault` is not recognised.
 - `Varovani` warnings are collected but never stored or shown.
@@ -102,6 +110,7 @@ EET 2.0 drops BKP and the normal/simplified mode flag (seminar: "Vypuštění BK
 `upload-cert` can replace the certificate and the environment. `force-resend` and `process-queue` can be triggered by anyone who can reach the API. This is already tracked as audit C1. It is listed here because it makes H3 and H6 reachable.
 
 **M7. Fake defaults in the status and verify endpoints.**
+*Status: Fixed in Phase 3.*
 `/status` shows `CZ00000019` and `11` as if they were configured when the values are empty (`eet.py:50-55`). `/verify` with no DIC raises `ValueError`, which becomes HTTP 500.
 
 ## Comparison with KasaDoKapsy
@@ -112,9 +121,9 @@ EET 2.0 drops BKP and the normal/simplified mode flag (seminar: "Vypuštění BK
 | Production refuses missing, foreign, playground, expired or not-yet-valid certificates | yes, in every environment (C2 fixed) | yes |
 | Resend reuses `dat_trzby` and amount, `prvni_zaslani=false` | yes (C3 fixed) | yes |
 | Sale saved even when EET is down | yes (H1 fixed) | yes |
-| Terminal vs retryable failure classes | no (H2) | yes |
-| XSD pre-flight validation | no (M1) | yes |
-| 48 h deadline reminders | no (M3) | yes |
+| Terminal vs retryable failure classes | yes (H2 fixed) | yes |
+| XSD pre-flight validation | yes, for the identity fields and the amount (M1 fixed) | yes |
+| 48 h deadline reminders | yes, at 24 h and 44 h (M3 fixed) | yes |
 | TLS failure explained as a clock problem | no | yes |
 | `test="true"` / `-ff` check in production | no | no |
 | Response signature verified | no | no |

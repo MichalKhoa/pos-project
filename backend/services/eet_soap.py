@@ -2,7 +2,6 @@ import uuid
 import base64
 import logging
 import requests
-import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
 from typing import Dict, Any, Optional
 
@@ -14,6 +13,7 @@ logger = logging.getLogger("pos-eet-soap")
 
 PLAYGROUND_URL = "https://pg.trzbyeet.gov.cz/eet/services/EETServiceSOAP/v4"
 PRODUCTION_URL = "https://trzbyeet.gov.cz/eet/services/EETServiceSOAP/v4"
+EET_ENVIRONMENTS = ("playground", "production")
 
 # W3C / WS-Security namespace URIs
 NS_SOAPENV = "http://schemas.xmlsoap.org/soap/envelope/"
@@ -31,6 +31,9 @@ class EETSoapClient:
 
 
     def __init__(self, environment: str = "playground", timeout: float = 3.0):
+        # Audit H6: a typo must never send live sales to the playground
+        if environment not in EET_ENVIRONMENTS:
+            raise ValueError(f"unknown EET environment {environment!r}, expected one of {EET_ENVIRONMENTS}")
         self.environment = environment
         self.url = PRODUCTION_URL if environment == "production" else PLAYGROUND_URL
         self.timeout = timeout
@@ -250,21 +253,33 @@ class EETSoapClient:
             "SOAPAction": "http://fs.gov.cz/eet/OdeslaniTrzby"
         }
 
-        network_error = None
+        pending_reason = None
         try:
             logger.info(f"Submitting EET v4.1 transaction to {self.url} (overeni={overeni})")
             response = requests.post(self.url, data=payload.encode("utf-8"), headers=headers, timeout=self.timeout)
 
             if response.status_code == 200:
                 parsed_res = self.parse_response(response.text)
-                if parsed_res.get("pok"):
+                pok = parsed_res.get("pok")
+                if pok and self.environment == "production" and (parsed_res["test"] or pok.lower().endswith("-ff")):
+                    # Audit H6: a test POK is not a legal fiscal code, so never store one as a live FIK
+                    return {
+                        "status": "ERROR",
+                        "pok": None,
+                        "fik": None,
+                        "bkp": bkp,
+                        "pkp": pkp,
+                        "error": f"Production endpoint returned a test response (POK {pok})",
+                    }
+                if pok:
                     return {
                         "status": "EVD_OK",
                         "pok": parsed_res.get("pok"),
                         "fik": parsed_res.get("pok"), # Backwards compatibility alias
                         "bkp": bkp,
                         "pkp": pkp,
-                        "raw_response": response.text
+                        "raw_response": response.text,
+                        "warnings": parsed_res.get("warnings") or []
                     }
                 elif parsed_res.get("overeni_ok"):
                     # Verification mode never issues a POK (audit C1: do not invent one).
@@ -276,20 +291,23 @@ class EETSoapClient:
                         "pkp": pkp,
                         "raw_response": response.text
                     }
-                elif parsed_res.get("chyba_msg"):
+                elif parsed_res.get("kod") is not None and parsed_res["kod"] > 0:
+                    # Audit H2: kod > 0 rejects this message; sending it again cannot help
                     return {
                         "status": "ERROR",
                         "error": parsed_res.get("chyba_msg"),
                         "bkp": bkp,
                         "pkp": pkp
                     }
-                network_error = "EET response contained no POK"
+                # kod -1 (temporary server error), a parse error or a SOAP Fault: retry later
+                pending_reason = (parsed_res.get("chyba_msg") or parsed_res.get("parse_error")
+                                  or "EET response contained no POK")
             else:
-                network_error = f"EET SOAP Endpoint returned status {response.status_code}"
-            logger.warning(network_error)
+                pending_reason = f"Endpoint unreachable (EET SOAP Endpoint returned status {response.status_code})"
+            logger.warning(pending_reason)
         except Exception as e:
             logger.warning(f"EET SOAP Request unreachable/timed out: {e}")
-            network_error = str(e)
+            pending_reason = f"Endpoint unreachable ({e})"
 
         # Audit C1/H1: never fabricate a POK and never raise. The sale stays pending
         # with no FIK, and the resend daemon sends it again later.
@@ -300,18 +318,28 @@ class EETSoapClient:
             "bkp": bkp,
             "pkp": pkp,
             "is_sent_to_eet": False,
-            "error": f"Endpoint unreachable ({network_error})"
+            "error": pending_reason
         }
 
     def parse_response(self, response_xml: str) -> Dict[str, Any]:
         """Extracts POK code, warnings, or error descriptions from EET XML response."""
-        res = {"pok": None, "overeni_ok": False, "chyba_msg": None, "warnings": []}
+        res = {"pok": None, "overeni_ok": False, "chyba_msg": None, "kod": None, "parse_error": None,
+               "test": False, "warnings": []}
         try:
-            root = ET.fromstring(response_xml)
+            # Audit M5: the response is untrusted, so entities are not expanded and nothing is fetched
+            parser = lxml_etree.XMLParser(resolve_entities=False, no_network=True, load_dtd=False,
+                                          huge_tree=False, encoding="utf-8")
+            root = lxml_etree.fromstring(response_xml.encode("utf-8"), parser)
             for elem in root.iter():
+                if not isinstance(elem.tag, str):  # comments and processing instructions
+                    continue
                 tag_local = elem.tag.split("}")[-1] if "}" in elem.tag else elem.tag
+                if elem.attrib.get("test") in ("true", "1"):  # xs:boolean
+                    res["test"] = True
                 if tag_local == "Potvrzeni":
                     res["pok"] = elem.attrib.get("pok")
+                elif tag_local == "Fault":
+                    res["parse_error"] = f"SOAP Fault: {' '.join(elem.itertext()).strip()}"
                 elif tag_local == "Chyba":
                     kod = elem.attrib.get("kod")
                     msg = elem.text or ""
@@ -319,11 +347,15 @@ class EETSoapClient:
                         res["overeni_ok"] = True
                     else:
                         res["chyba_msg"] = f"Chyba {kod}: {msg.strip()}"
+                        try:
+                            res["kod"] = int(kod)
+                        except (TypeError, ValueError):
+                            res["parse_error"] = f"Chyba with invalid kod {kod!r}"
                 elif tag_local == "Varovani":
                     kod_varov = elem.attrib.get("kod_varov")
                     varov_text = elem.text or ""
                     res["warnings"].append(f"Varování {kod_varov}: {varov_text.strip()}")
         except Exception as e:
             logger.error(f"Error parsing EET XML response: {e}")
-            res["chyba_msg"] = f"XML Parsing error: {e}"
+            res["parse_error"] = f"XML Parsing error: {e}"
         return res

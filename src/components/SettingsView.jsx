@@ -42,6 +42,13 @@ import DiagnosticsSection from './settings/DiagnosticsSection.jsx';
 import TechnicianTab from './settings/TechnicianTab.jsx';
 
 
+// A JSON backup may come from another till or be months old. The payment terminal and the
+// EET register identity belong to this machine, so an import never overwrites them.
+const IMPORT_SKIPPED_KEYS = [
+  'csobTerminalEnabled', 'csobTerminalIp', 'csobTerminalPort', 'csobTerminalId',
+  'eetEnabled', 'eetEnvironment', 'idProvozovny', 'idPokl'
+];
+
 export default function SettingsView({
   storeConfig,
   onSaveStoreConfig,
@@ -64,13 +71,27 @@ export default function SettingsView({
   const [diagSubMode, setDiagSubMode] = useState('technician');
 
   const [config, setConfig] = useState({
-    id_provozovny: '11',
-    id_pokl: '1',
     eet_environment: 'playground',
     printerInterface: 'USB',
     printerAddress: '/dev/usb/lp0',
     ...storeConfig
   });
+
+  // The store config can arrive or change after this view opens (backend cold start,
+  // terminal or EET saved through their own endpoints); keep the form copy in step.
+  // A field the user is still editing (local value differs from the last store copy) is kept.
+  const lastStoreConfigRef = React.useRef(storeConfig);
+  useEffect(() => {
+    const last = lastStoreConfigRef.current || {};
+    lastStoreConfigRef.current = storeConfig;
+    setConfig(prev => {
+      const next = { ...prev };
+      Object.entries(storeConfig || {}).forEach(([key, value]) => {
+        if (last[key] === undefined || prev[key] === last[key]) next[key] = value;
+      });
+      return next;
+    });
+  }, [storeConfig]);
 
   // Printer Hardware Scan State
   const [printerDevices, setPrinterDevices] = useState([]);
@@ -123,9 +144,6 @@ export default function SettingsView({
       if (eetStatus) {
         setConfig(prev => ({
           ...prev,
-          dic: eetStatus.dic || prev.dic,
-          id_provozovny: eetStatus.id_provozovny || eetStatus.id_jednotky || prev.id_provozovny || '11',
-          id_pokl: eetStatus.id_pokl || prev.id_pokl || '1',
           eet_environment: eetStatus.environment || prev.eet_environment || 'playground',
           eetEnabled: eetStatus.eet_enabled !== undefined ? eetStatus.eet_enabled : prev.eetEnabled
         }));
@@ -303,8 +321,17 @@ export default function SettingsView({
       try {
         const imported = JSON.parse(event.target.result);
         if (imported.storeConfig) {
-          onSaveStoreConfig(imported.storeConfig);
-          setConfig(imported.storeConfig);
+          const importedConfig = { ...imported.storeConfig };
+          IMPORT_SKIPPED_KEYS.forEach((key) => delete importedConfig[key]);
+          // Older builds exported these placeholders; the server refuses them (invalid check digit)
+          if (importedConfig.ico === '12345678') delete importedConfig.ico;
+          if (importedConfig.dic === 'CZ12345678') delete importedConfig.dic;
+          const res = await onSaveStoreConfig(importedConfig);
+          if (res?.status === 'ERROR') {
+            notify(res.detail || t('settings.config_save_failed'));
+            return;
+          }
+          setConfig(prev => ({ ...prev, ...importedConfig }));
         }
         await notify(t('dialogs.import_ok'));
         window.location.reload();
@@ -324,10 +351,17 @@ export default function SettingsView({
     autoSaveTimerRef.current = setTimeout(() => setAutoSaved(false), 2400);
   };
 
+  // Send only the changed fields: a whole-config save from an old copy would put old or
+  // default values back into the database.
+  // Each save sends only its own fields, so a failed one is never re-sent later: tell the user.
+  const saveChanges = async (updates) => {
+    const res = await onSaveStoreConfig(updates);
+    if (res?.status === 'ERROR') notify(res.detail || t('settings.config_save_failed'));
+  };
+
   const saveConfigField = (key, value) => {
-    const updated = { ...config, [key]: value };
-    setConfig(updated);
-    onSaveStoreConfig(updated);
+    setConfig(prev => ({ ...prev, [key]: value }));
+    saveChanges({ [key]: value });
     triggerAutoSaveToast();
     if (key === 'defaultLanguage') {
       setLanguage(value);
@@ -335,9 +369,8 @@ export default function SettingsView({
   };
 
   const saveConfigBatch = (updates) => {
-    const updated = { ...config, ...updates };
-    setConfig(updated);
-    onSaveStoreConfig(updated);
+    setConfig(prev => ({ ...prev, ...updates }));
+    saveChanges(updates);
     triggerAutoSaveToast();
     if (updates.defaultLanguage) {
       setLanguage(updates.defaultLanguage);

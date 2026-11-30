@@ -41,7 +41,7 @@ STORE = {
     "city": "110 00 Praha 1",
     "ico": "12345678",
     "dic": "CZ12345678",
-    "registerNo": "Pokladna #01",
+    "idPokl": "1",
     "idProvozovny": "11",
 }
 

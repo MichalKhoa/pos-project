@@ -5,14 +5,15 @@ from sqlalchemy import func, case, text
 from typing import List, Optional, Any, Dict
 import re
 from database import get_db
-from models import SaleModel, SaleItemModel, StoreConfigModel, ReceiptSequenceModel, InvoiceSequenceModel, PresetModel, StockMovementModel, CashMovementModel
-from services.eet_service import CzechEETService, eet_amount
+from models import SaleModel, SaleItemModel, StoreConfigModel, EetAuditLogModel, ReceiptSequenceModel, InvoiceSequenceModel, PresetModel, StockMovementModel, CashMovementModel
+from services.eet_service import CzechEETService, audit_message, eet_amount, was_refused
+from services.store_identity import porad_cis_problem
 from services.security_utils import parse_iso_timestamp, round_currency
 from services.hardware_profile import get_hardware_profile
 from services.pohoda_export import generate_pohoda_datapack_xml
 from pydantic import BaseModel, field_validator
 
-from datetime import datetime
+from datetime import datetime, timezone
 from decimal import Decimal
 
 router = APIRouter(prefix="/api/v1/sales", tags=["Sales Ledger"])
@@ -913,8 +914,9 @@ def create_sale(request: Request, sale: CreateSaleSchema, db: Session = Depends(
         raise HTTPException(status_code=422, detail={"code": "ZERO_QUANTITY"})
 
     # Ensure atomic receipt number assignment
+    # Audit M1: a number EET would refuse (porad_cis rule) is replaced by the next one
     assigned_receipt_number = sale.receiptNumber
-    if not assigned_receipt_number or db.query(SaleModel).filter(SaleModel.receipt_number == assigned_receipt_number).first():
+    if porad_cis_problem(assigned_receipt_number) or db.query(SaleModel).filter(SaleModel.receipt_number == assigned_receipt_number).first():
         assigned_receipt_number = generate_next_receipt_number(db)
 
     # Assign sequential B2B invoice number if B2B invoice requested or customer IČO provided
@@ -927,14 +929,12 @@ def create_sale(request: Request, sale: CreateSaleSchema, db: Session = Depends(
         "storeName": config.store_name if config else "VoltFlow Store s.r.o.",
         "eic_popl": config.dic if config and config.dic else None,
         "dic": config.dic if config and config.dic else None,
-        "id_jednotky": config.id_provozovny if config else "11",
-        "id_provozovny": config.id_provozovny if config else "11",
-        "id_pokl": config.id_pokl if config else "1",
+        "id_jednotky": config.id_provozovny if config else "",
+        "id_provozovny": config.id_provozovny if config else "",
+        "id_pokl": config.id_pokl if config else "",
         "eet_cert_path": config.eet_cert_path if config else "",
         "eet_cert_password": config.get_decrypted_cert_password() if config else "",
         "eet_environment": config.eet_environment if config else "playground",
-        "eet_mode": config.eet_mode if config else 0,
-        "offline_mode": (config.eet_mode == 1) if config else False,
     }
 
     # FIN-C1: Server-side VAT recalculation — reject tampered totals, always store server values
@@ -986,9 +986,9 @@ def create_sale(request: Request, sale: CreateSaleSchema, db: Session = Depends(
         # sale queued as OFFLINE_PENDING with no fiscal codes; the resend daemon retries it.
         try:
             eet_res = eet_service.sign_and_submit_sale(sale_payload, store_dict, prvni_zaslani=True)
-            # eet_retry_count counts real sends; a CERT: refusal sent nothing. An exception
+            # eet_retry_count counts real sends; a CERT: or CONFIG: refusal sent nothing. An exception
             # also means nothing was sent: send_sale_to_eet never raises once it posts.
-            if not str(eet_res.get("error") or "").startswith("CERT:"):
+            if not was_refused(eet_res):
                 eet_retry_count = 1
         except Exception as exc:
             _fin_log.exception("EET submit failed for sale_id=%s, saved as OFFLINE_PENDING", sale.id)
@@ -1048,6 +1048,17 @@ def create_sale(request: Request, sale: CreateSaleSchema, db: Session = Depends(
         )
 
         db.add(db_sale)
+        if config and config.eet_enabled:
+            # Keeps the EET answer to the first send, so /offline-queue can show why a sale was rejected
+            db.add(EetAuditLogModel(
+                sale_id=sale.id,
+                timestamp=datetime.now(timezone.utc),
+                action="FIRST_SEND",
+                status=db_sale.eet_status,
+                bkp=db_sale.bkp_code,
+                fik=db_sale.fik_code,
+                error_message=audit_message(eet_res),
+            ))
 
         # Save itemized rows & deduct inventory stock (only when inventory module is enabled)
         store_cfg = db.query(StoreConfigModel).first()

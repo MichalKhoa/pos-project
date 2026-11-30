@@ -4,25 +4,41 @@ import threading
 from datetime import datetime, timezone
 from database import SessionLocal
 from models import SaleModel, StoreConfigModel, EetAuditLogModel
-from services.eet_service import CzechEETService, eet_amount
+from services.eet_service import CzechEETService, audit_message, eet_amount, was_refused
 
 logger = logging.getLogger("pos-eet-resend-daemon")
 eet_service = CzechEETService()
 
 _daemon_started = False
 _daemon_lock = threading.Lock()
+# Audit H3: one sender at a time (daemon, /process-queue, /force-resend, shutdown flush)
+_send_lock = threading.Lock()
 
 
 def resend_pending_offline_sales():
-    """Queries pending offline sales and attempts submission to Financial Administration API."""
+    """Queries pending offline sales and attempts submission to Financial Administration API.
+
+    Returns the number of sales confirmed, or None when another sender holds the lock.
+    """
+    if not _send_lock.acquire(blocking=False):
+        logger.info("EET Resend Daemon: another sender is running, skipping this call")
+        return None
+    try:
+        return _resend_batch()
+    finally:
+        _send_lock.release()
+
+
+def _resend_batch():
     db = SessionLocal()
     try:
         config = db.query(StoreConfigModel).first()
         if not config or not config.eet_enabled:
             return 0
 
+        # Audit H2: ERROR is terminal (EET rejected the message), so only pending rows are sent
         pending_sales = db.query(SaleModel).filter(
-            (SaleModel.is_sent_to_eet == False) | (SaleModel.eet_status == "OFFLINE_PENDING")
+            SaleModel.eet_status == "OFFLINE_PENDING"
         ).order_by(SaleModel.timestamp.asc()).limit(20).all()
 
         if not pending_sales:
@@ -37,21 +53,28 @@ def resend_pending_offline_sales():
         store_dict = {
             "eic_popl": config.dic,
             "dic": config.dic,
-            "id_jednotky": config.id_provozovny or "11",
-            "id_provozovny": config.id_provozovny or "11",
-            "id_pokl": config.id_pokl or "1",
+            "id_jednotky": config.id_provozovny or "",
+            "id_provozovny": config.id_provozovny or "",
+            "id_pokl": config.id_pokl or "",
             "eet_cert_path": config.eet_cert_path or "",
             "eet_cert_password": config.get_decrypted_cert_password() if config else "",
             "eet_environment": config.eet_environment or "playground",
-            "eet_mode": getattr(config, "eet_mode", 0),
-            "offline_mode": False
         }
 
         processed_count = 0
         consecutive_errors = 0
 
         for sale in pending_sales:
-            # Audit C3: rebuild exactly what the first attempt sent, from the stored fields
+            # Audit C3: rebuild exactly what the first attempt sent, from the stored fields,
+            # including the identity; rows from older builds fall back to the config.
+            sale_store = {
+                **store_dict,
+                "eic_popl": sale.eic_popl or store_dict["eic_popl"],
+                "dic": sale.eic_popl or store_dict["dic"],
+                "id_jednotky": sale.id_provozovny or store_dict["id_jednotky"],
+                "id_provozovny": sale.id_provozovny or store_dict["id_provozovny"],
+                "id_pokl": sale.id_pokl or store_dict["id_pokl"],
+            }
             sale_data = {
                 "receiptNumber": sale.receipt_number,
                 "totalAmount": eet_amount(sale.total_amount, sale.cash_rounding),
@@ -60,10 +83,11 @@ def resend_pending_offline_sales():
 
             try:
                 res = eet_service.sign_and_submit_sale(
-                    sale_data, store_dict, prvni_zaslani=(sale.eet_retry_count or 0) == 0
+                    sale_data, sale_store, prvni_zaslani=(sale.eet_retry_count or 0) == 0
                 )
-                # eet_retry_count counts real sends; a CERT: refusal sent nothing
-                if not str(res.get("error") or "").startswith("CERT:"):
+                # eet_retry_count counts real sends; a CERT: or CONFIG: refusal sent nothing
+                refused = was_refused(res)
+                if not refused:
                     sale.eet_retry_count = (sale.eet_retry_count or 0) + 1
                 status_code = res.get("eet_status", "EVD_OK")
                 fik = res.get("fik")
@@ -77,8 +101,16 @@ def resend_pending_offline_sales():
                     sale.is_sent_to_eet = True
                     consecutive_errors = 0
                     processed_count += 1
+                elif status_code == "ERROR":
+                    # Rejected by EET: terminal, leaves the queue. The server answered, so no back-off.
+                    sale.eet_status = "ERROR"
+                    consecutive_errors = 0
                 else:
-                    consecutive_errors += 1
+                    sale.eet_status = "OFFLINE_PENDING"
+                    # Back off only after real sends fail. A refusal costs no network time,
+                    # and one sale stored under an old DIC must not hold back the newer ones.
+                    if not refused:
+                        consecutive_errors += 1
 
                 # Record audit log entry
                 audit_log = EetAuditLogModel(
@@ -88,7 +120,7 @@ def resend_pending_offline_sales():
                     status=sale.eet_status,
                     bkp=bkp,
                     fik=fik,
-                    error_message=res.get("error") if status_code != "EVD_OK" else None
+                    error_message=audit_message(res)
                 )
                 db.add(audit_log)
 

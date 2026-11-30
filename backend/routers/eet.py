@@ -2,11 +2,12 @@ import os
 import uuid
 import shutil
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form, status
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 from typing import Optional
 from database import get_db
-from models import StoreConfigModel, SaleModel
-from services.eet_service import CzechEETService
+from models import StoreConfigModel, SaleModel, EetAuditLogModel
+from services.eet_service import EET_ENVIRONMENTS, CzechEETService, deadline_level, install_certificate
 
 router = APIRouter(prefix="/api/v1/eet", tags=["EET 2.0 Fiscalization"])
 eet_service = CzechEETService()
@@ -38,22 +39,28 @@ def get_eet_status(db: Session = Depends(get_db)):
     eet_enabled = config.eet_enabled if config and config.eet_enabled is not None else False
 
     pending_count = 0
+    rejected_count = 0
+    oldest_pending = None
     if eet_enabled:
-        pending_count = db.query(SaleModel).filter(
-            (SaleModel.is_sent_to_eet == False) | (SaleModel.eet_status == "OFFLINE_PENDING")
-        ).count()
+        pending = db.query(SaleModel).filter(SaleModel.eet_status == "OFFLINE_PENDING")
+        pending_count = pending.count()
+        oldest_pending = pending.with_entities(func.min(SaleModel.timestamp)).scalar()
+        rejected_count = db.query(SaleModel).filter(SaleModel.eet_status == "ERROR").count()
 
     return {
         "eet_enabled": eet_enabled,
         "environment": config.eet_environment or "playground",
-        "eic_popl": config.dic or "CZ00000019",
-        "dic": config.dic or "CZ00000019",
-        "id_jednotky": config.id_provozovny or "11",
-        "id_provozovny": config.id_provozovny or "11",
-        "id_pokl": config.id_pokl or "1",
+        "eic_popl": config.dic or "",
+        "dic": config.dic or "",
+        "id_jednotky": config.id_provozovny or "",
+        "id_provozovny": config.id_provozovny or "",
+        "id_pokl": config.id_pokl or "",
         "cert_path": cert_path,
         "certificate": cert_info,
-        "pending_offline_sales": pending_count
+        "pending_offline_sales": pending_count,
+        "rejected_sales": rejected_count,
+        "oldest_pending_at": oldest_pending.isoformat() if oldest_pending else None,
+        "deadline_level": deadline_level(oldest_pending),
     }
 
 
@@ -62,11 +69,11 @@ def verify_eet_connection(db: Session = Depends(get_db)):
     """Runs EET verification test (overeni = true) against Financial Administration SOAP Endpoint."""
     config = db.query(StoreConfigModel).first()
     store_dict = {
-        "eic_popl": config.dic if config else "CZ00000019",
-        "dic": config.dic if config else "CZ00000019",
-        "id_jednotky": config.id_provozovny if config else "11",
-        "id_provozovny": config.id_provozovny if config else "11",
-        "id_pokl": config.id_pokl if config else "1",
+        "eic_popl": config.dic if config else "",
+        "dic": config.dic if config else "",
+        "id_jednotky": config.id_provozovny if config else "",
+        "id_provozovny": config.id_provozovny if config else "",
+        "id_pokl": config.id_pokl if config else "",
         "eet_cert_path": config.eet_cert_path if config else "",
         "eet_cert_password": config.get_decrypted_cert_password() if config else "",
         "eet_environment": config.eet_environment if config else "playground"
@@ -84,6 +91,8 @@ def upload_eet_certificate(
     db: Session = Depends(get_db)
 ):
     """Uploads a PKCS#12 (.p12) merchant certificate and updates store config."""
+    if environment not in EET_ENVIRONMENTS:
+        raise HTTPException(status_code=422, detail=f"Neznámé prostředí EET: {environment!r} (playground nebo production)")
     safe_filename = os.path.basename(file.filename or "")
     if not safe_filename or not safe_filename.lower().endswith((".p12", ".pfx")):
         raise HTTPException(status_code=400, detail="Soubor musí mít příponu .p12 nebo .pfx")
@@ -93,17 +102,9 @@ def upload_eet_certificate(
     if len(contents) > MAX_CERT_SIZE:
         raise HTTPException(status_code=413, detail="Soubor certifikátu je příliš velký (max 2 MB).")
 
-    save_path = os.path.join(CERTS_DIR, safe_filename)
-    with open(save_path, "wb") as buffer:
-        buffer.write(contents)
-
-
-    # Test certificate parsing
-    crypto_mgr = eet_service.get_crypto_manager(save_path, password)
-    cert_info = crypto_mgr.get_certificate_info()
-
-    if not cert_info.get("loaded"):
-        os.remove(save_path)
+    # Audit H5: a file that fails to load never replaces the active certificate
+    save_path, cert_info = install_certificate(contents, safe_filename, password, CERTS_DIR)
+    if save_path is None:
         raise HTTPException(
             status_code=400,
             detail="Nepodařilo se načíst certifikát. Zkontrolujte prosím přístupové heslo k souboru .p12."
@@ -137,7 +138,10 @@ def process_offline_queue(db: Session = Depends(get_db)):
 
     # One resend path for daemon, queue and shutdown, so every resend repeats the first message (audit C3, H4)
     from services.eet_resend_daemon import resend_pending_offline_sales
-    return {"status": "SUCCESS", "processed_count": resend_pending_offline_sales()}
+    processed_count = resend_pending_offline_sales()
+    if processed_count is None:
+        return {"status": "BUSY", "processed_count": 0}
+    return {"status": "SUCCESS", "processed_count": processed_count}
 
 
 @router.get("/audit-logs")
@@ -170,6 +174,14 @@ def get_offline_queue(db: Session = Depends(get_db)):
     pending_sales = db.query(SaleModel).filter(
         (SaleModel.is_sent_to_eet == False) | (SaleModel.eet_status == "OFFLINE_PENDING")
     ).all()
+    # Latest EET message per sale, so a rejected sale shows why (audit H2)
+    last_error = {}
+    if pending_sales:
+        logs = db.query(EetAuditLogModel).filter(
+            EetAuditLogModel.sale_id.in_([s.id for s in pending_sales])
+        ).order_by(EetAuditLogModel.id.desc()).all()
+        for log in logs:
+            last_error.setdefault(log.sale_id, log.error_message)
     return {
         "status": "SUCCESS",
         "count": len(pending_sales),
@@ -182,7 +194,8 @@ def get_offline_queue(db: Session = Depends(get_db)):
                 "eet_status": s.eet_status,
                 "eet_retry_count": s.eet_retry_count or 0,
                 "bkp_code": s.bkp_code,
-                "pkp_code": s.pkp_code
+                "pkp_code": s.pkp_code,
+                "eet_error": last_error.get(s.id)
             }
             for s in pending_sales
         ]
@@ -190,10 +203,25 @@ def get_offline_queue(db: Session = Depends(get_db)):
 
 
 @router.post("/force-resend")
-def force_resend_offline_queue():
-    """Manual trigger to flush offline EET queue immediately."""
+def force_resend_offline_queue(include_rejected: bool = False, db: Session = Depends(get_db)):
+    """Manual trigger to flush offline EET queue immediately.
+
+    include_rejected=true puts every rejected (ERROR) sale back in the queue first,
+    for use after the store config has been fixed (audit H2).
+    """
     from services.eet_resend_daemon import resend_pending_offline_sales
+    if include_rejected:
+        db.query(SaleModel).filter(SaleModel.eet_status == "ERROR").update(
+            {SaleModel.eet_status: "OFFLINE_PENDING"}, synchronize_session=False
+        )
+        db.commit()
     processed_count = resend_pending_offline_sales()
+    if processed_count is None:
+        return {
+            "status": "BUSY",
+            "message": "Odesílání na EET již probíhá.",
+            "processed_count": 0
+        }
     return {
         "status": "SUCCESS",
         "message": f"Okamžité odeslání dokončeno. Zpracováno sales: {processed_count}",

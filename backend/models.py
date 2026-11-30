@@ -75,9 +75,9 @@ class StoreConfigModel(Base):
     store_name = Column(String, default="VoltFlow Store s.r.o.")
     street = Column(String, default="Václavské náměstí 15")
     city = Column(String, default="110 00 Praha 1")
-    ico = Column(String, default="12345678")
-    dic = Column(String, default="CZ12345678")
-    register_no = Column(String, default="Pokladna #01")
+    ico = Column(String, default="")
+    dic = Column(String, default="")
+    register_no = Column(String, default="Pokladna #01")  # unused since EET Phase 3: id_pokl names the register
     default_vat = Column(Integer, default=21)
     receipt_footer = Column(String, default="Děkujeme za váš nákup!")
     bank_account_iban = Column(String, default="")
@@ -91,9 +91,9 @@ class StoreConfigModel(Base):
     eet_cert_path = Column(String, default="")
     eet_cert_password = Column(String, default="")
     eet_environment = Column(String, default="playground") # 'playground', 'production'
-    eet_mode = Column(Integer, default=0) # 0 = standard online, 1 = simplified offline
-    id_provozovny = Column(String, default="11")
-    id_pokl = Column(String, default="1")
+    eet_mode = Column(Integer, default=0) # Unused since EET 2.0 (no simplified mode); kept so old databases load
+    id_provozovny = Column(String, default="")
+    id_pokl = Column(String, default="")
 
     # CSOB Payment Terminal Ingenico Move 3500 Configuration
     csob_terminal_enabled = Column(Boolean, default=False)

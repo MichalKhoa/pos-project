@@ -57,6 +57,11 @@ export default function ReceiptPreviewPaper({
   const customHeader = clean(storeConfig?.receiptCustomHeader || '');
   const vatStatus = storeConfig?.receiptVatPayerStatus || 'payer';
   const vatBadge = vatStatus === 'payer' ? 'Plátce DPH' : 'Neplátce DPH';
+  // Audit M7: an empty IČO, DIČ or register ID prints nothing; the register is named by id_pokl
+  const sellerIds = [storeConfig?.ico && `IČO: ${clean(storeConfig.ico)}`, storeConfig?.dic && `DIČ: ${clean(storeConfig.dic)}`]
+    .filter(Boolean).join(' | ');
+  const registerIds = [storeConfig?.idProvozovny && `Provozovna: ${clean(storeConfig.idProvozovny)}`, storeConfig?.idPokl && `Pokladna: ${clean(storeConfig.idPokl)}`]
+    .filter(Boolean).join(' | ');
   const phone = storeConfig?.receiptStorePhone || '';
   const email = storeConfig?.receiptStoreEmail || '';
   const cashierName = clean(saleData.cashier || saleData.cashierName || 'Pokladní');
@@ -181,7 +186,7 @@ export default function ReceiptPreviewPaper({
               <div style={{ fontWeight: '800', fontSize: is58mm ? '11px' : '12.5px' }}>{clean(storeConfig?.storeName || 'VoltFlow POS')}</div>
               <div style={{ color: '#444' }}>{[clean(storeConfig?.street), clean(storeConfig?.city)].filter(Boolean).join(', ')}</div>
               <div style={{ fontWeight: '700', marginTop: '2px' }}>
-                IČO: {clean(storeConfig?.ico)} | DIČ: {clean(storeConfig?.dic)} ({vatBadge})
+                {sellerIds && `${sellerIds} (${vatBadge})`}
               </div>
               <div style={{ fontSize: is58mm ? '9px' : '10px', color: '#666' }}>Zapsán v živnostenském rejstříku</div>
               {storeConfig?.bankAccountIban && (
@@ -327,16 +332,18 @@ export default function ReceiptPreviewPaper({
             <div style={{ fontSize: is58mm ? '11.84px' : '13.44px', color: '#444' }}>{clean(storeConfig?.street)}</div>
             <div style={{ fontSize: is58mm ? '11.84px' : '13.44px', color: '#444' }}>{clean(storeConfig?.city)}</div>
             <div style={{ marginTop: '2px', fontSize: is58mm ? '11.2px' : '12.8px', fontWeight: '700' }}>
-              IČO: {clean(storeConfig?.ico)} | DIČ: {clean(storeConfig?.dic)} ({vatBadge})
+              {sellerIds && `${sellerIds} (${vatBadge})`}
             </div>
             {showContacts && (phone || email) && (
               <div style={{ fontSize: is58mm ? '10.88px' : '12.16px', color: '#555', marginTop: '1px' }}>
                 {[phone && `Tel: ${phone}`, email && `Email: ${email}`].filter(Boolean).join(' • ')}
               </div>
             )}
-            <div style={{ fontSize: is58mm ? '10.88px' : '12.16px', color: '#666', marginTop: '2px' }}>
-              Provozovna: {storeConfig?.idProvozovny || '11'} | {clean(storeConfig?.registerNo || 'Pokladna #01')}
-            </div>
+            {registerIds && (
+              <div style={{ fontSize: is58mm ? '10.88px' : '12.16px', color: '#666', marginTop: '2px' }}>
+                {registerIds}
+              </div>
+            )}
 
             {/* Custom Header Note if Configured */}
             {customHeader && (
@@ -594,7 +601,7 @@ export default function ReceiptPreviewPaper({
           {renderSeparator('sep-eet')}
           <div className="receipt-eet-box" style={{ wordBreak: 'break-all', fontSize: is58mm ? '9.92px' : '10.88px' }}>
             <div style={{ fontWeight: '900', textTransform: 'uppercase', marginBottom: '3px' }}>
-              EET 2.0 ({fik ? 'Běžný online režim' : 'Zjednodušený neonline režim'})
+              {fik ? 'EET 2.0' : 'EET: čeká na odeslání'}
             </div>
             {fik && (
               <div><strong>FIK:</strong> {fik}</div>
@@ -604,11 +611,6 @@ export default function ReceiptPreviewPaper({
             )}
             {pkp && !fik && (
               <div style={{ marginTop: '2px' }}><strong>PKP:</strong> {pkp.slice(0, 32)}...</div>
-            )}
-            {!fik && (pkp || saleData.eet_status === 'OFFLINE_PENDING') && (
-              <div style={{ fontWeight: '800', marginTop: '4px', color: '#b45309' }}>
-                Vystaveno ve zjednodušeném (neonline) režimu EET
-              </div>
             )}
           </div>
         </>

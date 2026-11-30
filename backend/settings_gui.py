@@ -136,7 +136,6 @@ class SettingsAPI:
                     "city": config.city,
                     "ico": config.ico,
                     "dic": config.dic,
-                    "registerNo": config.register_no,
                     "defaultVat": config.default_vat,
                     "receiptFooter": config.receipt_footer,
                     "bankAccountIban": config.bank_account_iban,
@@ -146,8 +145,8 @@ class SettingsAPI:
                     "eetEnabled": bool(config.eet_enabled),
                     "eetEnvironment": config.eet_environment or "playground",
                     "eetCertPath": config.eet_cert_path or "",
-                    "idProvozovny": config.id_provozovny or "11",
-                    "idPokl": config.id_pokl or "1",
+                    "idProvozovny": config.id_provozovny or "",
+                    "idPokl": config.id_pokl or "",
                     "csobTerminalEnabled": bool(config.csob_terminal_enabled),
                     "csobTerminalIp": config.csob_terminal_ip or "",
                     "csobTerminalPort": config.csob_terminal_port or 8888,
@@ -178,11 +177,11 @@ class SettingsAPI:
             config_data = payload.get("config", {})
             recovery_code = None
 
-            # 1. Update .env
-            if env_data:
-                write_env_file(env_data)
-
-            # 2. Update store_config SQLite table
+            # Update store_config SQLite table
+            from services.eet_service import EET_ENVIRONMENTS
+            if "eetEnvironment" in config_data and config_data["eetEnvironment"] not in EET_ENVIRONMENTS:
+                return {"success": False,
+                        "message": f"Neznámé prostředí EET: {config_data['eetEnvironment']!r} (playground nebo production)"}
             if config_data and SessionLocal and StoreConfigModel:
                 db = SessionLocal()
                 try:
@@ -191,12 +190,21 @@ class SettingsAPI:
                         config = StoreConfigModel()
                         db.add(config)
 
+                    # Audit M1, M7: the same identity rules as PUT /config, checked before anything is stored
+                    from services.store_identity import IDENTITY_FIELDS, settings_identity_problem
+                    for key in ("ico", "dic", "idProvozovny", "idPokl"):
+                        if isinstance(config_data.get(key), str):
+                            config_data[key] = config_data[key].strip()
+                    problem = settings_identity_problem(config, {k: config_data.get(k) for k in IDENTITY_FIELDS})
+                    if problem:
+                        db.rollback()
+                        return {"success": False, "message": problem[1], "field": problem[0]}
+
                     if "storeName" in config_data: config.store_name = config_data["storeName"]
                     if "street" in config_data: config.street = config_data["street"]
                     if "city" in config_data: config.city = config_data["city"]
                     if "ico" in config_data: config.ico = config_data["ico"]
                     if "dic" in config_data: config.dic = config_data["dic"]
-                    if "registerNo" in config_data: config.register_no = config_data["registerNo"]
                     if "defaultVat" in config_data: config.default_vat = int(config_data["defaultVat"])
                     if "receiptFooter" in config_data: config.receipt_footer = config_data["receiptFooter"]
                     if "bankAccountIban" in config_data: config.bank_account_iban = config_data["bankAccountIban"]
@@ -235,6 +243,10 @@ class SettingsAPI:
                 finally:
                     db.close()
 
+            # .env is written only after the store config passed its checks, so a refused save changes nothing
+            if env_data:
+                write_env_file(env_data)
+
             result = {"success": True, "message": "Settings saved successfully"}
             if recovery_code:
                 result["recoveryCode"] = recovery_code
@@ -271,25 +283,16 @@ class SettingsAPI:
 
         certs_dir = Path(CERTS_DIR)
         certs_dir.mkdir(parents=True, exist_ok=True)
-        dest_path = certs_dir / filename
 
+        # Audit H5: a file that fails to load never replaces the active certificate
+        from services.eet_service import install_certificate
         try:
-            shutil.copy2(file_path, dest_path)
+            with open(file_path, "rb") as f:
+                dest_path, cert_info = install_certificate(f.read(), filename, password, str(certs_dir))
         except Exception as e:
             return {"success": False, "message": f"Chyba při kopírování souboru: {e}"}
-
-        # Validate cert if eet_service is available
-        cert_info = {}
-        try:
-            from services import eet_service
-            crypto_mgr = eet_service.get_crypto_manager(str(dest_path), password)
-            cert_info = crypto_mgr.get_certificate_info()
-            if not cert_info.get("loaded"):
-                if dest_path.exists():
-                    os.remove(dest_path)
-                return {"success": False, "message": "Nepodařilo se načíst certifikát. Zkontrolujte prosím heslo."}
-        except Exception as e:
-            print(f"Notice: Cert validation check skipped: {e}")
+        if dest_path is None:
+            return {"success": False, "message": "Nepodařilo se načíst certifikát. Zkontrolujte prosím heslo."}
 
         # Update DB Config
         if SessionLocal and StoreConfigModel:

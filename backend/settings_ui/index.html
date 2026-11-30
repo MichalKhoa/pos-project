@@ -657,17 +657,12 @@
           </div>
 
           <div class="form-group">
-            <label>Register Number / Name</label>
-            <input type="text" id="cfg-registerNo" placeholder="Pokladna #01">
-          </div>
-
-          <div class="form-group">
             <label>IČO</label>
             <input type="text" id="cfg-ico" placeholder="12345678">
           </div>
 
           <div class="form-group">
-            <label>DIČ</label>
+            <label>DIČ (optional, required for EET)</label>
             <input type="text" id="cfg-dic" placeholder="CZ12345678">
           </div>
 
@@ -1091,7 +1086,6 @@
 
       const configData = {
         storeName: document.getElementById('cfg-storeName')?.value,
-        registerNo: document.getElementById('cfg-registerNo')?.value,
         ico: document.getElementById('cfg-ico')?.value,
         dic: document.getElementById('cfg-dic')?.value,
         street: document.getElementById('cfg-street')?.value,

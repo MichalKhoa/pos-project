@@ -77,27 +77,33 @@ export function StoreConfigProvider({ children }) {
     }
   }, [currentFontSize]);
 
-  // Sync with SQLite backend on initial mount with retry loop for cold-start
+  // Sync with SQLite backend on initial mount. A cold start can take longer than any fixed
+  // limit (slow tills, onefile backend), so keep retrying until it answers: 600 ms, then
+  // doubling up to 5 s between attempts.
   useEffect(() => {
     let isMounted = true;
-    let attempts = 0;
-    const maxAttempts = 25; // 25 * 600ms = 15 seconds cold-start polling
+    let delayMs = 600;
     let timerId = null;
 
     const attemptSync = () => {
+      const retry = () => {
+        if (!isMounted) return;
+        timerId = setTimeout(attemptSync, delayMs);
+        delayMs = Math.min(delayMs * 2, 5000);
+      };
+      // fetchStoreConfigBackend returns null instead of throwing while the backend is down.
       fetchStoreConfigBackend()
         .then((cfg) => {
-          if (isMounted && cfg && typeof cfg === 'object') {
+          if (!cfg || typeof cfg !== 'object') {
+            retry();
+            return;
+          }
+          if (isMounted) {
             setStoreConfig((prev) => ({ ...prev, ...cfg }));
             setStorageItem('config', cfg);
           }
         })
-        .catch(() => {
-          if (isMounted && attempts < maxAttempts) {
-            attempts += 1;
-            timerId = setTimeout(attemptSync, 600);
-          }
-        });
+        .catch(retry);
     };
 
     attemptSync();
@@ -118,7 +124,8 @@ export function StoreConfigProvider({ children }) {
     const merged = { ...storeConfigRef.current, ...newConfig };
     try {
       setStorageItem('config', merged);
-      await saveStoreConfigBackend(merged);
+      // Only the changed fields go to the backend, so an old local copy cannot overwrite it.
+      await saveStoreConfigBackend(newConfig);
     } catch (e) {
       console.warn('Failed to save store configuration to backend:', e);
     }

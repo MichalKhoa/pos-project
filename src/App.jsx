@@ -11,6 +11,7 @@ import { useCart } from './hooks/useCart';
 import { usePosKeyboardShortcuts } from './hooks/usePosKeyboardShortcuts';
 import { useAutoLock } from './hooks/useAutoLock';
 import { useOfflineSync } from './hooks/useOfflineSync';
+import EetDeadlineBanner from './components/EetDeadlineBanner';
 import { useUnsentSales } from './hooks/useUnsentSales';
 import { SYNC, sendOutcome, applySendResult, markStranded, isLocalOnly, canRefund } from './utils/saleSync';
 import { roundCashTotal } from './utils/tax';
@@ -122,6 +123,8 @@ export default function App() {
 
   const {
     pendingSyncCount,
+    deadlineLevel,
+    rejectedCount,
     showSyncModal,
     setShowSyncModal,
     isSyncingQueue,
@@ -555,8 +558,10 @@ export default function App() {
   }, [fetchShiftData]);
 
   const handleSaveStoreConfig = async (newConfig) => {
-    // The settings form holds an older copy of the lock switches; the live ones win.
+    // newConfig may hold only the changed fields. The lock switches always come from the live copy.
+    const previous = Object.fromEntries(Object.keys(newConfig).map(key => [key, storeConfig?.[key]]));
     setStoreConfig(prev => ({
+      ...prev,
       ...newConfig,
       lockScreenEnabled: prev.lockScreenEnabled,
       adminPinEnabled: prev.adminPinEnabled,
@@ -566,8 +571,12 @@ export default function App() {
       adminPinLength: prev.adminPinLength,
       hasRecoveryCode: prev.hasRecoveryCode
     }));
-    await saveStoreConfigBackend(newConfig);
+    const result = await saveStoreConfigBackend(newConfig);
+    // A validation refusal (HTTP 422) stored nothing: show the stored values again, so a
+    // refused EET switch or IČO never looks saved
+    if (result?.detail) setStoreConfig(prev => ({ ...prev, ...previous }));
     await checkPendingOfflineSales();
+    return result;
   };
 
   // Warn before closing window if cart has active items
@@ -975,6 +984,8 @@ export default function App() {
         isAdminMode={isAdminMode}
         onToggleAdminMode={handleToggleAdminMode}
         pendingCount={pendingSyncCount}
+        deadlineLevel={deadlineLevel}
+        rejectedCount={rejectedCount}
         onOpenSyncModal={handleOpenSyncModal}
         unsentCount={unsentCount}
         onOpenUnsentSales={handleOpenUnsentModal}
@@ -984,6 +995,9 @@ export default function App() {
         onOpenCashDrawer={handleOpenCashDrawer}
         onPrintDailySummary={handlePrintDailySummary}
       />
+      {storeConfig?.eetEnabled && pendingSyncCount > 0 && (
+        <EetDeadlineBanner level={deadlineLevel} onSend={handleOpenSyncModal} />
+      )}
 
       {syncNotification && (
         <SyncNotificationBanner

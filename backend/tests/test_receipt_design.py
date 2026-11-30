@@ -77,7 +77,8 @@ class NoDuplicateRuleTests(unittest.TestCase):
     def test_banner_title_has_no_doubled_dashed_line(self):
         _, printer = print_sale({}, {"receiptTitleStyle": "banner", "receiptShowBarcode": False})
         lines = receipt_lines(printer)
-        dash_lines = [i for i, l in enumerate(lines) if l and set(l) == {"-"}]
+        # Full-width rules only: the short "---" mark under the store name is not a separator
+        dash_lines = [i for i, l in enumerate(lines) if l and set(l) == {"-"} and l != "---"]
         consecutive = any(b - a == 1 for a, b in zip(dash_lines, dash_lines[1:]))
         self.assertFalse(consecutive, f"two dashed lines in a row: {dash_lines}")
 
