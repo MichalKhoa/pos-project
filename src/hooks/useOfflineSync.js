@@ -82,6 +82,11 @@ export function useOfflineSync({ salesHistory = [], setSalesHistory } = {}) {
           type: 'info',
           message: 'EET evidování je v nastavení vypnuto.'
         });
+      } else if (res?.status === 'BUSY' && processed === 0) {
+        setSyncNotification({
+          type: 'info',
+          message: 'Odesílání na EET již probíhá. Zkuste to prosím za chvíli.'
+        });
       } else if (processed > 0) {
         setSyncNotification({
           type: 'success',

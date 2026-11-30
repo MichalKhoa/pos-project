@@ -5,14 +5,14 @@ from sqlalchemy import func, case, text
 from typing import List, Optional, Any, Dict
 import re
 from database import get_db
-from models import SaleModel, SaleItemModel, StoreConfigModel, ReceiptSequenceModel, InvoiceSequenceModel, PresetModel, StockMovementModel, CashMovementModel
+from models import SaleModel, SaleItemModel, StoreConfigModel, EetAuditLogModel, ReceiptSequenceModel, InvoiceSequenceModel, PresetModel, StockMovementModel, CashMovementModel
 from services.eet_service import CzechEETService, eet_amount
 from services.security_utils import parse_iso_timestamp, round_currency
 from services.hardware_profile import get_hardware_profile
 from services.pohoda_export import generate_pohoda_datapack_xml
 from pydantic import BaseModel, field_validator
 
-from datetime import datetime
+from datetime import datetime, timezone
 from decimal import Decimal
 
 router = APIRouter(prefix="/api/v1/sales", tags=["Sales Ledger"])
@@ -1048,6 +1048,17 @@ def create_sale(request: Request, sale: CreateSaleSchema, db: Session = Depends(
         )
 
         db.add(db_sale)
+        if config and config.eet_enabled:
+            # Keeps the EET answer to the first send, so /offline-queue can show why a sale was rejected
+            db.add(EetAuditLogModel(
+                sale_id=sale.id,
+                timestamp=datetime.now(timezone.utc),
+                action="FIRST_SEND",
+                status=db_sale.eet_status,
+                bkp=db_sale.bkp_code,
+                fik=db_sale.fik_code,
+                error_message=eet_res.get("error"),
+            ))
 
         # Save itemized rows & deduct inventory stock (only when inventory module is enabled)
         store_cfg = db.query(StoreConfigModel).first()

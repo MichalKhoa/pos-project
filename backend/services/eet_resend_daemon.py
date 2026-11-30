@@ -11,18 +11,34 @@ eet_service = CzechEETService()
 
 _daemon_started = False
 _daemon_lock = threading.Lock()
+# Audit H3: one sender at a time (daemon, /process-queue, /force-resend, shutdown flush)
+_send_lock = threading.Lock()
 
 
 def resend_pending_offline_sales():
-    """Queries pending offline sales and attempts submission to Financial Administration API."""
+    """Queries pending offline sales and attempts submission to Financial Administration API.
+
+    Returns the number of sales confirmed, or None when another sender holds the lock.
+    """
+    if not _send_lock.acquire(blocking=False):
+        logger.info("EET Resend Daemon: another sender is running, skipping this call")
+        return None
+    try:
+        return _resend_batch()
+    finally:
+        _send_lock.release()
+
+
+def _resend_batch():
     db = SessionLocal()
     try:
         config = db.query(StoreConfigModel).first()
         if not config or not config.eet_enabled:
             return 0
 
+        # Audit H2: ERROR is terminal (EET rejected the message), so only pending rows are sent
         pending_sales = db.query(SaleModel).filter(
-            (SaleModel.is_sent_to_eet == False) | (SaleModel.eet_status == "OFFLINE_PENDING")
+            SaleModel.eet_status == "OFFLINE_PENDING"
         ).order_by(SaleModel.timestamp.asc()).limit(20).all()
 
         if not pending_sales:
@@ -51,7 +67,16 @@ def resend_pending_offline_sales():
         consecutive_errors = 0
 
         for sale in pending_sales:
-            # Audit C3: rebuild exactly what the first attempt sent, from the stored fields
+            # Audit C3: rebuild exactly what the first attempt sent, from the stored fields,
+            # including the identity; rows from older builds fall back to the config.
+            sale_store = {
+                **store_dict,
+                "eic_popl": sale.eic_popl or store_dict["eic_popl"],
+                "dic": sale.eic_popl or store_dict["dic"],
+                "id_jednotky": sale.id_provozovny or store_dict["id_jednotky"],
+                "id_provozovny": sale.id_provozovny or store_dict["id_provozovny"],
+                "id_pokl": sale.id_pokl or store_dict["id_pokl"],
+            }
             sale_data = {
                 "receiptNumber": sale.receipt_number,
                 "totalAmount": eet_amount(sale.total_amount, sale.cash_rounding),
@@ -60,10 +85,11 @@ def resend_pending_offline_sales():
 
             try:
                 res = eet_service.sign_and_submit_sale(
-                    sale_data, store_dict, prvni_zaslani=(sale.eet_retry_count or 0) == 0
+                    sale_data, sale_store, prvni_zaslani=(sale.eet_retry_count or 0) == 0
                 )
                 # eet_retry_count counts real sends; a CERT: refusal sent nothing
-                if not str(res.get("error") or "").startswith("CERT:"):
+                cert_refused = str(res.get("error") or "").startswith("CERT:")
+                if not cert_refused:
                     sale.eet_retry_count = (sale.eet_retry_count or 0) + 1
                 status_code = res.get("eet_status", "EVD_OK")
                 fik = res.get("fik")
@@ -77,8 +103,16 @@ def resend_pending_offline_sales():
                     sale.is_sent_to_eet = True
                     consecutive_errors = 0
                     processed_count += 1
+                elif status_code == "ERROR":
+                    # Rejected by EET: terminal, leaves the queue. The server answered, so no back-off.
+                    sale.eet_status = "ERROR"
+                    consecutive_errors = 0
                 else:
-                    consecutive_errors += 1
+                    sale.eet_status = "OFFLINE_PENDING"
+                    # Back off only after real sends fail. A CERT: refusal costs no network time,
+                    # and one sale stored under an old DIC must not hold back the newer ones.
+                    if not cert_refused:
+                        consecutive_errors += 1
 
                 # Record audit log entry
                 audit_log = EetAuditLogModel(

@@ -107,6 +107,15 @@ describe('useOfflineSync', () => {
     });
     expect(result.current.syncNotification?.type).toBe('error');
 
+    posApi.processEetQueue.mockResolvedValueOnce({ status: 'BUSY', processed_count: 0 });
+    posApi.fetchSalesHistoryBackend.mockResolvedValueOnce([]);
+    posApi.fetchEetStatus.mockResolvedValueOnce({ eet_enabled: true, pending_offline_sales: 1 });
+    await act(async () => {
+      await result.current.handleSyncQueueNow();
+    });
+    expect(result.current.syncNotification?.type).toBe('info');
+    expect(result.current.syncNotification?.message).toContain('probíhá');
+
     posApi.processEetQueue.mockRejectedValueOnce(new Error('ECONNREFUSED'));
     posApi.fetchEetStatus.mockResolvedValueOnce({ eet_enabled: true, pending_offline_sales: 1 });
     await act(async () => {

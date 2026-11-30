@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form, s
 from sqlalchemy.orm import Session
 from typing import Optional
 from database import get_db
-from models import StoreConfigModel, SaleModel
+from models import StoreConfigModel, SaleModel, EetAuditLogModel
 from services.eet_service import CzechEETService
 
 router = APIRouter(prefix="/api/v1/eet", tags=["EET 2.0 Fiscalization"])
@@ -38,10 +38,10 @@ def get_eet_status(db: Session = Depends(get_db)):
     eet_enabled = config.eet_enabled if config and config.eet_enabled is not None else False
 
     pending_count = 0
+    rejected_count = 0
     if eet_enabled:
-        pending_count = db.query(SaleModel).filter(
-            (SaleModel.is_sent_to_eet == False) | (SaleModel.eet_status == "OFFLINE_PENDING")
-        ).count()
+        pending_count = db.query(SaleModel).filter(SaleModel.eet_status == "OFFLINE_PENDING").count()
+        rejected_count = db.query(SaleModel).filter(SaleModel.eet_status == "ERROR").count()
 
     return {
         "eet_enabled": eet_enabled,
@@ -53,7 +53,8 @@ def get_eet_status(db: Session = Depends(get_db)):
         "id_pokl": config.id_pokl or "1",
         "cert_path": cert_path,
         "certificate": cert_info,
-        "pending_offline_sales": pending_count
+        "pending_offline_sales": pending_count,
+        "rejected_sales": rejected_count
     }
 
 
@@ -137,7 +138,10 @@ def process_offline_queue(db: Session = Depends(get_db)):
 
     # One resend path for daemon, queue and shutdown, so every resend repeats the first message (audit C3, H4)
     from services.eet_resend_daemon import resend_pending_offline_sales
-    return {"status": "SUCCESS", "processed_count": resend_pending_offline_sales()}
+    processed_count = resend_pending_offline_sales()
+    if processed_count is None:
+        return {"status": "BUSY", "processed_count": 0}
+    return {"status": "SUCCESS", "processed_count": processed_count}
 
 
 @router.get("/audit-logs")
@@ -170,6 +174,14 @@ def get_offline_queue(db: Session = Depends(get_db)):
     pending_sales = db.query(SaleModel).filter(
         (SaleModel.is_sent_to_eet == False) | (SaleModel.eet_status == "OFFLINE_PENDING")
     ).all()
+    # Latest EET message per sale, so a rejected sale shows why (audit H2)
+    last_error = {}
+    if pending_sales:
+        logs = db.query(EetAuditLogModel).filter(
+            EetAuditLogModel.sale_id.in_([s.id for s in pending_sales])
+        ).order_by(EetAuditLogModel.id.desc()).all()
+        for log in logs:
+            last_error.setdefault(log.sale_id, log.error_message)
     return {
         "status": "SUCCESS",
         "count": len(pending_sales),
@@ -182,7 +194,8 @@ def get_offline_queue(db: Session = Depends(get_db)):
                 "eet_status": s.eet_status,
                 "eet_retry_count": s.eet_retry_count or 0,
                 "bkp_code": s.bkp_code,
-                "pkp_code": s.pkp_code
+                "pkp_code": s.pkp_code,
+                "eet_error": last_error.get(s.id)
             }
             for s in pending_sales
         ]
@@ -190,10 +203,25 @@ def get_offline_queue(db: Session = Depends(get_db)):
 
 
 @router.post("/force-resend")
-def force_resend_offline_queue():
-    """Manual trigger to flush offline EET queue immediately."""
+def force_resend_offline_queue(include_rejected: bool = False, db: Session = Depends(get_db)):
+    """Manual trigger to flush offline EET queue immediately.
+
+    include_rejected=true puts every rejected (ERROR) sale back in the queue first,
+    for use after the store config has been fixed (audit H2).
+    """
     from services.eet_resend_daemon import resend_pending_offline_sales
+    if include_rejected:
+        db.query(SaleModel).filter(SaleModel.eet_status == "ERROR").update(
+            {SaleModel.eet_status: "OFFLINE_PENDING"}, synchronize_session=False
+        )
+        db.commit()
     processed_count = resend_pending_offline_sales()
+    if processed_count is None:
+        return {
+            "status": "BUSY",
+            "message": "Odesílání na EET již probíhá.",
+            "processed_count": 0
+        }
     return {
         "status": "SUCCESS",
         "message": f"Okamžité odeslání dokončeno. Zpracováno sales: {processed_count}",
