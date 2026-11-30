@@ -601,7 +601,7 @@ export default function ReceiptPreviewPaper({
           {renderSeparator('sep-eet')}
           <div className="receipt-eet-box" style={{ wordBreak: 'break-all', fontSize: is58mm ? '9.92px' : '10.88px' }}>
             <div style={{ fontWeight: '900', textTransform: 'uppercase', marginBottom: '3px' }}>
-              EET 2.0 ({fik ? 'Běžný online režim' : 'Zjednodušený neonline režim'})
+              {fik ? 'EET 2.0' : 'EET: čeká na odeslání'}
             </div>
             {fik && (
               <div><strong>FIK:</strong> {fik}</div>
@@ -611,11 +611,6 @@ export default function ReceiptPreviewPaper({
             )}
             {pkp && !fik && (
               <div style={{ marginTop: '2px' }}><strong>PKP:</strong> {pkp.slice(0, 32)}...</div>
-            )}
-            {!fik && (pkp || saleData.eet_status === 'OFFLINE_PENDING') && (
-              <div style={{ fontWeight: '800', marginTop: '4px', color: '#b45309' }}>
-                Vystaveno ve zjednodušeném (neonline) režimu EET
-              </div>
             )}
           </div>
         </>

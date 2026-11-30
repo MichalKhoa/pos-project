@@ -91,7 +91,7 @@ class StoreConfigModel(Base):
     eet_cert_path = Column(String, default="")
     eet_cert_password = Column(String, default="")
     eet_environment = Column(String, default="playground") # 'playground', 'production'
-    eet_mode = Column(Integer, default=0) # 0 = standard online, 1 = simplified offline
+    eet_mode = Column(Integer, default=0) # Unused since EET 2.0 (no simplified mode); kept so old databases load
     id_provozovny = Column(String, default="")
     id_pokl = Column(String, default="")
 

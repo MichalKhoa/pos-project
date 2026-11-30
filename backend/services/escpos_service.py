@@ -1172,7 +1172,7 @@ class ESCPOSPrinterService:
                             set_escpos_font(printer, font=base_font, bold=False, align='center')
                             print_separator(printer, separator, sep_spacing)
                             set_escpos_font(printer, font=base_font, bold=True, align='center')
-                            eet_title = "EET 2.0 (Běžný online režim)" if fik else "EET 2.0 (Zjednodušený neonline režim)"
+                            eet_title = "EET 2.0" if fik else "EET: čeká na odeslání"
                             write_wrapped(printer, eet_title, line_width, strip_diacritics, encoding)
                             set_escpos_font(printer, font=base_font, bold=False, align='left')
                             if fik:

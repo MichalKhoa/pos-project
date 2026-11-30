@@ -490,6 +490,8 @@ flowchart TD
     N --> L
 ```
 
+The receipt prints "EET 2.0" with the FIK. While a sale is unsent it prints "EET: čeká na odeslání" with PKP and BKP. `store_config.eet_mode` is unused and no longer reaches the EET service. `/eet/status` returns `deadline_level` (ok, warn from 24 h, critical from 44 h) for the oldest `OFFLINE_PENDING` sale.
+
 ### 7.4 Payment methods
 
 ```mermaid

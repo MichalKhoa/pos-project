@@ -477,11 +477,10 @@ export function generateReceiptHtml({ saleData, items, storeConfig, paperWidth }
           ${storeConfig?.eetEnabled && (fik || bkp || pkp) ? `
             ${sepDividerHtml}
             <div class="center" style="font-size: ${is58mm ? '7.5px' : '8.5px'}; word-break: break-all;">
-              <div class="bold">EET 2.0 (${fik ? 'Běžný online režim' : 'Zjednodušený neonline režim'})</div>
+              <div class="bold">${fik ? 'EET 2.0' : 'EET: čeká na odeslání'}</div>
               ${fik ? `<div>FIK: ${fik}</div>` : ''}
               ${bkp ? `<div>BKP: ${bkp}</div>` : ''}
               ${pkp && !fik ? `<div>PKP: ${pkp.slice(0, 32)}...</div>` : ''}
-              ${!fik && (pkp || saleData.eet_status === 'OFFLINE_PENDING') ? `<div class="bold" style="margin-top:2px; color: #b45309;">Vystaveno ve zjednodušeném (neonline) režimu EET</div>` : ''}
             </div>
           ` : ''}
 
