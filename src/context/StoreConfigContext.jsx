@@ -77,19 +77,19 @@ export function StoreConfigProvider({ children }) {
     }
   }, [currentFontSize]);
 
-  // Sync with SQLite backend on initial mount with retry loop for cold-start
+  // Sync with SQLite backend on initial mount. A cold start can take longer than any fixed
+  // limit (slow tills, onefile backend), so keep retrying until it answers: 600 ms, then
+  // doubling up to 5 s between attempts.
   useEffect(() => {
     let isMounted = true;
-    let attempts = 0;
-    const maxAttempts = 25; // 25 * 600ms = 15 seconds cold-start polling
+    let delayMs = 600;
     let timerId = null;
 
     const attemptSync = () => {
       const retry = () => {
-        if (isMounted && attempts < maxAttempts) {
-          attempts += 1;
-          timerId = setTimeout(attemptSync, 600);
-        }
+        if (!isMounted) return;
+        timerId = setTimeout(attemptSync, delayMs);
+        delayMs = Math.min(delayMs * 2, 5000);
       };
       // fetchStoreConfigBackend returns null instead of throwing while the backend is down.
       fetchStoreConfigBackend()

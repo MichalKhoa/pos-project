@@ -97,4 +97,39 @@ describe('settings persistence', () => {
     fireEvent.blur(input);
     expect(await screen.findByText(/nepodařilo uložit\. Zkontrolujte|Could not save the setting/)).toBeInTheDocument();
   });
+
+  it('keeps retrying the config load past the old 15 s limit', async () => {
+    vi.useFakeTimers();
+    try {
+      posApi.fetchStoreConfigBackend.mockResolvedValue(null);
+      function Probe() {
+        const { storeConfig } = useStoreConfig();
+        return <span>name:{storeConfig.storeName}</span>;
+      }
+      render(<StoreConfigProvider><Probe /></StoreConfigProvider>);
+      await vi.advanceTimersByTimeAsync(60000);
+      posApi.fetchStoreConfigBackend.mockResolvedValue({ storeName: 'Late Shop' });
+      await vi.advanceTimersByTimeAsync(5000);
+      expect(screen.getByText('name:Late Shop')).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('a JSON import never overwrites the payment terminal or the EET register identity', async () => {
+    const onSave = vi.fn().mockResolvedValue({ status: 'SUCCESS' });
+    renderSettingsView(onSave);
+    fireEvent.click(screen.getByText('Zálohy & Systém'));
+    const input = document.querySelector('input[type="file"][accept=".json"]');
+    const backup = {
+      storeConfig: {
+        storeName: 'Imported Shop',
+        csobTerminalEnabled: true, csobTerminalIp: '10.0.0.9', csobTerminalPort: 9999, csobTerminalId: 'OLD',
+        eetEnabled: true, eetEnvironment: 'production', idProvozovny: '99', idPokl: '7'
+      }
+    };
+    const file = new File([JSON.stringify(backup)], 'backup.json', { type: 'application/json' });
+    fireEvent.change(input, { target: { files: [file] } });
+    await waitFor(() => expect(onSave).toHaveBeenCalledWith({ storeName: 'Imported Shop' }));
+  });
 });

@@ -42,6 +42,13 @@ import DiagnosticsSection from './settings/DiagnosticsSection.jsx';
 import TechnicianTab from './settings/TechnicianTab.jsx';
 
 
+// A JSON backup may come from another till or be months old. The payment terminal and the
+// EET register identity belong to this machine, so an import never overwrites them.
+const IMPORT_SKIPPED_KEYS = [
+  'csobTerminalEnabled', 'csobTerminalIp', 'csobTerminalPort', 'csobTerminalId',
+  'eetEnabled', 'eetEnvironment', 'idProvozovny', 'idPokl'
+];
+
 export default function SettingsView({
   storeConfig,
   onSaveStoreConfig,
@@ -319,8 +326,14 @@ export default function SettingsView({
       try {
         const imported = JSON.parse(event.target.result);
         if (imported.storeConfig) {
-          onSaveStoreConfig(imported.storeConfig);
-          setConfig(imported.storeConfig);
+          const importedConfig = { ...imported.storeConfig };
+          IMPORT_SKIPPED_KEYS.forEach((key) => delete importedConfig[key]);
+          const res = await onSaveStoreConfig(importedConfig);
+          if (res?.status === 'ERROR') {
+            notify(t('settings.config_save_failed'));
+            return;
+          }
+          setConfig(prev => ({ ...prev, ...importedConfig }));
         }
         await notify(t('dialogs.import_ok'));
         window.location.reload();
