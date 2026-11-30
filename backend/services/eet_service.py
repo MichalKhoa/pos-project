@@ -1,8 +1,9 @@
 import logging
+import os
 from datetime import datetime, timezone
-from typing import Dict, Any
+from typing import Dict, Any, Optional, Tuple
 from services.eet_crypto import EETCryptoManager
-from services.eet_soap import EETSoapClient
+from services.eet_soap import EET_ENVIRONMENTS, EETSoapClient
 
 logger = logging.getLogger("pos-eet-service")
 
@@ -13,6 +14,33 @@ CA_EET_URLS = {
     "playground": "https://ca.test.caeet.gov.cz/api",
     "production": "https://ca.caeet.gov.cz/api",
 }
+
+
+# Errors that mean nothing was sent: the attempt does not count as a send and does not back off
+REFUSAL_PREFIXES = ("CERT:", "CONFIG:")
+
+
+def was_refused(eet_res: Dict[str, Any]) -> bool:
+    return str(eet_res.get("error") or "").startswith(REFUSAL_PREFIXES)
+
+
+def install_certificate(contents: bytes, filename: str, password: str,
+                        certs_dir: str) -> Tuple[Optional[str], Dict[str, Any]]:
+    """Audit H5: load an uploaded certificate before it replaces the file of the same name.
+
+    Returns (path, certificate info). On failure the path is None, the active file is
+    untouched, and the info carries the load error.
+    """
+    final_path = os.path.join(certs_dir, filename)
+    tmp_path = os.path.join(certs_dir, f".{filename}.upload")
+    with open(tmp_path, "wb") as f:
+        f.write(contents)
+    mgr = EETCryptoManager(tmp_path, password)
+    if mgr.certificate is None:
+        os.remove(tmp_path)
+        return None, {"loaded": False, "error": mgr.load_error}
+    os.replace(tmp_path, final_path)
+    return final_path, mgr.get_certificate_info()
 
 
 def eet_dat_trzby(dt: datetime) -> str:
@@ -39,11 +67,25 @@ class CzechEETService:
         self.crypto_managers = {}
 
     def get_crypto_manager(self, cert_path: str = "", cert_password: str = "") -> EETCryptoManager:
-        """Returns cached EETCryptoManager for the given certificate path."""
-        cache_key = f"{cert_path}:{cert_password}"
-        if cache_key not in self.crypto_managers:
-            self.crypto_managers[cache_key] = EETCryptoManager(cert_path, cert_password)
-        return self.crypto_managers[cache_key]
+        """Returns the EETCryptoManager for this certificate file.
+
+        Audit H5: the cache key includes the file's stat, so a renewed file with the same
+        name and password is loaded again. A certificate that failed to load is not cached.
+        """
+        try:
+            st = os.stat(cert_path)
+            file_id = (st.st_mtime_ns, st.st_ino, st.st_size)
+        except OSError:
+            file_id = None
+        cache_key = (cert_path, cert_password, file_id)
+        mgr = self.crypto_managers.get(cache_key)
+        if mgr is None:
+            mgr = EETCryptoManager(cert_path, cert_password)
+            if mgr.certificate is not None:
+                # A renewed file replaces the old entry, so the old private key is not kept
+                self.crypto_managers = {k: v for k, v in self.crypto_managers.items() if k[0] != cert_path}
+                self.crypto_managers[cache_key] = mgr
+        return mgr
 
     def sign_and_submit_sale(
         self, sale_data: Dict[str, Any], store_config: Dict[str, Any], *, prvni_zaslani: bool
@@ -73,6 +115,21 @@ class CzechEETService:
             ts_dt = parse_iso_timestamp(ts_dt)
         dat_trzby = eet_dat_trzby(ts_dt)
 
+        # Audit H6: an unknown environment is refused before anything is signed or sent
+        try:
+            soap_client = EETSoapClient(environment=environment)
+        except ValueError as e:
+            logger.error(f"EET not sent for receipt {receipt_number}: {e}")
+            return {
+                "pok": None,
+                "fik": None,
+                "bkp": None,
+                "pkp": None,
+                "eet_status": "OFFLINE_PENDING",
+                "is_sent_to_eet": False,
+                "error": f"CONFIG: {e}",
+            }
+
         # 1. Cryptographic PKP & BKP Calculation, only with a valid certificate that matches the DIC (audit C2)
         crypto_mgr = self.get_crypto_manager(cert_path, cert_password)
         problem = crypto_mgr.certificate_problem(eic_popl, environment)
@@ -97,7 +154,6 @@ class CzechEETService:
         )
 
         # 2. Submit WS-Security Signed SOAP XML message
-        soap_client = EETSoapClient(environment=environment)
         eet_res = soap_client.send_sale_to_eet(
             eic_popl=eic_popl,
             id_jednotky=id_jednotky,
@@ -140,6 +196,16 @@ class CzechEETService:
 
         crypto_mgr = self.get_crypto_manager(cert_path, cert_password)
         cert_info = crypto_mgr.get_certificate_info()
+        if environment not in EET_ENVIRONMENTS:
+            return {
+                "status": "ERROR",
+                "environment": environment,
+                "pok": None,
+                "fik": None,
+                "bkp": None,
+                "certificate_info": cert_info,
+                "detail": f"CONFIG: unknown EET environment {environment!r}",
+            }
         problem = crypto_mgr.certificate_problem(eic_popl, environment)
         if problem:
             return {

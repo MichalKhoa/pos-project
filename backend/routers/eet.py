@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 from typing import Optional
 from database import get_db
 from models import StoreConfigModel, SaleModel, EetAuditLogModel
-from services.eet_service import CzechEETService
+from services.eet_service import EET_ENVIRONMENTS, CzechEETService, install_certificate
 
 router = APIRouter(prefix="/api/v1/eet", tags=["EET 2.0 Fiscalization"])
 eet_service = CzechEETService()
@@ -85,6 +85,8 @@ def upload_eet_certificate(
     db: Session = Depends(get_db)
 ):
     """Uploads a PKCS#12 (.p12) merchant certificate and updates store config."""
+    if environment not in EET_ENVIRONMENTS:
+        raise HTTPException(status_code=422, detail=f"Neznámé prostředí EET: {environment!r} (playground nebo production)")
     safe_filename = os.path.basename(file.filename or "")
     if not safe_filename or not safe_filename.lower().endswith((".p12", ".pfx")):
         raise HTTPException(status_code=400, detail="Soubor musí mít příponu .p12 nebo .pfx")
@@ -94,17 +96,9 @@ def upload_eet_certificate(
     if len(contents) > MAX_CERT_SIZE:
         raise HTTPException(status_code=413, detail="Soubor certifikátu je příliš velký (max 2 MB).")
 
-    save_path = os.path.join(CERTS_DIR, safe_filename)
-    with open(save_path, "wb") as buffer:
-        buffer.write(contents)
-
-
-    # Test certificate parsing
-    crypto_mgr = eet_service.get_crypto_manager(save_path, password)
-    cert_info = crypto_mgr.get_certificate_info()
-
-    if not cert_info.get("loaded"):
-        os.remove(save_path)
+    # Audit H5: a file that fails to load never replaces the active certificate
+    save_path, cert_info = install_certificate(contents, safe_filename, password, CERTS_DIR)
+    if save_path is None:
         raise HTTPException(
             status_code=400,
             detail="Nepodařilo se načíst certifikát. Zkontrolujte prosím přístupové heslo k souboru .p12."

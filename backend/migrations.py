@@ -535,6 +535,7 @@ def run_schema_migrations(engine=None):
 
     migrate_pin_settings(engine)
     clear_fabricated_fik(engine)
+    normalize_eet_environment(engine)
 
     if added_columns:
         logger.info(f"Schema migrations completed: {len(added_columns)} columns added: {', '.join(added_columns)}")
@@ -601,6 +602,25 @@ def clear_fabricated_fik(engine) -> int:
     if cleared:
         logger.info(f"Cleared fabricated FIK on {cleared} sale(s)")
     return cleared
+
+
+def normalize_eet_environment(engine) -> int:
+    """Audit H6, decision 4: any stored environment other than playground or production
+    becomes playground. Older builds already sent those stores to the playground."""
+    with engine.connect() as conn:
+        has_table = conn.execute(text(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='store_config'"
+        )).first()
+        if not has_table:
+            return 0
+        changed = conn.execute(text(
+            "UPDATE store_config SET eet_environment = 'playground' "
+            "WHERE eet_environment IS NULL OR eet_environment NOT IN ('playground', 'production')"
+        )).rowcount
+        conn.commit()
+    if changed:
+        logger.warning(f"EET environment set to playground on {changed} store_config row(s) with an unknown value")
+    return changed
 
 
 if __name__ == "__main__":

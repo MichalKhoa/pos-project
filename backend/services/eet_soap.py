@@ -14,6 +14,7 @@ logger = logging.getLogger("pos-eet-soap")
 
 PLAYGROUND_URL = "https://pg.trzbyeet.gov.cz/eet/services/EETServiceSOAP/v4"
 PRODUCTION_URL = "https://trzbyeet.gov.cz/eet/services/EETServiceSOAP/v4"
+EET_ENVIRONMENTS = ("playground", "production")
 
 # W3C / WS-Security namespace URIs
 NS_SOAPENV = "http://schemas.xmlsoap.org/soap/envelope/"
@@ -31,6 +32,9 @@ class EETSoapClient:
 
 
     def __init__(self, environment: str = "playground", timeout: float = 3.0):
+        # Audit H6: a typo must never send live sales to the playground
+        if environment not in EET_ENVIRONMENTS:
+            raise ValueError(f"unknown EET environment {environment!r}, expected one of {EET_ENVIRONMENTS}")
         self.environment = environment
         self.url = PRODUCTION_URL if environment == "production" else PLAYGROUND_URL
         self.timeout = timeout
@@ -257,7 +261,18 @@ class EETSoapClient:
 
             if response.status_code == 200:
                 parsed_res = self.parse_response(response.text)
-                if parsed_res.get("pok"):
+                pok = parsed_res.get("pok")
+                if pok and self.environment == "production" and (parsed_res["test"] or pok.lower().endswith("-ff")):
+                    # Audit H6: a test POK is not a legal fiscal code, so never store one as a live FIK
+                    return {
+                        "status": "ERROR",
+                        "pok": None,
+                        "fik": None,
+                        "bkp": bkp,
+                        "pkp": pkp,
+                        "error": f"Production endpoint returned a test response (POK {pok})",
+                    }
+                if pok:
                     return {
                         "status": "EVD_OK",
                         "pok": parsed_res.get("pok"),
@@ -308,11 +323,14 @@ class EETSoapClient:
 
     def parse_response(self, response_xml: str) -> Dict[str, Any]:
         """Extracts POK code, warnings, or error descriptions from EET XML response."""
-        res = {"pok": None, "overeni_ok": False, "chyba_msg": None, "kod": None, "parse_error": None, "warnings": []}
+        res = {"pok": None, "overeni_ok": False, "chyba_msg": None, "kod": None, "parse_error": None,
+               "test": False, "warnings": []}
         try:
             root = ET.fromstring(response_xml)
             for elem in root.iter():
                 tag_local = elem.tag.split("}")[-1] if "}" in elem.tag else elem.tag
+                if elem.attrib.get("test") in ("true", "1"):  # xs:boolean
+                    res["test"] = True
                 if tag_local == "Potvrzeni":
                     res["pok"] = elem.attrib.get("pok")
                 elif tag_local == "Fault":

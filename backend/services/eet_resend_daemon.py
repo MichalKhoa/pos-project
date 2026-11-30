@@ -4,7 +4,7 @@ import threading
 from datetime import datetime, timezone
 from database import SessionLocal
 from models import SaleModel, StoreConfigModel, EetAuditLogModel
-from services.eet_service import CzechEETService, eet_amount
+from services.eet_service import CzechEETService, eet_amount, was_refused
 
 logger = logging.getLogger("pos-eet-resend-daemon")
 eet_service = CzechEETService()
@@ -87,9 +87,9 @@ def _resend_batch():
                 res = eet_service.sign_and_submit_sale(
                     sale_data, sale_store, prvni_zaslani=(sale.eet_retry_count or 0) == 0
                 )
-                # eet_retry_count counts real sends; a CERT: refusal sent nothing
-                cert_refused = str(res.get("error") or "").startswith("CERT:")
-                if not cert_refused:
+                # eet_retry_count counts real sends; a CERT: or CONFIG: refusal sent nothing
+                refused = was_refused(res)
+                if not refused:
                     sale.eet_retry_count = (sale.eet_retry_count or 0) + 1
                 status_code = res.get("eet_status", "EVD_OK")
                 fik = res.get("fik")
@@ -109,9 +109,9 @@ def _resend_batch():
                     consecutive_errors = 0
                 else:
                     sale.eet_status = "OFFLINE_PENDING"
-                    # Back off only after real sends fail. A CERT: refusal costs no network time,
+                    # Back off only after real sends fail. A refusal costs no network time,
                     # and one sale stored under an old DIC must not hold back the newer ones.
-                    if not cert_refused:
+                    if not refused:
                         consecutive_errors += 1
 
                 # Record audit log entry

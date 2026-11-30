@@ -6,7 +6,7 @@ from typing import List, Optional, Any, Dict
 import re
 from database import get_db
 from models import SaleModel, SaleItemModel, StoreConfigModel, EetAuditLogModel, ReceiptSequenceModel, InvoiceSequenceModel, PresetModel, StockMovementModel, CashMovementModel
-from services.eet_service import CzechEETService, eet_amount
+from services.eet_service import CzechEETService, eet_amount, was_refused
 from services.security_utils import parse_iso_timestamp, round_currency
 from services.hardware_profile import get_hardware_profile
 from services.pohoda_export import generate_pohoda_datapack_xml
@@ -986,9 +986,9 @@ def create_sale(request: Request, sale: CreateSaleSchema, db: Session = Depends(
         # sale queued as OFFLINE_PENDING with no fiscal codes; the resend daemon retries it.
         try:
             eet_res = eet_service.sign_and_submit_sale(sale_payload, store_dict, prvni_zaslani=True)
-            # eet_retry_count counts real sends; a CERT: refusal sent nothing. An exception
+            # eet_retry_count counts real sends; a CERT: or CONFIG: refusal sent nothing. An exception
             # also means nothing was sent: send_sale_to_eet never raises once it posts.
-            if not str(eet_res.get("error") or "").startswith("CERT:"):
+            if not was_refused(eet_res):
                 eet_retry_count = 1
         except Exception as exc:
             _fin_log.exception("EET submit failed for sale_id=%s, saved as OFFLINE_PENDING", sale.id)

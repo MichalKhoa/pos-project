@@ -183,6 +183,10 @@ class SettingsAPI:
                 write_env_file(env_data)
 
             # 2. Update store_config SQLite table
+            from services.eet_service import EET_ENVIRONMENTS
+            if "eetEnvironment" in config_data and config_data["eetEnvironment"] not in EET_ENVIRONMENTS:
+                return {"success": False,
+                        "message": f"Neznámé prostředí EET: {config_data['eetEnvironment']!r} (playground nebo production)"}
             if config_data and SessionLocal and StoreConfigModel:
                 db = SessionLocal()
                 try:
@@ -271,25 +275,16 @@ class SettingsAPI:
 
         certs_dir = Path(CERTS_DIR)
         certs_dir.mkdir(parents=True, exist_ok=True)
-        dest_path = certs_dir / filename
 
+        # Audit H5: a file that fails to load never replaces the active certificate
+        from services.eet_service import install_certificate
         try:
-            shutil.copy2(file_path, dest_path)
+            with open(file_path, "rb") as f:
+                dest_path, cert_info = install_certificate(f.read(), filename, password, str(certs_dir))
         except Exception as e:
             return {"success": False, "message": f"Chyba při kopírování souboru: {e}"}
-
-        # Validate cert if eet_service is available
-        cert_info = {}
-        try:
-            from services import eet_service
-            crypto_mgr = eet_service.get_crypto_manager(str(dest_path), password)
-            cert_info = crypto_mgr.get_certificate_info()
-            if not cert_info.get("loaded"):
-                if dest_path.exists():
-                    os.remove(dest_path)
-                return {"success": False, "message": "Nepodařilo se načíst certifikát. Zkontrolujte prosím heslo."}
-        except Exception as e:
-            print(f"Notice: Cert validation check skipped: {e}")
+        if dest_path is None:
+            return {"success": False, "message": "Nepodařilo se načíst certifikát. Zkontrolujte prosím heslo."}
 
         # Update DB Config
         if SessionLocal and StoreConfigModel:

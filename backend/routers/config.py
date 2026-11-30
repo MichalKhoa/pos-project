@@ -5,6 +5,7 @@ from pydantic import BaseModel
 from typing import Optional
 from database import get_db
 from models import StoreConfigModel
+from services.eet_service import EET_ENVIRONMENTS
 from services.pin_auth import (
     admin_pin_enabled, apply_security_settings, client_ip, lock_screen_enabled, master_key_matches,
     new_recovery_code, pin_is_set, recovery_code_hash, recovery_code_matches,
@@ -186,6 +187,8 @@ def get_store_config(db: Session = Depends(get_db)):
 
 @router.post("")
 def update_store_config(request: Request, data: StoreConfigSchema, db: Session = Depends(get_db)):
+    if data.eetEnvironment is not None and data.eetEnvironment not in EET_ENVIRONMENTS:
+        raise HTTPException(status_code=422, detail=f"Neznámé prostředí EET: {data.eetEnvironment!r} (playground nebo production)")
     config = db.query(StoreConfigModel).first()
     if not config:
         config = StoreConfigModel()
