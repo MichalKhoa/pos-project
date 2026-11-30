@@ -943,6 +943,37 @@ export default function BackupSection({
             <span>{t('settings.eet_off_offline_banner') || 'EET je vypnuté. Pokladna funguje v plném rychlém offline režimu bez generování EET podpisů.'}</span>
           </div>
         )}
+
+        {/* EET register identity: the same values the receipt prints and EET receives */}
+        <div className="settings-form-grid">
+          <div className="settings-field">
+            <label className="settings-label" htmlFor="eet-id-provozovny">
+              {t('settings.id_provozovny') || 'Číslo provozovny (id_provozovny)'}
+            </label>
+            <input
+              id="eet-id-provozovny"
+              type="text"
+              inputMode="numeric"
+              className="settings-input"
+              value={config.idProvozovny || ''}
+              onChange={e => setConfig({ ...config, idProvozovny: e.target.value })}
+              onBlur={e => handleUpdate({ idProvozovny: e.target.value })}
+            />
+          </div>
+          <div className="settings-field">
+            <label className="settings-label" htmlFor="eet-id-pokl">
+              {t('settings.id_pokl') || 'Označení pokladny (id_pokl)'}
+            </label>
+            <input
+              id="eet-id-pokl"
+              type="text"
+              className="settings-input"
+              value={config.idPokl || ''}
+              onChange={e => setConfig({ ...config, idPokl: e.target.value })}
+              onBlur={e => handleUpdate({ idPokl: e.target.value })}
+            />
+          </div>
+        </div>
       </div>
       </div>
 

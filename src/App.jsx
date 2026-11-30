@@ -556,6 +556,7 @@ export default function App() {
 
   const handleSaveStoreConfig = async (newConfig) => {
     // newConfig may hold only the changed fields. The lock switches always come from the live copy.
+    const previous = Object.fromEntries(Object.keys(newConfig).map(key => [key, storeConfig?.[key]]));
     setStoreConfig(prev => ({
       ...prev,
       ...newConfig,
@@ -568,6 +569,9 @@ export default function App() {
       hasRecoveryCode: prev.hasRecoveryCode
     }));
     const result = await saveStoreConfigBackend(newConfig);
+    // A validation refusal (HTTP 422) stored nothing: show the stored values again, so a
+    // refused EET switch or IČO never looks saved
+    if (result?.detail) setStoreConfig(prev => ({ ...prev, ...previous }));
     await checkPendingOfflineSales();
     return result;
   };

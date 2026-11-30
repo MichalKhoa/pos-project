@@ -112,11 +112,16 @@ class TestCzechEETService(unittest.TestCase):
     @patch("services.eet_service.EETSoapClient.send_sale_to_eet")
     def test_verify_eet_connection_success_and_error(self, mock_send):
         svc = CzechEETService()
-        with self.assertRaises(ValueError):
-            svc.verify_eet_connection({})
+        # Audit M1: no DIC is an ERROR with a message, not an exception (HTTP 500)
+        missing = svc.verify_eet_connection({})
+        self.assertEqual(missing["status"], "ERROR")
+        self.assertTrue(missing["detail"].startswith("VALIDATION: DIČ"))
+        mock_send.assert_not_called()
 
         cfg = {
             "dic": "CZ00000019",
+            "id_provozovny": "11",
+            "id_pokl": "1",
             "eet_cert_path": PLAYGROUND_CERT,
             "eet_cert_password": PLAYGROUND_PWD,
             "eet_environment": "playground",

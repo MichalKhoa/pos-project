@@ -832,10 +832,12 @@ class ESCPOSPrinterService:
                         vat_status = store_config.get("receiptVatPayerStatus", "payer")
                         is_payer = vat_status == "payer"
                         vat_badge = "Plátce DPH" if is_payer else "Neplátce DPH"
-                        ico_str = store_config.get('ico', '')
-                        dic_str = store_config.get('dic', '')
-                        if ico_str or dic_str:
-                            write_wrapped(printer, f"IČO: {ico_str} | DIČ: {dic_str} ({vat_badge})", line_width, strip_diacritics, encoding)
+                        ico_str = store_config.get('ico') or ''
+                        dic_str = store_config.get('dic') or ''
+                        # Audit M7: an empty field prints nothing, not "DIČ: " with no value
+                        seller_ids = " | ".join(p for p in (ico_str and f"IČO: {ico_str}", dic_str and f"DIČ: {dic_str}") if p)
+                        if seller_ids:
+                            write_wrapped(printer, f"{seller_ids} ({vat_badge})", line_width, strip_diacritics, encoding)
 
                         # Optional Store Contacts
                         if show_contacts:
@@ -847,9 +849,12 @@ class ESCPOSPrinterService:
                             if contacts:
                                 write_wrapped(printer, " | ".join(contacts), line_width, strip_diacritics, encoding)
 
-                        reg_no = store_config.get('registerNo') or 'Pokladna #01'
-                        prov_no = store_config.get('idProvozovny') or '11'
-                        write_wrapped(printer, f"Provozovna: {prov_no} | {reg_no}", line_width, strip_diacritics, encoding)
+                        # The register is named by id_pokl, the value EET receives (decision 7)
+                        prov_no = store_config.get('idProvozovny') or ''
+                        pokl_no = store_config.get('idPokl') or ''
+                        register_ids = " | ".join(p for p in (prov_no and f"Provozovna: {prov_no}", pokl_no and f"Pokladna: {pokl_no}") if p)
+                        if register_ids:
+                            write_wrapped(printer, register_ids, line_width, strip_diacritics, encoding)
 
                         if custom_header:
                             set_escpos_font(printer, font=base_font, bold=True, align='center')
@@ -887,7 +892,8 @@ class ESCPOSPrinterService:
                             s_city = store_config.get('city', '')
                             if s_street or s_city:
                                 write_wrapped(printer, f" {s_street}, {s_city}", line_width, strip_diacritics, encoding)
-                            write_wrapped(printer, f" IČO: {ico_str} | DIČ: {dic_str} ({vat_badge})", line_width, strip_diacritics, encoding)
+                            if seller_ids:
+                                write_wrapped(printer, f" {seller_ids} ({vat_badge})", line_width, strip_diacritics, encoding)
                             write_wrapped(printer, " Zapsán v živnostenském rejstříku", line_width, strip_diacritics, encoding)
                             raw_iban = (store_config.get('bankAccountIban') or store_config.get('bank_account_iban') or '').strip()
                             if raw_iban:

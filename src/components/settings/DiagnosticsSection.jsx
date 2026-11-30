@@ -235,10 +235,10 @@ export default function DiagnosticsSection({
                   {config.city || '110 00 Praha 1'}
                 </div>
                 <div style={{ marginTop: '3px' }}>
-                  IČO: {config.ico || '12345678'} • DIČ: {config.dic || 'CZ12345678'}
+                  {[config.ico && `IČO: ${config.ico}`, config.dic && `DIČ: ${config.dic}`].filter(Boolean).join(' • ')}
                 </div>
                 <div style={{ fontSize: '0.8rem', color: '#6b7280', marginTop: '4px' }}>
-                  {new Date().toLocaleDateString('cs-CZ')} {new Date().toLocaleTimeString('cs-CZ', { hour: '2-digit', minute: '2-digit' })} • Pokl: {config.registerNo || '01'}
+                  {new Date().toLocaleDateString('cs-CZ')} {new Date().toLocaleTimeString('cs-CZ', { hour: '2-digit', minute: '2-digit' })} {config.idPokl ? ` • Pokl: ${config.idPokl}` : ''}
                 </div>
               </div>
 

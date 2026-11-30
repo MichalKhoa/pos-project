@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 from typing import Dict, Any, Optional, Tuple
 from services.eet_crypto import EETCryptoManager
 from services.eet_soap import EET_ENVIRONMENTS, EETSoapClient
+from services.store_identity import eet_identity_problem, porad_cis_problem
 
 logger = logging.getLogger("pos-eet-service")
 
@@ -16,8 +17,12 @@ CA_EET_URLS = {
 }
 
 
-# Errors that mean nothing was sent: the attempt does not count as a send and does not back off
-REFUSAL_PREFIXES = ("CERT:", "CONFIG:")
+# Errors that mean nothing was sent: the attempt does not count as a send and does not back off.
+# VALIDATION: is also terminal (eet_status ERROR): the stored sale can never be sent as it is.
+REFUSAL_PREFIXES = ("CERT:", "CONFIG:", "VALIDATION:")
+
+# XSD CastkaType: at most 8 digits before the decimal point
+MAX_EET_AMOUNT = 100_000_000
 
 
 def was_refused(eet_res: Dict[str, Any]) -> bool:
@@ -98,8 +103,8 @@ class CzechEETService:
         eic_popl = store_config.get("eic_popl") or store_config.get("dic")
         if not eic_popl:
             raise ValueError("Missing DIC configuration (eic_popl or dic required for EET)")
-        id_jednotky = str(store_config.get("id_jednotky") or store_config.get("id_provozovny") or "11")
-        id_pokl = str(store_config.get("id_pokl") or "1")
+        id_jednotky = str(store_config.get("id_jednotky") or store_config.get("id_provozovny") or "")
+        id_pokl = str(store_config.get("id_pokl") or "")
         cert_path = store_config.get("eet_cert_path") or ""
         cert_password = store_config.get("eet_cert_password") or ""
         environment = store_config.get("eet_environment") or "playground"
@@ -144,6 +149,25 @@ class CzechEETService:
                 "is_sent_to_eet": False,
                 "error": f"CERT: {problem}",
             }
+        # Audit M1: a message the EET schema refuses is never sent. It is terminal: resends
+        # repeat the stored identity and receipt number, so no retry can fix it.
+        problem = (eet_identity_problem(eic_popl, id_jednotky, id_pokl)
+                   or porad_cis_problem(receipt_number)
+                   or (None if abs(total_amount) < MAX_EET_AMOUNT
+                       else "Celková tržba musí být menší než 100 000 000 Kč."))
+        if problem:
+            logger.error(f"EET not sent for receipt {receipt_number}: {problem}")
+            return {
+                "pok": None,
+                "fik": None,
+                "bkp": None,
+                "pkp": None,
+                "eet_status": "ERROR",
+                "is_sent_to_eet": False,
+                "error": f"VALIDATION: {problem}",
+            }
+        if total_amount == 0:
+            total_amount = 0.0  # a -0.0 would be sent as "-0.00"
         pkp, bkp = crypto_mgr.compute_pkp_and_bkp(
             eic_popl=eic_popl,
             id_jednotky=id_jednotky,
@@ -183,11 +207,9 @@ class CzechEETService:
         """
         Sends verification message (overeni = true) to test server connectivity & certificate.
         """
-        eic_popl = store_config.get("eic_popl") or store_config.get("dic")
-        if not eic_popl:
-            raise ValueError("Missing DIC configuration (eic_popl or dic required for EET)")
-        id_jednotky = str(store_config.get("id_jednotky") or store_config.get("id_provozovny") or "11")
-        id_pokl = str(store_config.get("id_pokl") or "1")
+        eic_popl = store_config.get("eic_popl") or store_config.get("dic") or ""
+        id_jednotky = str(store_config.get("id_jednotky") or store_config.get("id_provozovny") or "")
+        id_pokl = str(store_config.get("id_pokl") or "")
         cert_path = store_config.get("eet_cert_path") or ""
         cert_password = store_config.get("eet_cert_password") or ""
         environment = store_config.get("eet_environment") or "playground"
@@ -205,6 +227,17 @@ class CzechEETService:
                 "bkp": None,
                 "certificate_info": cert_info,
                 "detail": f"CONFIG: unknown EET environment {environment!r}",
+            }
+        problem = eet_identity_problem(eic_popl, id_jednotky, id_pokl)
+        if problem:
+            return {
+                "status": "ERROR",
+                "environment": environment,
+                "pok": None,
+                "fik": None,
+                "bkp": None,
+                "certificate_info": cert_info,
+                "detail": f"VALIDATION: {problem}",
             }
         problem = crypto_mgr.certificate_problem(eic_popl, environment)
         if problem:

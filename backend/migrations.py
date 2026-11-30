@@ -21,8 +21,8 @@ MIGRATIONS = [
     ("store_config", "admin_pin", "VARCHAR"),
     ("store_config", "auto_lock_minutes", "INTEGER DEFAULT 15"),
     ("store_config", "direct_hardware_print", "BOOLEAN DEFAULT 1"),
-    ("store_config", "id_provozovny", "VARCHAR DEFAULT '11'"),
-    ("store_config", "id_pokl", "VARCHAR DEFAULT '1'"),
+    ("store_config", "id_provozovny", "VARCHAR DEFAULT ''"),
+    ("store_config", "id_pokl", "VARCHAR DEFAULT ''"),
     ("store_config", "eet_enabled", "BOOLEAN DEFAULT 0"),
     ("store_config", "eet_cert_path", "VARCHAR DEFAULT ''"),
     ("store_config", "eet_cert_password", "VARCHAR DEFAULT ''"),
@@ -36,8 +36,8 @@ MIGRATIONS = [
     ("sales", "cart_discount_percent", "FLOAT DEFAULT 0"),
     ("sales", "split_details", "VARCHAR DEFAULT ''"),
     ("sales", "eic_popl", "VARCHAR DEFAULT ''"),
-    ("sales", "id_provozovny", "VARCHAR DEFAULT '11'"),
-    ("sales", "id_pokl", "VARCHAR DEFAULT '1'"),
+    ("sales", "id_provozovny", "VARCHAR DEFAULT ''"),
+    ("sales", "id_pokl", "VARCHAR DEFAULT ''"),
     ("sales", "is_sent_to_eet", "BOOLEAN DEFAULT 1"),
     ("sales", "eet_retry_count", "INTEGER DEFAULT 0"),
     ("sales", "is_refund", "BOOLEAN DEFAULT 0"),
@@ -536,6 +536,7 @@ def run_schema_migrations(engine=None):
     migrate_pin_settings(engine)
     clear_fabricated_fik(engine)
     normalize_eet_environment(engine)
+    clear_placeholder_identity(engine)
 
     if added_columns:
         logger.info(f"Schema migrations completed: {len(added_columns)} columns added: {', '.join(added_columns)}")
@@ -620,6 +621,24 @@ def normalize_eet_environment(engine) -> int:
         conn.commit()
     if changed:
         logger.warning(f"EET environment set to playground on {changed} store_config row(s) with an unknown value")
+    return changed
+
+
+def clear_placeholder_identity(engine) -> int:
+    """Audit M7: older builds stored IČO 12345678 and DIČ CZ12345678 as defaults. That IČO fails
+    its own check digit, so neither value is ever real. id_provozovny 11 and id_pokl 1 stay:
+    they can be real."""
+    with engine.connect() as conn:
+        has_table = conn.execute(text(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='store_config'"
+        )).first()
+        if not has_table:
+            return 0
+        changed = conn.execute(text("UPDATE store_config SET ico = '' WHERE ico = '12345678'")).rowcount
+        changed += conn.execute(text("UPDATE store_config SET dic = '' WHERE dic = 'CZ12345678'")).rowcount
+        conn.commit()
+    if changed:
+        logger.warning(f"Cleared {changed} placeholder IČO/DIČ value(s) in store_config")
     return changed
 
 

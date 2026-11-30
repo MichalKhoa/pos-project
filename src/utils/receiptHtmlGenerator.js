@@ -76,10 +76,13 @@ export function generateReceiptHtml({ saleData, items, storeConfig, paperWidth }
   const city = escapeHtml(storeConfig?.city || '');
   const ico = escapeHtml(storeConfig?.ico || '');
   const dic = escapeHtml(storeConfig?.dic || '');
-  const registerNo = escapeHtml(storeConfig?.registerNo || 'Pokladna #01');
-  const idProvozovny = escapeHtml(storeConfig?.idProvozovny || '11');
+  const idProvozovny = escapeHtml(storeConfig?.idProvozovny || '');
+  const idPokl = escapeHtml(storeConfig?.idPokl || '');
   const vatStatus = storeConfig?.receiptVatPayerStatus || 'payer';
   const vatBadge = vatStatus === 'payer' ? 'Plátce DPH' : 'Neplátce DPH';
+  // Audit M7: an empty IČO, DIČ or register ID prints nothing; the register is named by id_pokl
+  const sellerIds = [ico && `IČO: ${ico}`, dic && `DIČ: ${dic}`].filter(Boolean).join(' | ');
+  const registerIds = (label) => [idProvozovny && `${label}: ${idProvozovny}`, idPokl && `Pokladna: ${idPokl}`].filter(Boolean).join(' | ');
 
   const phone = escapeHtml(storeConfig?.receiptStorePhone || '');
   const email = escapeHtml(storeConfig?.receiptStoreEmail || '');
@@ -283,9 +286,9 @@ export function generateReceiptHtml({ saleData, items, storeConfig, paperWidth }
                 <div style="font-size: 14px; font-weight: 800; color: #111827;">${storeName}</div>
                 <div>${street}</div>
                 <div>${city}</div>
-                <div style="margin-top: 6px; font-weight: 600;">IČO: ${ico} | DIČ: ${dic} (${vatBadge})</div>
+                ${sellerIds ? `<div style="margin-top: 6px; font-weight: 600;">${sellerIds} (${vatBadge})</div>` : ''}
                 ${showContacts && (phone || email) ? `<div style="font-size: 10px; color: #4b5563; margin-top: 3px;">${[phone && `Tel: ${phone}`, email && `Email: ${email}`].filter(Boolean).join(' • ')}</div>` : ''}
-                <div style="font-size: 10px; color: #6b7280; margin-top: 2px;">Provozovna č.: ${idProvozovny} | ${registerNo}</div>
+                ${registerIds('Provozovna č.') ? `<div style="font-size: 10px; color: #6b7280; margin-top: 2px;">${registerIds('Provozovna č.')}</div>` : ''}
               </div>
               <div class="inv-box">
                 <div class="inv-box-title">Odběratel (Zákazník)</div>
@@ -399,13 +402,13 @@ export function generateReceiptHtml({ saleData, items, storeConfig, paperWidth }
           <div class="center" style="font-size: ${is58mm ? (isCompactFont ? '12px' : '13px') : (isCompactFont ? '15px' : '17px')}; font-weight: ${boldStore ? '900' : '700'}; text-transform: uppercase; letter-spacing: 0.5px;">${storeName}</div>
           <div class="center" style="font-size: ${is58mm ? '9px' : '11.5px'}; color: #333;">${street}</div>
           <div class="center" style="font-size: ${is58mm ? '9px' : '11.5px'}; color: #333;">${city}</div>
-          <div class="center" style="margin-top:2px; font-size: ${is58mm ? '8.5px' : '11px'}; font-weight: 700;">IČO: ${ico} | DIČ: ${dic} (${vatBadge})</div>
+          ${sellerIds ? `<div class="center" style="margin-top:2px; font-size: ${is58mm ? '8.5px' : '11px'}; font-weight: 700;">${sellerIds} (${vatBadge})</div>` : ''}
           ${showContacts && (phone || email) ? `
             <div class="center" style="font-size: ${is58mm ? '8px' : '10px'}; color: #444; margin-top: 1px;">
               ${[phone && `Tel: ${phone}`, email && `Email: ${email}`].filter(Boolean).join(' • ')}
             </div>
           ` : ''}
-          <div class="center" style="font-size: ${is58mm ? '8px' : '9.5px'}; color: #555; margin-top: 2px;">Provozovna: ${idProvozovny} | ${registerNo}</div>
+          ${registerIds('Provozovna') ? `<div class="center" style="font-size: ${is58mm ? '8px' : '9.5px'}; color: #555; margin-top: 2px;">${registerIds('Provozovna')}</div>` : ''}
           ${customHeader ? `
             <div class="center bold" style="margin: 4px 0; padding: 3px 6px; font-size: ${is58mm ? '8.5px' : '10.5px'}; border: 1px dashed #64748b; border-radius: 2px; background: rgba(0,0,0,0.03);">
               ${customHeader}

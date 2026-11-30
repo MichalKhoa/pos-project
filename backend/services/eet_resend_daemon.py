@@ -53,9 +53,9 @@ def _resend_batch():
         store_dict = {
             "eic_popl": config.dic,
             "dic": config.dic,
-            "id_jednotky": config.id_provozovny or "11",
-            "id_provozovny": config.id_provozovny or "11",
-            "id_pokl": config.id_pokl or "1",
+            "id_jednotky": config.id_provozovny or "",
+            "id_provozovny": config.id_provozovny or "",
+            "id_pokl": config.id_pokl or "",
             "eet_cert_path": config.eet_cert_path or "",
             "eet_cert_password": config.get_decrypted_cert_password() if config else "",
             "eet_environment": config.eet_environment or "playground",

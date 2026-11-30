@@ -6,6 +6,7 @@ from typing import Optional
 from database import get_db
 from models import StoreConfigModel
 from services.eet_service import EET_ENVIRONMENTS
+from services.store_identity import IDENTITY_FIELDS, settings_identity_problem
 from services.pin_auth import (
     admin_pin_enabled, apply_security_settings, client_ip, lock_screen_enabled, master_key_matches,
     new_recovery_code, pin_is_set, recovery_code_hash, recovery_code_matches,
@@ -22,7 +23,6 @@ class StoreConfigSchema(BaseModel):
     city: Optional[str] = None
     ico: Optional[str] = None
     dic: Optional[str] = None
-    registerNo: Optional[str] = None
     defaultVat: Optional[int] = None
     receiptFooter: Optional[str] = None
     bankAccountIban: Optional[str] = None
@@ -110,7 +110,6 @@ def get_store_config(db: Session = Depends(get_db)):
         "city": config.city,
         "ico": config.ico,
         "dic": config.dic,
-        "registerNo": config.register_no,
         "defaultVat": config.default_vat,
         "receiptFooter": config.receipt_footer,
         "bankAccountIban": (config.bank_account_iban or "").strip() if config.bank_account_iban != "CZ6508000000001234567890" else "",
@@ -118,8 +117,8 @@ def get_store_config(db: Session = Depends(get_db)):
         "printerAddress": config.printer_address,
         "printerPaperWidth": config.printer_paper_width,
         "drawerPin": getattr(config, 'drawer_pin', 2) or 2,
-        "idProvozovny": config.id_provozovny or "11",
-        "idPokl": config.id_pokl or "1",
+        "idProvozovny": config.id_provozovny or "",
+        "idPokl": config.id_pokl or "",
         "eetEnabled": config.eet_enabled if config.eet_enabled is not None else False,
         "eetEnvironment": config.eet_environment or "playground",
         "csobTerminalEnabled": config.csob_terminal_enabled or False,
@@ -194,6 +193,14 @@ def update_store_config(request: Request, data: StoreConfigSchema, db: Session =
         config = StoreConfigModel()
         db.add(config)
 
+    # Audit M1, M7: the seller identity is checked before anything is stored
+    for key in ("ico", "dic", "idProvozovny", "idPokl"):
+        if getattr(data, key) is not None:
+            setattr(data, key, getattr(data, key).strip())
+    problem = settings_identity_problem(config, {k: getattr(data, k) for k in IDENTITY_FIELDS})
+    if problem:
+        raise HTTPException(status_code=422, detail={"field": problem[0], "message": problem[1]})
+
     # Changing a PIN or a lock switch needs the Admin PIN while the Admin PIN switch is on.
     # Other settings stay open (audit item C1 remains open for the rest of the API).
     if any(v is not None for v in (data.cashierPin, data.adminPin, data.lockScreenEnabled, data.adminPinEnabled)):
@@ -205,7 +212,6 @@ def update_store_config(request: Request, data: StoreConfigSchema, db: Session =
     if data.city is not None: config.city = data.city
     if data.ico is not None: config.ico = data.ico
     if data.dic is not None: config.dic = data.dic
-    if data.registerNo is not None: config.register_no = data.registerNo
     if data.defaultVat is not None: config.default_vat = data.defaultVat
     if data.receiptFooter is not None: config.receipt_footer = data.receiptFooter
     if data.bankAccountIban is not None: config.bank_account_iban = data.bankAccountIban

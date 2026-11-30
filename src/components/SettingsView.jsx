@@ -71,8 +71,6 @@ export default function SettingsView({
   const [diagSubMode, setDiagSubMode] = useState('technician');
 
   const [config, setConfig] = useState({
-    id_provozovny: '11',
-    id_pokl: '1',
     eet_environment: 'playground',
     printerInterface: 'USB',
     printerAddress: '/dev/usb/lp0',
@@ -146,9 +144,6 @@ export default function SettingsView({
       if (eetStatus) {
         setConfig(prev => ({
           ...prev,
-          dic: eetStatus.dic || prev.dic,
-          id_provozovny: eetStatus.id_provozovny || eetStatus.id_jednotky || prev.id_provozovny || '11',
-          id_pokl: eetStatus.id_pokl || prev.id_pokl || '1',
           eet_environment: eetStatus.environment || prev.eet_environment || 'playground',
           eetEnabled: eetStatus.eet_enabled !== undefined ? eetStatus.eet_enabled : prev.eetEnabled
         }));
@@ -328,9 +323,12 @@ export default function SettingsView({
         if (imported.storeConfig) {
           const importedConfig = { ...imported.storeConfig };
           IMPORT_SKIPPED_KEYS.forEach((key) => delete importedConfig[key]);
+          // Older builds exported these placeholders; the server refuses them (invalid check digit)
+          if (importedConfig.ico === '12345678') delete importedConfig.ico;
+          if (importedConfig.dic === 'CZ12345678') delete importedConfig.dic;
           const res = await onSaveStoreConfig(importedConfig);
           if (res?.status === 'ERROR') {
-            notify(t('settings.config_save_failed'));
+            notify(res.detail || t('settings.config_save_failed'));
             return;
           }
           setConfig(prev => ({ ...prev, ...importedConfig }));
@@ -358,7 +356,7 @@ export default function SettingsView({
   // Each save sends only its own fields, so a failed one is never re-sent later: tell the user.
   const saveChanges = async (updates) => {
     const res = await onSaveStoreConfig(updates);
-    if (res?.status === 'ERROR') notify(t('settings.config_save_failed'));
+    if (res?.status === 'ERROR') notify(res.detail || t('settings.config_save_failed'));
   };
 
   const saveConfigField = (key, value) => {

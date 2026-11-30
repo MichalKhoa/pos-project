@@ -145,7 +145,7 @@ flowchart TB
         R9[display] --- R10[reports] --- R11[system] --- R12[updater] --- R13[qr]
     end
     subgraph Services["services/ (business logic, drivers)"]
-        S1[eet_service / eet_crypto / eet_soap]
+        S1[eet_service / eet_crypto / eet_soap / store_identity]
         S2[escpos_service / printer_discovery]
         S3[csob_terminal_service]
         S4[email_payment_listener / qr_bank_service]
@@ -477,7 +477,9 @@ flowchart TD
     E -->|no| D[eet_status = DISABLED]
     E -->|yes| C{"Certificate valid,<br/>matches DIČ and environment?"}
     C -->|no| Q
-    C -->|yes| P["Sign: PKP RSA-SHA256 (PKCS#12)<br/>BKP SHA-1 of PKP"]
+    C -->|yes| V{"DIČ, id_provozovny, id_pokl,<br/>porad_cis and amount valid?"}
+    V -->|"no: VALIDATION:, nothing sent"| ERR
+    V -->|yes| P["Sign: PKP RSA-SHA256 (PKCS#12)<br/>BKP SHA-1 of PKP"]
     P --> N{Send SOAP<br/>WS-Security}
     N -->|FIK received| OK[EVD_OK]
     N -->|network error, no POK| Q[OFFLINE_PENDING<br/>fik = NULL, sale still saved]
@@ -525,7 +527,7 @@ sequenceDiagram
 | ESC/POS printer and RJ11 drawer | `services/escpos_service.py`, `printer_discovery.py`, `routers/printer.py` | USB, serial (9600 or 115200), TCP `:9100`, Windows spooler (`WIN32`) |
 | ČSOB Ingenico Move 3500 | `services/csob_terminal_service.py`, `routers/payments.py` | TCP, default port 20002 |
 | QR payment verification | `services/email_payment_listener.py`, `qr_bank_service.py` | SPD string, IMAP |
-| EET 2.0 | `services/eet_crypto.py`, `eet_soap.py`, `eet_service.py`, `eet_resend_daemon.py` | SOAP, WS-Security 1.0, PKCS#12; playground and production |
+| EET 2.0 | `services/eet_crypto.py`, `eet_soap.py`, `eet_service.py`, `eet_resend_daemon.py`, `store_identity.py` (IČO, DIČ and EET ID rules for the settings save and the send) | SOAP, WS-Security 1.0, PKCS#12; playground and production |
 | Customer LCD | `services/hardware_display_service.py`, `routers/display.py` | serial, WebSocket |
 | Pohoda accounting | `services/pohoda_export.py` | XML export from `GET /sales/export/pohoda` |
 | ARES company lookup | `routers/system.py` (`/ares/{ico}`) | HTTPS |

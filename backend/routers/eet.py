@@ -46,11 +46,11 @@ def get_eet_status(db: Session = Depends(get_db)):
     return {
         "eet_enabled": eet_enabled,
         "environment": config.eet_environment or "playground",
-        "eic_popl": config.dic or "CZ00000019",
-        "dic": config.dic or "CZ00000019",
-        "id_jednotky": config.id_provozovny or "11",
-        "id_provozovny": config.id_provozovny or "11",
-        "id_pokl": config.id_pokl or "1",
+        "eic_popl": config.dic or "",
+        "dic": config.dic or "",
+        "id_jednotky": config.id_provozovny or "",
+        "id_provozovny": config.id_provozovny or "",
+        "id_pokl": config.id_pokl or "",
         "cert_path": cert_path,
         "certificate": cert_info,
         "pending_offline_sales": pending_count,
@@ -63,11 +63,11 @@ def verify_eet_connection(db: Session = Depends(get_db)):
     """Runs EET verification test (overeni = true) against Financial Administration SOAP Endpoint."""
     config = db.query(StoreConfigModel).first()
     store_dict = {
-        "eic_popl": config.dic if config else "CZ00000019",
-        "dic": config.dic if config else "CZ00000019",
-        "id_jednotky": config.id_provozovny if config else "11",
-        "id_provozovny": config.id_provozovny if config else "11",
-        "id_pokl": config.id_pokl if config else "1",
+        "eic_popl": config.dic if config else "",
+        "dic": config.dic if config else "",
+        "id_jednotky": config.id_provozovny if config else "",
+        "id_provozovny": config.id_provozovny if config else "",
+        "id_pokl": config.id_pokl if config else "",
         "eet_cert_path": config.eet_cert_path if config else "",
         "eet_cert_password": config.get_decrypted_cert_password() if config else "",
         "eet_environment": config.eet_environment if config else "playground"

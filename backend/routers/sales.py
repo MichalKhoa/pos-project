@@ -7,6 +7,7 @@ import re
 from database import get_db
 from models import SaleModel, SaleItemModel, StoreConfigModel, EetAuditLogModel, ReceiptSequenceModel, InvoiceSequenceModel, PresetModel, StockMovementModel, CashMovementModel
 from services.eet_service import CzechEETService, eet_amount, was_refused
+from services.store_identity import porad_cis_problem
 from services.security_utils import parse_iso_timestamp, round_currency
 from services.hardware_profile import get_hardware_profile
 from services.pohoda_export import generate_pohoda_datapack_xml
@@ -913,8 +914,9 @@ def create_sale(request: Request, sale: CreateSaleSchema, db: Session = Depends(
         raise HTTPException(status_code=422, detail={"code": "ZERO_QUANTITY"})
 
     # Ensure atomic receipt number assignment
+    # Audit M1: a number EET would refuse (porad_cis rule) is replaced by the next one
     assigned_receipt_number = sale.receiptNumber
-    if not assigned_receipt_number or db.query(SaleModel).filter(SaleModel.receipt_number == assigned_receipt_number).first():
+    if porad_cis_problem(assigned_receipt_number) or db.query(SaleModel).filter(SaleModel.receipt_number == assigned_receipt_number).first():
         assigned_receipt_number = generate_next_receipt_number(db)
 
     # Assign sequential B2B invoice number if B2B invoice requested or customer IČO provided
@@ -927,9 +929,9 @@ def create_sale(request: Request, sale: CreateSaleSchema, db: Session = Depends(
         "storeName": config.store_name if config else "VoltFlow Store s.r.o.",
         "eic_popl": config.dic if config and config.dic else None,
         "dic": config.dic if config and config.dic else None,
-        "id_jednotky": config.id_provozovny if config else "11",
-        "id_provozovny": config.id_provozovny if config else "11",
-        "id_pokl": config.id_pokl if config else "1",
+        "id_jednotky": config.id_provozovny if config else "",
+        "id_provozovny": config.id_provozovny if config else "",
+        "id_pokl": config.id_pokl if config else "",
         "eet_cert_path": config.eet_cert_path if config else "",
         "eet_cert_password": config.get_decrypted_cert_password() if config else "",
         "eet_environment": config.eet_environment if config else "playground",

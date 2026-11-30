@@ -4,7 +4,7 @@ Hlavni 12
 110 00 Praha 1
 IČO: 12345678 | DIČ: CZ12345678
 (Plátce DPH)
-Provozovna: 11 | Pokladna #01
+Provozovna: 11 | Pokladna: 1
 --------------------------------
 DAŇOVÝ DOKLAD č. 2026-000123
 --------------------------------
