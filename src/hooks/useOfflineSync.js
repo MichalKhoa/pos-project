@@ -8,6 +8,8 @@ import {
 
 export function useOfflineSync({ salesHistory = [], setSalesHistory } = {}) {
   const [pendingSyncCount, setPendingSyncCount] = useState(0);
+  const [deadlineLevel, setDeadlineLevel] = useState('ok');
+  const [rejectedCount, setRejectedCount] = useState(0);
   const [showSyncModal, setShowSyncModal] = useState(false);
   const [isSyncingQueue, setIsSyncingQueue] = useState(false);
   const [snoozedUntil, setSnoozedUntil] = useState(0);
@@ -19,6 +21,8 @@ export function useOfflineSync({ salesHistory = [], setSalesHistory } = {}) {
       if (eetStatus && eetStatus.eet_enabled && typeof eetStatus.pending_offline_sales === 'number') {
         const count = eetStatus.pending_offline_sales;
         setPendingSyncCount(count);
+        setDeadlineLevel(count > 0 ? (eetStatus.deadline_level || 'ok') : 'ok');
+        setRejectedCount(eetStatus.rejected_sales || 0);
 
         if (count > 0) {
           const now = Date.now();
@@ -30,6 +34,8 @@ export function useOfflineSync({ salesHistory = [], setSalesHistory } = {}) {
         }
       } else {
         setPendingSyncCount(0);
+        setDeadlineLevel('ok');
+        setRejectedCount(0);
         setShowSyncModal(false);
       }
     } catch (err) {
@@ -123,12 +129,16 @@ export function useOfflineSync({ salesHistory = [], setSalesHistory } = {}) {
       const eetStatus = await fetchEetStatus();
       if (eetStatus && typeof eetStatus.pending_offline_sales === 'number') {
         setPendingSyncCount(eetStatus.pending_offline_sales);
+        setDeadlineLevel(eetStatus.pending_offline_sales > 0 ? (eetStatus.deadline_level || 'ok') : 'ok');
+        setRejectedCount(eetStatus.rejected_sales || 0);
       }
     }
   }, [salesHistory, setSalesHistory]);
 
   return {
     pendingSyncCount,
+    deadlineLevel,
+    rejectedCount,
     setPendingSyncCount,
     showSyncModal,
     setShowSyncModal,

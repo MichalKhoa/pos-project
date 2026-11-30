@@ -4,7 +4,7 @@ import threading
 from datetime import datetime, timezone
 from database import SessionLocal
 from models import SaleModel, StoreConfigModel, EetAuditLogModel
-from services.eet_service import CzechEETService, eet_amount, was_refused
+from services.eet_service import CzechEETService, audit_message, eet_amount, was_refused
 
 logger = logging.getLogger("pos-eet-resend-daemon")
 eet_service = CzechEETService()
@@ -59,8 +59,6 @@ def _resend_batch():
             "eet_cert_path": config.eet_cert_path or "",
             "eet_cert_password": config.get_decrypted_cert_password() if config else "",
             "eet_environment": config.eet_environment or "playground",
-            "eet_mode": getattr(config, "eet_mode", 0),
-            "offline_mode": False
         }
 
         processed_count = 0
@@ -122,7 +120,7 @@ def _resend_batch():
                     status=sale.eet_status,
                     bkp=bkp,
                     fik=fik,
-                    error_message=res.get("error") if status_code != "EVD_OK" else None
+                    error_message=audit_message(res)
                 )
                 db.add(audit_log)
 

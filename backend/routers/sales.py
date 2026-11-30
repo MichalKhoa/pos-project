@@ -6,7 +6,7 @@ from typing import List, Optional, Any, Dict
 import re
 from database import get_db
 from models import SaleModel, SaleItemModel, StoreConfigModel, EetAuditLogModel, ReceiptSequenceModel, InvoiceSequenceModel, PresetModel, StockMovementModel, CashMovementModel
-from services.eet_service import CzechEETService, eet_amount, was_refused
+from services.eet_service import CzechEETService, audit_message, eet_amount, was_refused
 from services.store_identity import porad_cis_problem
 from services.security_utils import parse_iso_timestamp, round_currency
 from services.hardware_profile import get_hardware_profile
@@ -935,8 +935,6 @@ def create_sale(request: Request, sale: CreateSaleSchema, db: Session = Depends(
         "eet_cert_path": config.eet_cert_path if config else "",
         "eet_cert_password": config.get_decrypted_cert_password() if config else "",
         "eet_environment": config.eet_environment if config else "playground",
-        "eet_mode": config.eet_mode if config else 0,
-        "offline_mode": (config.eet_mode == 1) if config else False,
     }
 
     # FIN-C1: Server-side VAT recalculation — reject tampered totals, always store server values
@@ -1059,7 +1057,7 @@ def create_sale(request: Request, sale: CreateSaleSchema, db: Session = Depends(
                 status=db_sale.eet_status,
                 bkp=db_sale.bkp_code,
                 fik=db_sale.fik_code,
-                error_message=eet_res.get("error"),
+                error_message=audit_message(eet_res),
             ))
 
         # Save itemized rows & deduct inventory stock (only when inventory module is enabled)

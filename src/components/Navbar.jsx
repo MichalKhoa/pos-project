@@ -21,6 +21,8 @@ function Navbar({
   isAdminMode: propIsAdminMode,
   onToggleAdminMode,
   pendingCount = 0,
+  deadlineLevel = 'ok',
+  rejectedCount = 0,
   onOpenSyncModal,
   unsentCount = 0,
   onOpenUnsentSales,
@@ -200,14 +202,27 @@ function Navbar({
         )}
         {storeConfig?.eetEnabled && pendingCount > 0 && (
           <button type="button"
-            className="status-badge badge-pending-sync pulse-badge nav-badge-sync"
+            className={`status-badge badge-pending-sync pulse-badge nav-badge-sync deadline-${deadlineLevel}`}
             onClick={onOpenSyncModal}
             title="Klikněte pro odeslání neodeslaných účtenek na EET"
             aria-label="Klikněte pro odeslání neodeslaných účtenek na EET"
+            style={deadlineLevel === 'critical' ? { background: 'var(--accent-red)', color: '#ffffff' } : undefined}
           >
             <AlertTriangle size={14} />
             <span>{pendingCount}</span>
           </button>
+        )}
+        {storeConfig?.eetEnabled && rejectedCount > 0 && (
+          <span
+            className="status-badge nav-badge-rejected"
+            role="status"
+            title={`${t('nav.eet_rejected')} ${rejectedCount}`}
+            aria-label={`${t('nav.eet_rejected')} ${rejectedCount}`}
+            style={{ background: 'var(--accent-red)', color: '#ffffff', display: 'flex', alignItems: 'center', gap: '0.35rem', minHeight: '34px', padding: '0 0.7rem', borderRadius: '999px', fontWeight: 700 }}
+          >
+            <AlertTriangle size={14} />
+            <span>{rejectedCount}</span>
+          </span>
         )}
 
         {isAdmin && (

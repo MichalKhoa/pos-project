@@ -2,6 +2,10 @@ export const translations = {
   cs: {
     nav: {
       register: "Pokladna",
+      eet_deadline_warn: "Neodeslané tržby čekají déle než 24 hodin. Odešlete je na EET do 48 hodin od prodeje.",
+      eet_deadline_critical: "Pozor: neodeslaná tržba je starší než 44 hodin. Za pár hodin vyprší lhůta 48 hodin pro EET.",
+      eet_deadline_send: "Odeslat nyní",
+      eet_rejected: "Tržby odmítnuté EET (nelze je znovu odeslat):",
       inventory: "Sklad",
       presets: "Katalog",
       history: "Historie",
@@ -1450,6 +1454,10 @@ export const translations = {
   vi: {
     nav: {
       register: "Bán hàng",
+      eet_deadline_warn: "Có giao dịch chưa gửi quá 24 giờ. Hãy gửi lên EET trong vòng 48 giờ kể từ lúc bán.",
+      eet_deadline_critical: "Chú ý: có giao dịch chưa gửi quá 44 giờ. Hạn 48 giờ của EET sắp hết.",
+      eet_deadline_send: "Gửi ngay",
+      eet_rejected: "Giao dịch bị EET từ chối (không thể gửi lại):",
       inventory: "Kho hàng",
       presets: "Danh mục",
       history: "Lịch sử",
@@ -2898,6 +2906,10 @@ export const translations = {
   en: {
     nav: {
       register: "Register",
+      eet_deadline_warn: "Unsent sales have waited over 24 hours. Send them to EET within 48 hours of the sale.",
+      eet_deadline_critical: "Warning: an unsent sale is over 44 hours old. The 48 hour EET deadline is about to pass.",
+      eet_deadline_send: "Send now",
+      eet_rejected: "Sales rejected by EET (they cannot be sent again):",
       inventory: "Inventory",
       presets: "Catalog",
       history: "History",

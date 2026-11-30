@@ -23,6 +23,20 @@ describe('useOfflineSync', () => {
     vi.useRealTimers();
   });
 
+  it('reads the deadline level and rejected count, and resets them when nothing is pending', async () => {
+    posApi.fetchEetStatus.mockResolvedValueOnce({ eet_enabled: true, pending_offline_sales: 2, deadline_level: 'critical', rejected_sales: 4 });
+    const { result } = renderHook(() => useOfflineSync());
+    await act(async () => { await Promise.resolve(); });
+    expect(result.current.deadlineLevel).toBe('critical');
+    expect(result.current.rejectedCount).toBe(4);
+
+    posApi.fetchEetStatus.mockResolvedValueOnce({ eet_enabled: true, pending_offline_sales: 0, deadline_level: 'warn', rejected_sales: 0 });
+    await act(async () => { await result.current.setPendingSyncCount(0); });
+    window.dispatchEvent(new Event('online'));
+    await act(async () => { await Promise.resolve(); });
+    expect(result.current.deadlineLevel).toBe('ok');
+  });
+
   it('opens sync modal when EET enabled and pending > 0; closes when disabled or 0', async () => {
     posApi.fetchEetStatus.mockResolvedValueOnce({ eet_enabled: true, pending_offline_sales: 3 });
     const { result } = renderHook(() => useOfflineSync());

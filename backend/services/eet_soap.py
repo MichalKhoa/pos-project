@@ -2,7 +2,6 @@ import uuid
 import base64
 import logging
 import requests
-import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
 from typing import Dict, Any, Optional
 
@@ -279,7 +278,8 @@ class EETSoapClient:
                         "fik": parsed_res.get("pok"), # Backwards compatibility alias
                         "bkp": bkp,
                         "pkp": pkp,
-                        "raw_response": response.text
+                        "raw_response": response.text,
+                        "warnings": parsed_res.get("warnings") or []
                     }
                 elif parsed_res.get("overeni_ok"):
                     # Verification mode never issues a POK (audit C1: do not invent one).
@@ -326,8 +326,13 @@ class EETSoapClient:
         res = {"pok": None, "overeni_ok": False, "chyba_msg": None, "kod": None, "parse_error": None,
                "test": False, "warnings": []}
         try:
-            root = ET.fromstring(response_xml)
+            # Audit M5: the response is untrusted, so entities are not expanded and nothing is fetched
+            parser = lxml_etree.XMLParser(resolve_entities=False, no_network=True, load_dtd=False,
+                                          huge_tree=False, encoding="utf-8")
+            root = lxml_etree.fromstring(response_xml.encode("utf-8"), parser)
             for elem in root.iter():
+                if not isinstance(elem.tag, str):  # comments and processing instructions
+                    continue
                 tag_local = elem.tag.split("}")[-1] if "}" in elem.tag else elem.tag
                 if elem.attrib.get("test") in ("true", "1"):  # xs:boolean
                     res["test"] = True

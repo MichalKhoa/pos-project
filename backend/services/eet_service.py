@@ -55,6 +55,27 @@ def eet_dat_trzby(dt: datetime) -> str:
     return dt.strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
+def audit_message(res: Dict[str, Any]) -> Optional[str]:
+    """Text for an audit row: the error of a failed send, or the Varovani warnings of an accepted one."""
+    return res.get("error") or "; ".join(res.get("warnings") or []) or None
+
+
+DEADLINE_WARN_HOURS = 24
+DEADLINE_CRITICAL_HOURS = 44  # EET 2.0 allows 48 h from the sale to register it
+
+
+def deadline_level(oldest_pending_at: Optional[datetime], now: Optional[datetime] = None) -> str:
+    """ok, warn (from 24 h) or critical (from 44 h) by the age of the oldest sale not yet registered (audit M3)."""
+    if oldest_pending_at is None:
+        return "ok"
+    if oldest_pending_at.tzinfo is None:  # SQLite returns sales.timestamp as naive UTC
+        oldest_pending_at = oldest_pending_at.replace(tzinfo=timezone.utc)
+    age_hours = ((now or datetime.now(timezone.utc)) - oldest_pending_at).total_seconds() / 3600
+    if age_hours >= DEADLINE_CRITICAL_HOURS:
+        return "critical"
+    return "warn" if age_hours >= DEADLINE_WARN_HOURS else "ok"
+
+
 def eet_amount(total_amount, cash_rounding) -> float:
     """EET celk_trzba: the amount the customer paid, exact total plus cash rounding (audit C3)."""
     from services.security_utils import round_currency
@@ -201,6 +222,7 @@ class CzechEETService:
             "eet_status": eet_res.get("status", "EVD_OK"),
             "is_sent_to_eet": eet_res.get("status") == "EVD_OK",
             "error": eet_res.get("error"),
+            "warnings": eet_res.get("warnings") or [],
         }
 
     def verify_eet_connection(self, store_config: Dict[str, Any]) -> Dict[str, Any]:

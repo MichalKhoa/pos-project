@@ -11,6 +11,7 @@ import { useCart } from './hooks/useCart';
 import { usePosKeyboardShortcuts } from './hooks/usePosKeyboardShortcuts';
 import { useAutoLock } from './hooks/useAutoLock';
 import { useOfflineSync } from './hooks/useOfflineSync';
+import EetDeadlineBanner from './components/EetDeadlineBanner';
 import { useUnsentSales } from './hooks/useUnsentSales';
 import { SYNC, sendOutcome, applySendResult, markStranded, isLocalOnly, canRefund } from './utils/saleSync';
 import { roundCashTotal } from './utils/tax';
@@ -122,6 +123,8 @@ export default function App() {
 
   const {
     pendingSyncCount,
+    deadlineLevel,
+    rejectedCount,
     showSyncModal,
     setShowSyncModal,
     isSyncingQueue,
@@ -981,6 +984,8 @@ export default function App() {
         isAdminMode={isAdminMode}
         onToggleAdminMode={handleToggleAdminMode}
         pendingCount={pendingSyncCount}
+        deadlineLevel={deadlineLevel}
+        rejectedCount={rejectedCount}
         onOpenSyncModal={handleOpenSyncModal}
         unsentCount={unsentCount}
         onOpenUnsentSales={handleOpenUnsentModal}
@@ -990,6 +995,9 @@ export default function App() {
         onOpenCashDrawer={handleOpenCashDrawer}
         onPrintDailySummary={handlePrintDailySummary}
       />
+      {storeConfig?.eetEnabled && pendingSyncCount > 0 && (
+        <EetDeadlineBanner level={deadlineLevel} onSend={handleOpenSyncModal} />
+      )}
 
       {syncNotification && (
         <SyncNotificationBanner

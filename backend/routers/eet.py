@@ -2,11 +2,12 @@ import os
 import uuid
 import shutil
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form, status
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 from typing import Optional
 from database import get_db
 from models import StoreConfigModel, SaleModel, EetAuditLogModel
-from services.eet_service import EET_ENVIRONMENTS, CzechEETService, install_certificate
+from services.eet_service import EET_ENVIRONMENTS, CzechEETService, deadline_level, install_certificate
 
 router = APIRouter(prefix="/api/v1/eet", tags=["EET 2.0 Fiscalization"])
 eet_service = CzechEETService()
@@ -39,8 +40,11 @@ def get_eet_status(db: Session = Depends(get_db)):
 
     pending_count = 0
     rejected_count = 0
+    oldest_pending = None
     if eet_enabled:
-        pending_count = db.query(SaleModel).filter(SaleModel.eet_status == "OFFLINE_PENDING").count()
+        pending = db.query(SaleModel).filter(SaleModel.eet_status == "OFFLINE_PENDING")
+        pending_count = pending.count()
+        oldest_pending = pending.with_entities(func.min(SaleModel.timestamp)).scalar()
         rejected_count = db.query(SaleModel).filter(SaleModel.eet_status == "ERROR").count()
 
     return {
@@ -54,7 +58,9 @@ def get_eet_status(db: Session = Depends(get_db)):
         "cert_path": cert_path,
         "certificate": cert_info,
         "pending_offline_sales": pending_count,
-        "rejected_sales": rejected_count
+        "rejected_sales": rejected_count,
+        "oldest_pending_at": oldest_pending.isoformat() if oldest_pending else None,
+        "deadline_level": deadline_level(oldest_pending),
     }
 
 
