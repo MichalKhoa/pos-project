@@ -185,6 +185,45 @@ class TestCertRefusalsDoNotBlock(QueueCase):
         self.assertEqual(rows["old-1"].eet_status, "OFFLINE_PENDING")
 
 
+class TestRefusedSalesDoNotStarveTheQueue(QueueCase):
+    """Issue #0023: more refused sales than one batch must not hide a newer sale."""
+
+    @patch("services.eet_resend_daemon.eet_service.sign_and_submit_sale")
+    def test_newer_sale_is_sent_behind_a_full_batch_of_refused_sales(self, mock_submit):
+        self._add(*(_sale(f"old-{i}", i) for i in range(1, 26)), _sale("new", 30))
+        refused = {"eet_status": "OFFLINE_PENDING", "fik": None, "error": "CERT: subject does not match DIC"}
+        sent = {"eet_status": "EVD_OK", "fik": "FIK-N", "bkp": "B", "pkp": "P"}
+        mock_submit.side_effect = lambda sale_data, *a, **kw: sent if sale_data["receiptNumber"].endswith("30") else refused
+        self.assertEqual(eet_daemon.resend_pending_offline_sales(), 1)
+        self.assertEqual(self._rows()["new"].eet_status, "EVD_OK")
+        self.assertEqual(mock_submit.call_count, 26)
+
+    @patch("services.eet_resend_daemon.eet_service.sign_and_submit_sale")
+    def test_a_repeated_refusal_adds_no_new_audit_row(self, mock_submit):
+        self._add(_sale("old", 1))
+        mock_submit.return_value = {"eet_status": "OFFLINE_PENDING", "fik": None, "error": "CERT: expired"}
+        eet_daemon.resend_pending_offline_sales()
+        eet_daemon.resend_pending_offline_sales()
+        db = SessionLocal()
+        try:
+            self.assertEqual(db.query(EetAuditLogModel).filter_by(sale_id="old", action="RETRY_SEND").count(), 1)
+        finally:
+            db.close()
+
+    @patch("services.eet_resend_daemon.eet_service.sign_and_submit_sale")
+    def test_a_new_refusal_reason_is_recorded(self, mock_submit):
+        self._add(_sale("old", 1))
+        mock_submit.return_value = {"eet_status": "OFFLINE_PENDING", "fik": None, "error": "CERT: expired"}
+        eet_daemon.resend_pending_offline_sales()
+        mock_submit.return_value = {"eet_status": "OFFLINE_PENDING", "fik": None, "error": "CONFIG: bad id"}
+        eet_daemon.resend_pending_offline_sales()
+        db = SessionLocal()
+        try:
+            self.assertEqual(db.query(EetAuditLogModel).filter_by(sale_id="old", action="RETRY_SEND").count(), 2)
+        finally:
+            db.close()
+
+
 class TestFirstSendRejection(QueueCase):
     @patch("services.eet_soap.requests.post", return_value=_response(REJECTED))
     def test_first_send_rejection_is_listed_with_the_eet_message(self, _post):

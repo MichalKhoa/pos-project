@@ -29,6 +29,37 @@ def resend_pending_offline_sales():
         _send_lock.release()
 
 
+BATCH_SIZE = 20
+
+
+def _pending_query(db):
+    # Audit H2: ERROR is terminal (EET rejected the message), so only pending rows are sent
+    return db.query(SaleModel).filter(SaleModel.eet_status == "OFFLINE_PENDING")
+
+
+def _pending_pages(db, handled):
+    """Yields pending sales oldest first, a page at a time, skipping the ids already handled.
+
+    Issue #0023: a sale refused before sending (CERT: or CONFIG:) stays pending, so without
+    the skip 20 of them at the head of the queue would hide every newer sale.
+    """
+    while True:
+        query = _pending_query(db)
+        if handled:
+            query = query.filter(~SaleModel.id.in_(handled))
+        page = query.order_by(SaleModel.timestamp.asc()).limit(BATCH_SIZE).all()
+        if not page:
+            return
+        yield from page
+
+
+def _last_retry_message(db, sale_id):
+    row = db.query(EetAuditLogModel).filter(
+        EetAuditLogModel.sale_id == sale_id, EetAuditLogModel.action == "RETRY_SEND"
+    ).order_by(EetAuditLogModel.id.desc()).first()
+    return row.error_message if row else None
+
+
 def _resend_batch():
     db = SessionLocal()
     try:
@@ -36,15 +67,11 @@ def _resend_batch():
         if not config or not config.eet_enabled:
             return 0
 
-        # Audit H2: ERROR is terminal (EET rejected the message), so only pending rows are sent
-        pending_sales = db.query(SaleModel).filter(
-            SaleModel.eet_status == "OFFLINE_PENDING"
-        ).order_by(SaleModel.timestamp.asc()).limit(20).all()
-
-        if not pending_sales:
+        pending_count = _pending_query(db).count()
+        if not pending_count:
             return 0
 
-        logger.info(f"EET Resend Daemon: Processing batch of {len(pending_sales)} pending offline sales...")
+        logger.info(f"EET Resend Daemon: Processing {pending_count} pending offline sales...")
 
         if not config.dic:
             logger.error("EET Resend Daemon: Missing DIC in store config")
@@ -64,7 +91,9 @@ def _resend_batch():
         processed_count = 0
         consecutive_errors = 0
 
-        for sale in pending_sales:
+        handled = set()
+        for sale in _pending_pages(db, handled):
+            handled.add(sale.id)
             # Audit C3: rebuild exactly what the first attempt sent, from the stored fields,
             # including the identity; rows from older builds fall back to the config.
             sale_store = {
@@ -122,7 +151,9 @@ def _resend_batch():
                     fik=fik,
                     error_message=audit_message(res)
                 )
-                db.add(audit_log)
+                # A refused sale gets one audit row per reason, not one per cycle
+                if not (refused and _last_retry_message(db, sale.id) == audit_log.error_message):
+                    db.add(audit_log)
 
                 # Back off if server is unreachable
                 if consecutive_errors >= 3:
