@@ -85,19 +85,25 @@ export function StoreConfigProvider({ children }) {
     let timerId = null;
 
     const attemptSync = () => {
+      const retry = () => {
+        if (isMounted && attempts < maxAttempts) {
+          attempts += 1;
+          timerId = setTimeout(attemptSync, 600);
+        }
+      };
+      // fetchStoreConfigBackend returns null instead of throwing while the backend is down.
       fetchStoreConfigBackend()
         .then((cfg) => {
-          if (isMounted && cfg && typeof cfg === 'object') {
+          if (!cfg || typeof cfg !== 'object') {
+            retry();
+            return;
+          }
+          if (isMounted) {
             setStoreConfig((prev) => ({ ...prev, ...cfg }));
             setStorageItem('config', cfg);
           }
         })
-        .catch(() => {
-          if (isMounted && attempts < maxAttempts) {
-            attempts += 1;
-            timerId = setTimeout(attemptSync, 600);
-          }
-        });
+        .catch(retry);
     };
 
     attemptSync();
@@ -118,7 +124,8 @@ export function StoreConfigProvider({ children }) {
     const merged = { ...storeConfigRef.current, ...newConfig };
     try {
       setStorageItem('config', merged);
-      await saveStoreConfigBackend(merged);
+      // Only the changed fields go to the backend, so an old local copy cannot overwrite it.
+      await saveStoreConfigBackend(newConfig);
     } catch (e) {
       console.warn('Failed to save store configuration to backend:', e);
     }

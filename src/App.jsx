@@ -555,8 +555,9 @@ export default function App() {
   }, [fetchShiftData]);
 
   const handleSaveStoreConfig = async (newConfig) => {
-    // The settings form holds an older copy of the lock switches; the live ones win.
+    // newConfig may hold only the changed fields. The lock switches always come from the live copy.
     setStoreConfig(prev => ({
+      ...prev,
       ...newConfig,
       lockScreenEnabled: prev.lockScreenEnabled,
       adminPinEnabled: prev.adminPinEnabled,
@@ -566,8 +567,9 @@ export default function App() {
       adminPinLength: prev.adminPinLength,
       hasRecoveryCode: prev.hasRecoveryCode
     }));
-    await saveStoreConfigBackend(newConfig);
+    const result = await saveStoreConfigBackend(newConfig);
     await checkPendingOfflineSales();
+    return result;
   };
 
   // Warn before closing window if cart has active items

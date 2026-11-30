@@ -317,9 +317,8 @@ export default function BackupSection({
     if (saveConfigBatch) {
       saveConfigBatch(updates);
     } else {
-      const updated = { ...config, ...updates };
-      setConfig(updated);
-      onSaveStoreConfig(updated);
+      setConfig(prev => ({ ...prev, ...updates }));
+      onSaveStoreConfig(updates);
     }
   };
 

@@ -72,6 +72,22 @@ export default function SettingsView({
     ...storeConfig
   });
 
+  // The store config can arrive or change after this view opens (backend cold start,
+  // terminal or EET saved through their own endpoints); keep the form copy in step.
+  // A field the user is still editing (local value differs from the last store copy) is kept.
+  const lastStoreConfigRef = React.useRef(storeConfig);
+  useEffect(() => {
+    const last = lastStoreConfigRef.current || {};
+    lastStoreConfigRef.current = storeConfig;
+    setConfig(prev => {
+      const next = { ...prev };
+      Object.entries(storeConfig || {}).forEach(([key, value]) => {
+        if (last[key] === undefined || prev[key] === last[key]) next[key] = value;
+      });
+      return next;
+    });
+  }, [storeConfig]);
+
   // Printer Hardware Scan State
   const [printerDevices, setPrinterDevices] = useState([]);
   const [scanningPrinters, setScanningPrinters] = useState(false);
@@ -324,10 +340,17 @@ export default function SettingsView({
     autoSaveTimerRef.current = setTimeout(() => setAutoSaved(false), 2400);
   };
 
+  // Send only the changed fields: a whole-config save from an old copy would put old or
+  // default values back into the database.
+  // Each save sends only its own fields, so a failed one is never re-sent later: tell the user.
+  const saveChanges = async (updates) => {
+    const res = await onSaveStoreConfig(updates);
+    if (res?.status === 'ERROR') notify(t('settings.config_save_failed'));
+  };
+
   const saveConfigField = (key, value) => {
-    const updated = { ...config, [key]: value };
-    setConfig(updated);
-    onSaveStoreConfig(updated);
+    setConfig(prev => ({ ...prev, [key]: value }));
+    saveChanges({ [key]: value });
     triggerAutoSaveToast();
     if (key === 'defaultLanguage') {
       setLanguage(value);
@@ -335,9 +358,8 @@ export default function SettingsView({
   };
 
   const saveConfigBatch = (updates) => {
-    const updated = { ...config, ...updates };
-    setConfig(updated);
-    onSaveStoreConfig(updated);
+    setConfig(prev => ({ ...prev, ...updates }));
+    saveChanges(updates);
     triggerAutoSaveToast();
     if (updates.defaultLanguage) {
       setLanguage(updates.defaultLanguage);
