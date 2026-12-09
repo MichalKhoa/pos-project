@@ -130,6 +130,39 @@ export async function fetchEetStatus() {
 }
 
 /**
+ * Renew the EET production certificate through the CA now (technician button).
+ * @returns {Promise<{status: string, message: string, reason?: string}>}
+ */
+export async function renewEetCertificate() {
+  try {
+    const res = await fetch(`${API_BASE_URL}/eet/renew-cert`, { method: 'POST' });
+    if (!res.ok) throw new Error(`HTTP error ${res.status}`);
+    return await res.json();
+  } catch (err) {
+    return { status: 'ERROR', message: err.message };
+  }
+}
+
+/**
+ * Switch the automatic EET certificate renewal on or off.
+ */
+export async function saveEetAutoRenewBackend(eetAutoRenew) {
+  try {
+    const res = await fetch(`${API_BASE_URL}/config`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ eetAutoRenew })
+    });
+    if (!res.ok) throw new Error(`HTTP error ${res.status}`);
+    const data = await res.json();
+    invalidateApiCache('config');
+    return data;
+  } catch (err) {
+    return { status: 'ERROR', message: err.message };
+  }
+}
+
+/**
  * Run verification request (overeni = true) against Finanční správa ČR
  */
 export async function verifyEetConnection() {

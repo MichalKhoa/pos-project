@@ -6,10 +6,19 @@ import {
   fetchSalesHistoryBackend
 } from '../api/posApi';
 
+// Days left on the EET certificate when it is close to expiry (under 14 days) and renewal keeps failing, else null.
+export function certRenewalWarningDays(eetStatus) {
+  const renewal = eetStatus?.renewal;
+  if (!eetStatus?.eet_enabled || renewal?.state !== 'error') return null;
+  const days = renewal.days_left;
+  return typeof days === 'number' && days >= 0 && days < 14 ? days : null;
+}
+
 export function useOfflineSync({ salesHistory = [], setSalesHistory } = {}) {
   const [pendingSyncCount, setPendingSyncCount] = useState(0);
   const [deadlineLevel, setDeadlineLevel] = useState('ok');
   const [rejectedCount, setRejectedCount] = useState(0);
+  const [certWarningDays, setCertWarningDays] = useState(null);
   const [showSyncModal, setShowSyncModal] = useState(false);
   const [isSyncingQueue, setIsSyncingQueue] = useState(false);
   const [snoozedUntil, setSnoozedUntil] = useState(0);
@@ -23,6 +32,7 @@ export function useOfflineSync({ salesHistory = [], setSalesHistory } = {}) {
         setPendingSyncCount(count);
         setDeadlineLevel(count > 0 ? (eetStatus.deadline_level || 'ok') : 'ok');
         setRejectedCount(eetStatus.rejected_sales || 0);
+        setCertWarningDays(certRenewalWarningDays(eetStatus));
 
         if (count > 0) {
           const now = Date.now();
@@ -36,6 +46,7 @@ export function useOfflineSync({ salesHistory = [], setSalesHistory } = {}) {
         setPendingSyncCount(0);
         setDeadlineLevel('ok');
         setRejectedCount(0);
+        setCertWarningDays(null);
         setShowSyncModal(false);
       }
     } catch (err) {
@@ -139,6 +150,7 @@ export function useOfflineSync({ salesHistory = [], setSalesHistory } = {}) {
     pendingSyncCount,
     deadlineLevel,
     rejectedCount,
+    certWarningDays,
     setPendingSyncCount,
     showSyncModal,
     setShowSyncModal,

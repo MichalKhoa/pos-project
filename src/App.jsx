@@ -12,6 +12,7 @@ import { usePosKeyboardShortcuts } from './hooks/usePosKeyboardShortcuts';
 import { useAutoLock } from './hooks/useAutoLock';
 import { useOfflineSync } from './hooks/useOfflineSync';
 import EetDeadlineBanner from './components/EetDeadlineBanner';
+import EetCertBanner from './components/EetCertBanner';
 import { useUnsentSales } from './hooks/useUnsentSales';
 import { SYNC, sendOutcome, applySendResult, markStranded, isLocalOnly, canRefund } from './utils/saleSync';
 import { roundCashTotal } from './utils/tax';
@@ -125,6 +126,7 @@ export default function App() {
     pendingSyncCount,
     deadlineLevel,
     rejectedCount,
+    certWarningDays,
     showSyncModal,
     setShowSyncModal,
     isSyncingQueue,
@@ -998,6 +1000,7 @@ export default function App() {
       {storeConfig?.eetEnabled && pendingSyncCount > 0 && (
         <EetDeadlineBanner level={deadlineLevel} onSend={handleOpenSyncModal} />
       )}
+      {storeConfig?.eetEnabled && <EetCertBanner daysLeft={certWarningDays} />}
 
       {syncNotification && (
         <SyncNotificationBanner
