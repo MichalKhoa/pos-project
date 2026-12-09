@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 from typing import Optional
 from database import get_db
 from models import StoreConfigModel, SaleModel, EetAuditLogModel
+from services.eet_renewal import renew_certificate_now, renewal_status
 from services.eet_service import EET_ENVIRONMENTS, CzechEETService, deadline_level, install_certificate
 
 router = APIRouter(prefix="/api/v1/eet", tags=["EET 2.0 Fiscalization"])
@@ -61,6 +62,7 @@ def get_eet_status(db: Session = Depends(get_db)):
         "rejected_sales": rejected_count,
         "oldest_pending_at": oldest_pending.isoformat() if oldest_pending else None,
         "deadline_level": deadline_level(oldest_pending),
+        "renewal": renewal_status(config, crypto_mgr),
     }
 
 
@@ -119,6 +121,8 @@ def upload_eet_certificate(
     config.eet_cert_path = save_path
     config.set_encrypted_cert_password(password)
     config.eet_environment = environment
+    config.eet_renew_last_error = None  # an error about the replaced certificate no longer applies
+    config.eet_renew_retry_after = None
     db.commit()
     db.refresh(config)
 
@@ -127,6 +131,12 @@ def upload_eet_certificate(
         "message": "Certifikát byl úspěšně nahrán a ověřen.",
         "certificate": cert_info
     }
+
+
+@router.post("/renew-cert")
+def renew_eet_certificate(db: Session = Depends(get_db)):
+    """Renews the certificate through the CA now (technician button). Production only."""
+    return renew_certificate_now(db)
 
 
 @router.post("/process-queue")

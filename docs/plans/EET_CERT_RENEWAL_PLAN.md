@@ -1,6 +1,6 @@
 # EET Certificate Auto-Renewal: Implementation Plan
 
-Status: APPROVED 2026-12-09 with the default decisions in section 3, except decision 6 (owner: playground cannot be renewed, the real test happens later in production). Phase 1 implemented 2026-12-09, not yet committed.
+Status: APPROVED 2026-12-09 with the default decisions in section 3, except decision 6 (owner: playground cannot be renewed, the real test happens later in production). Phase 1 implemented and committed 2026-12-09. Phase 2 implemented 2026-12-09, not yet committed. One change to decision 4: a fifth column, `eet_renew_retry_after`, holds the back-off, so `eet_renew_last_attempt_at` is for display only.
 Spec: [`docs/eet_docs/caeetapi_jwt.yml`](../eet_docs/caeetapi_jwt.yml), [`CAEET_postupy_zadost_certifikat_v2.md`](../eet_docs/markdown/CAEET_postupy_zadost_certifikat_v2.md), [`CAEET_certifikacni_politika_v1.md`](../eet_docs/markdown/CAEET_certifikacni_politika_v1.md).
 Follows [`EET_REMAINING_PLAN.md`](EET_REMAINING_PLAN.md) (certificate cache by file stat, `install_certificate`).
 

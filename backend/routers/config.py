@@ -34,6 +34,7 @@ class StoreConfigSchema(BaseModel):
     idPokl: Optional[str] = None
     eetEnabled: Optional[bool] = None
     eetEnvironment: Optional[str] = None
+    eetAutoRenew: Optional[bool] = None
     csobTerminalEnabled: Optional[bool] = None
     csobTerminalIp: Optional[str] = None
     csobTerminalPort: Optional[int] = None
@@ -121,6 +122,7 @@ def get_store_config(db: Session = Depends(get_db)):
         "idPokl": config.id_pokl or "",
         "eetEnabled": config.eet_enabled if config.eet_enabled is not None else False,
         "eetEnvironment": config.eet_environment or "playground",
+        "eetAutoRenew": config.eet_auto_renew is not False,
         "csobTerminalEnabled": config.csob_terminal_enabled or False,
         "csobTerminalIp": config.csob_terminal_ip or "",
         "csobTerminalPort": config.csob_terminal_port or 8888,
@@ -223,6 +225,7 @@ def update_store_config(request: Request, data: StoreConfigSchema, db: Session =
     if data.idPokl is not None: config.id_pokl = data.idPokl
     if data.eetEnabled is not None: config.eet_enabled = data.eetEnabled
     if data.eetEnvironment is not None: config.eet_environment = data.eetEnvironment
+    if data.eetAutoRenew is not None: config.eet_auto_renew = data.eetAutoRenew
     if data.customerDisplayTitle is not None: config.customer_display_title = data.customerDisplayTitle
     if data.customerDisplayAutoSleep is not None: config.customer_display_auto_sleep = data.customerDisplayAutoSleep
     if data.customerDisplayStandbyDelay is not None: config.customer_display_standby_delay = data.customerDisplayStandbyDelay

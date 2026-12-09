@@ -94,6 +94,13 @@ class StoreConfigModel(Base):
     eet_mode = Column(Integer, default=0) # Unused since EET 2.0 (no simplified mode); kept so old databases load
     id_provozovny = Column(String, default="")
     id_pokl = Column(String, default="")
+    # Certificate auto-renewal (services/eet_renewal.py). Times are ISO strings with a UTC offset.
+    eet_auto_renew = Column(Boolean, default=True)
+    eet_renew_last_attempt_at = Column(String, nullable=True)
+    eet_renew_retry_after = Column(String, nullable=True)  # back-off: no automatic attempt before this time
+    eet_renew_last_error = Column(String, nullable=True)
+    eet_renew_req_id = Column(String, nullable=True)  # CA request still open (waiting, or downloaded but not acknowledged)
+    eet_renewed_at = Column(String, nullable=True)
 
     # CSOB Payment Terminal Ingenico Move 3500 Configuration
     csob_terminal_enabled = Column(Boolean, default=False)

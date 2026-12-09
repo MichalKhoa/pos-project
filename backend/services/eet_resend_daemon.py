@@ -4,6 +4,7 @@ import threading
 from datetime import datetime, timezone
 from database import SessionLocal
 from models import SaleModel, StoreConfigModel, EetAuditLogModel
+from services.eet_renewal import renew_certificate_if_due
 from services.eet_service import CzechEETService, audit_message, eet_amount, was_refused
 
 logger = logging.getLogger("pos-eet-resend-daemon")
@@ -188,6 +189,15 @@ def _resend_batch():
         db.close()
 
 
+def renew_certificate_cycle():
+    """Renews the EET certificate when due. Own session, and not under _send_lock: it waits on the CA."""
+    db = SessionLocal()
+    try:
+        return renew_certificate_if_due(db)
+    finally:
+        db.close()
+
+
 def run_eet_resend_loop(interval_seconds: int = 60):
     """Infinite loop for resending offline sales every interval_seconds."""
     logger.info(f"EET Resend Daemon loop started (interval: {interval_seconds}s)")
@@ -196,6 +206,10 @@ def run_eet_resend_loop(interval_seconds: int = 60):
             resend_pending_offline_sales()
         except Exception as e:
             logger.error(f"Error in EET resend loop cycle: {e}")
+        try:
+            renew_certificate_cycle()
+        except Exception as e:
+            logger.error(f"Error in EET certificate renewal cycle: {e}")
         time.sleep(interval_seconds)
 
 
