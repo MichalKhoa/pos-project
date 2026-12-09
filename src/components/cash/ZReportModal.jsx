@@ -20,6 +20,9 @@ export default function ZReportModal({
   const [notes, setNotes] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState(null);
+  // printZReport returns { success: false, error } instead of throwing when the slip does not print
+  const [printError, setPrintError] = useState(null);
+  const notePrintResult = (res) => setPrintError(res?.success === false ? (res.error || 'Tisk selhal') : null);
   const [closedReport, setClosedReport] = useState(null);
   const [ackUnsent, setAckUnsent] = useState(false);
 
@@ -111,7 +114,7 @@ export default function ZReportModal({
       });
 
       // Automatically print thermal closing slip
-      await printZReport(zReportRes, storeConfig || {}, true);
+      notePrintResult(await printZReport(zReportRes, storeConfig || {}, true));
 
       setClosedReport(zReportRes);
       onShiftClosed?.(zReportRes);
@@ -126,7 +129,7 @@ export default function ZReportModal({
     if (!closedReport) return;
     try {
       soundFx.playKeypadClick();
-      await printZReport(closedReport, storeConfig || {}, false);
+      notePrintResult(await printZReport(closedReport, storeConfig || {}, false));
     } catch (err) {
       setErrorMsg(err.message || 'Chyba při tisku');
     }
@@ -215,7 +218,7 @@ export default function ZReportModal({
                   {t('z_report.closed_success') || 'Z-Uzávěrka byla úspěšně provedena.'}
                 </h3>
                 <p style={{ fontSize: '0.88rem', color: 'var(--text-muted)', margin: 0 }}>
-                  Směna #{closedReport.shift_number} byla uzavřena a doklad byl odeslán na tiskárnu.
+                  Směna #{closedReport.shift_number} byla uzavřena{printError ? '.' : ' a doklad byl odeslán na tiskárnu.'}
                 </p>
               </div>
 
@@ -257,6 +260,21 @@ export default function ZReportModal({
                 </div>
               </div>
             </div>
+
+            {printError && (
+              <div role="alert" style={{
+                margin: '0 1.25rem 0.75rem',
+                background: 'color-mix(in srgb, var(--accent-rose) 14%, var(--bg-card))',
+                border: '1px solid var(--accent-rose)',
+                color: 'var(--accent-rose)',
+                padding: '0.5rem 0.75rem',
+                borderRadius: 'var(--radius-sm)',
+                fontSize: '0.84rem',
+                fontWeight: '700'
+              }}>
+                {t('z_report.print_failed') || 'Z-uzávěrka se nevytiskla'}: {printError}. {t('z_report.print_failed_hint') || 'Zkontrolujte tiskárnu a stiskněte Vytisknout znovu.'}
+              </div>
+            )}
 
             <div className="modal-footer footer-split">
               <button

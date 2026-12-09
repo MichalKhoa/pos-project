@@ -1372,10 +1372,9 @@ class ESCPOSPrinterService:
             printer = self._get_printer_device("VoltFlow_POS_Daily_Summary")
             if printer:
                 try:
-                    if hasattr(printer, 'charcode'):
-                        printer.charcode('CP852')
-                except Exception:
-                    pass
+                    # Job start: reset, codepage and the calibrated line pitch. The slip body used to sit
+                    # inside an `except: pass` after charcode, so nothing printed (issue #0026).
+                    begin_job(printer, store_config.get("receiptEncoding", "CP852"), "a", receipt_line_dots(store_config, "a"))
 
                     # Store Header
                     printer.set(align='center', font='a', width=1, height=1)
@@ -1398,9 +1397,9 @@ class ESCPOSPrinterService:
 
                     # Grand Total
                     total_rev = float(summary_data.get("totalRevenue", 0.0))
-                    printer.set(align='left', font='a', width=1, height=2)
+                    printer.set(align='left', font='a', double_height=True)  # width/height need custom_size in python-escpos 3
                     printer.text(f"CELKEM: {total_rev:,.2f} Kc\n".replace(",", " "))
-                    printer.set(align='left', font='a', width=1, height=1)
+                    printer.set(align='left', font='a', normal_textsize=True)
                     printer.text(f"{dash_line}\n")
 
                     # Cash & Card Breakdown
@@ -1425,7 +1424,10 @@ class ESCPOSPrinterService:
                     return {"success": True, "physical": True, "status": "PRINTED"}
                 except Exception as print_err:
                     logger.warning(f"Error during physical daily summary print: {print_err}")
+                    # A failure on a real printer is an error, not a simulation (same as receipts)
+                    return {"success": False, "physical": False, "status": "ERROR", "error": str(print_err)}
                 finally:
+                    end_job(printer)  # restore the line pitch and reset, also after an error
                     try:
                         if hasattr(printer, 'close'):
                             printer.close()
@@ -1485,10 +1487,9 @@ class ESCPOSPrinterService:
             printer = self._get_printer_device("VoltFlow_POS_Cash_Movement")
             if printer:
                 try:
-                    if hasattr(printer, 'charcode'):
-                        printer.charcode('CP852')
-                except Exception:
-                    pass
+                    # Job start: reset, codepage and the calibrated line pitch. The slip body used to sit
+                    # inside an `except: pass` after charcode, so nothing printed (issue #0026).
+                    begin_job(printer, store_config.get("receiptEncoding", "CP852"), "a", receipt_line_dots(store_config, "a"))
 
                     printer.set(align='center', font='a', width=1, height=1)
                     printer.text(f"{store_config.get('storeName', 'VoltFlow POS')}\n")
@@ -1507,10 +1508,10 @@ class ESCPOSPrinterService:
                     printer.text(f"{dash_line}\n")
 
                     sign_char = "+" if m_type == "FLOAT_IN" else "-"
-                    printer.set(align='center', font='a', width=2, height=2, bold=True)
+                    printer.set(align='center', font='a', double_width=True, double_height=True, bold=True)
                     printer.text(f"{sign_char} {amount:,.2f} Kc\n".replace(",", " "))
 
-                    printer.set(align='left', font='a', width=1, height=1, bold=False)
+                    printer.set(align='left', font='a', normal_textsize=True, bold=False)
                     if reason:
                         printer.text(f"Duvod: {reason}\n")
                     printer.text(f"{dash_line}\n")
@@ -1522,7 +1523,10 @@ class ESCPOSPrinterService:
                     return {"success": True, "physical": True, "status": "PRINTED"}
                 except Exception as print_err:
                     logger.warning(f"Error printing cash movement slip: {print_err}")
+                    # A failure on a real printer is an error, not a simulation (same as receipts)
+                    return {"success": False, "physical": False, "status": "ERROR", "error": str(print_err)}
                 finally:
+                    end_job(printer)  # restore the line pitch and reset, also after an error
                     try:
                         if hasattr(printer, 'close'):
                             printer.close()
@@ -1581,10 +1585,9 @@ class ESCPOSPrinterService:
             printer = self._get_printer_device(f"VoltFlow_POS_Z_Report_{z_seq}")
             if printer:
                 try:
-                    if hasattr(printer, 'charcode'):
-                        printer.charcode('CP852')
-                except Exception:
-                    pass
+                    # Job start: reset, codepage and the calibrated line pitch. The slip body used to sit
+                    # inside an `except: pass` after charcode, so nothing printed (issue #0026).
+                    begin_job(printer, store_config.get("receiptEncoding", "CP852"), "a", receipt_line_dots(store_config, "a"))
 
                     printer.set(align='center', font='a', width=1, height=1)
                     printer.text(f"{store_config.get('storeName', 'VoltFlow POS')}\n")
@@ -1596,9 +1599,9 @@ class ESCPOSPrinterService:
                         printer.text(f"ICO: {store_config.get('ico')}\n")
 
                     printer.text(f"{separator}\n")
-                    printer.set(align='center', font='a', width=2, height=1, bold=True)
+                    printer.set(align='center', font='a', double_width=True, bold=True)
                     printer.text("DENNI Z-UZAVERKA\n")
-                    printer.set(align='center', font='a', width=1, height=1, bold=False)
+                    printer.set(align='center', font='a', normal_textsize=True, bold=False)
                     printer.text(f"Z-Uzaverka c.: {z_seq:04d}   Smena c.: {shift_num}\n")
                     printer.text(f"Otevreno: {opened_at}\n")
                     printer.text(f"Uzavreno: {closed_at}\n")
@@ -1652,7 +1655,10 @@ class ESCPOSPrinterService:
                     return {"success": True, "physical": True, "status": "PRINTED"}
                 except Exception as print_err:
                     logger.warning(f"Error printing Z-Report: {print_err}")
+                    # A failure on a real printer is an error, not a simulation (same as receipts)
+                    return {"success": False, "physical": False, "status": "ERROR", "error": str(print_err)}
                 finally:
+                    end_job(printer)  # restore the line pitch and reset, also after an error
                     try:
                         if hasattr(printer, 'close'):
                             printer.close()

@@ -1376,6 +1376,8 @@ export const translations = {
       closing: "Uzavírám směnu...",
       closed_success: "Z-Uzávěrka byla úspěšně provedena.",
       print_only: "Jen vytisknout",
+      print_failed: "Z-uzávěrka se nevytiskla",
+      print_failed_hint: "Zkontrolujte tiskárnu a stiskněte Vytisknout znovu.",
       close: "Zavřít"
     },
     stock_intake: {
@@ -2865,6 +2867,8 @@ export const translations = {
       closing: "Đang chốt ca...",
       closed_success: "Chốt ca Z-Report thành công.",
       print_only: "Chỉ in lại",
+      print_failed: "Phiếu Z chưa được in",
+      print_failed_hint: "Kiểm tra máy in rồi bấm In lại.",
       close: "Đóng"
     },
     stock_intake: {
@@ -4354,6 +4358,8 @@ export const translations = {
       closing: "Closing shift...",
       closed_success: "Z-Report executed successfully.",
       print_only: "Print Only",
+      print_failed: "The Z report did not print",
+      print_failed_hint: "Check the printer and press Print again.",
       close: "Close"
     },
     stock_intake: {

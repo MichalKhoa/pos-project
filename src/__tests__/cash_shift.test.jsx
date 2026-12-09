@@ -231,6 +231,29 @@ describe('Cash Drawer & Shift Management Tests', () => {
       });
     });
 
+    it('says so when the Z report does not print, and a reprint clears it (#0026)', async () => {
+      posApi.getCurrentShift.mockResolvedValue(mockShift);
+      posApi.closeShift.mockResolvedValue({ status: 'CLOSED', shift_number: 2, z_seq: 15, total_revenue: 5000, shift: { id: 'shift-10', expected_cash: 5000, actual_cash: 5000, discrepancy: 0 } });
+      posApi.printZReport.mockResolvedValueOnce({ success: false, error: 'HTTP error 500' });
+
+      render(
+        <LanguageProvider>
+          <ZReportModal isOpen={true} onClose={vi.fn()} />
+        </LanguageProvider>
+      );
+      await waitFor(() => expect(screen.getAllByText(/5[\s\u00a0]*000/i).length).toBeGreaterThan(0));
+      typeCount('5000');
+      fireEvent.click(screen.getByRole('button', { name: /Provést Z-Uzávěrku a vytisknout/i }));
+
+      const alert = await screen.findByRole('alert');
+      expect(alert.textContent).toContain('HTTP error 500');
+      expect(screen.queryByText(/odeslán na tiskárnu/i)).not.toBeInTheDocument();
+
+      posApi.printZReport.mockResolvedValueOnce({ status: 'PRINTED' });
+      fireEvent.click(screen.getByRole('button', { name: /Jen vytisknout|Vytisknout znovu/i }));
+      await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
+    });
+
     it('warns about unsent sales and needs an extra confirmation before closing (F-015)', async () => {
       posApi.getCurrentShift.mockResolvedValue(mockShift);
       posApi.closeShift.mockResolvedValue({ status: 'CLOSED', shift_number: 2, z_seq: 15, total_revenue: 5000, shift: { id: 'shift-10', expected_cash: 5000, actual_cash: 5000, discrepancy: 0 } });
