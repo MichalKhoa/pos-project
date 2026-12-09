@@ -3,6 +3,15 @@ import { Banknote, ArrowDownLeft, ArrowUpRight, ShieldCheck, Printer, X, Delete 
 import { useTranslation } from '../../i18n/LanguageContext.jsx';
 import { soundFx } from '../../utils/audio.js';
 import { recordCashMovement, printCashMovementSlip } from '../../api/posApi.js';
+import { parseSaleTimestamp } from '../../utils/dateUtils.js';
+
+// Slip time as dd.MM.yyyy HH:mm in local time; the server sends UTC with no zone.
+function formatSlipTime(ts) {
+  const d = parseSaleTimestamp(ts);
+  if (isNaN(d.getTime())) return undefined;
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
 
 export default function CashDrawerMovementModal({
   isOpen = true,
@@ -20,6 +29,9 @@ export default function CashDrawerMovementModal({
   const [printSlip, setPrintSlip] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState(null);
+  // Set once the movement is saved but its slip did not print: from then on the modal only prints.
+  const [savedSlip, setSavedSlip] = useState(null);
+  const [printError, setPrintError] = useState(null);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -27,6 +39,8 @@ export default function CashDrawerMovementModal({
     setReason('');
     setErrorMsg(null);
     setIsSubmitting(false);
+    setSavedSlip(null);
+    setPrintError(null);
   }, [isOpen]);
 
   // Keyboard accessibility: Escape to close
@@ -35,12 +49,13 @@ export default function CashDrawerMovementModal({
     const handleKeyDown = (e) => {
       if (e.key === 'Escape') {
         e.preventDefault();
-        onClose?.();
+        // Not while a save or print runs: its result (or error) must stay on screen.
+        if (!isSubmitting) onClose?.();
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose]);
+  }, [isOpen, onClose, isSubmitting]);
 
   if (!isOpen) return null;
 
@@ -81,38 +96,69 @@ export default function CashDrawerMovementModal({
     setReason(presetText);
   };
 
+  // Prints the slip. On failure keeps the modal open with the slip for "Print again".
+  const printSlipOrKeep = async (slip) => {
+    const printRes = await printCashMovementSlip(slip, storeConfig || {});
+    if (printRes?.success === false) {
+      setSavedSlip(slip);
+      setPrintError(printRes.error || t('cash.printer_no_response') || 'Tiskárna neodpověděla');
+      return;
+    }
+    onClose?.();
+  };
+
   const handleSubmit = async (e) => {
     e?.preventDefault();
-    if (!isValid || isSubmitting) return;
+    if (!isValid || isSubmitting || savedSlip) return;
 
     setIsSubmitting(true);
     setErrorMsg(null);
 
     try {
       soundFx.playBeep();
-      const res = await recordCashMovement({
+      let res;
+      try {
+        res = await recordCashMovement({
+          movement_type: movementType,
+          amount: numAmount,
+          reason: reason.trim(),
+          print_slip: printSlip
+        });
+      } catch (err) {
+        setErrorMsg(err.message || 'Chyba při ukládání pohybu');
+        return;
+      }
+
+      // The movement is saved: update the shift totals now, even if the slip fails to print.
+      // A throw here must not stop the print step or unlock the form for a second save.
+      try {
+        onMovementRecorded?.(res);
+      } catch (err) {
+        console.warn('onMovementRecorded failed:', err);
+      }
+
+      if (!printSlip) {
+        onClose?.();
+        return;
+      }
+      await printSlipOrKeep({
         movement_type: movementType,
         amount: numAmount,
         reason: reason.trim(),
-        print_slip: printSlip
+        shift_number: res?.shift?.shift_number || currentShift?.shift_number || 1,
+        created_at: formatSlipTime(res?.movement?.created_at)
       });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
 
-      if (printSlip) {
-        await printCashMovementSlip(
-          {
-            movement_type: movementType,
-            amount: numAmount,
-            reason: reason.trim(),
-            shift_number: res?.shift?.shift_number || currentShift?.shift_number || 1
-          },
-          storeConfig || {}
-        );
-      }
-
-      onMovementRecorded?.(res);
-      onClose?.();
-    } catch (err) {
-      setErrorMsg(err.message || 'Chyba při ukládání pohybu');
+  // Prints the same slip again. Never saves the movement a second time.
+  const handlePrintAgain = async () => {
+    if (!savedSlip || isSubmitting) return;
+    setIsSubmitting(true);
+    try {
+      await printSlipOrKeep(savedSlip);
     } finally {
       setIsSubmitting(false);
     }
@@ -178,7 +224,7 @@ export default function CashDrawerMovementModal({
         padding: '0.75rem'
       }}
       onClick={(e) => {
-        if (e.target === e.currentTarget) onClose?.();
+        if (e.target === e.currentTarget && !isSubmitting) onClose?.();
       }}
     >
       <div
@@ -230,6 +276,7 @@ export default function CashDrawerMovementModal({
           <button
             type="button"
             onClick={onClose}
+            disabled={isSubmitting}
             style={{
               width: '40px',
               height: '40px',
@@ -249,6 +296,8 @@ export default function CashDrawerMovementModal({
           </button>
         </div>
 
+        {/* After a save the form is locked: the movement is recorded, only the slip can be printed again. */}
+        <fieldset disabled={!!savedSlip} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
         {/* Movement Type Switcher (3 Pills) */}
         <div style={{
           display: 'grid',
@@ -458,6 +507,22 @@ export default function CashDrawerMovementModal({
             {t('cash.print_slip') || 'Vytisknout pokladní doklad'}
           </span>
         </label>
+        </fieldset>
+
+        {printError && (
+          <div role="alert" style={{
+            background: 'rgba(239, 68, 68, 0.15)',
+            border: '1px solid var(--accent-rose, #ef4444)',
+            color: 'var(--accent-rose, #ef4444)',
+            padding: '0.5rem 0.75rem',
+            borderRadius: 'var(--radius-sm, 8px)',
+            fontSize: '0.84rem',
+            fontWeight: '700',
+            marginBottom: '0.75rem'
+          }}>
+            {t('cash.slip_print_failed') || 'Pohyb byl uložen, ale doklad se nevytiskl'}: {printError}. {t('cash.slip_print_failed_hint') || 'Zkontrolujte tiskárnu a stiskněte Vytisknout znovu.'}
+          </div>
+        )}
 
         {errorMsg && (
           <div style={{
@@ -489,12 +554,12 @@ export default function CashDrawerMovementModal({
               cursor: 'pointer'
             }}
           >
-            {t('common.cancel') || 'Zrušit'}
+            {savedSlip ? (t('common.close') || 'Zavřít') : (t('common.cancel') || 'Zrušit')}
           </button>
 
           <button
             type="button"
-            onClick={handleSubmit}
+            onClick={savedSlip ? handlePrintAgain : handleSubmit}
             disabled={!isValid || isSubmitting}
             style={{
               minHeight: '48px',
@@ -513,8 +578,12 @@ export default function CashDrawerMovementModal({
               gap: '0.5rem'
             }}
           >
-            <Banknote size={18} />
-            <span>{isSubmitting ? 'Ukládám...' : (t('cash.submit_movement') || 'Zaznamenat pohyb')}</span>
+            {savedSlip ? <Printer size={18} /> : <Banknote size={18} />}
+            <span>
+              {savedSlip
+                ? (isSubmitting ? (t('cash.printing') || 'Tisknu...') : (t('cash.print_again') || 'Vytisknout znovu'))
+                : (isSubmitting ? 'Ukládám...' : (t('cash.submit_movement') || 'Zaznamenat pohyb'))}
+            </span>
           </button>
         </div>
       </div>
