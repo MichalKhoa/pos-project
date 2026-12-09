@@ -35,6 +35,8 @@ backend/
 │   ├── cloud_sync_service.py  # Cloud backup upload
 │   ├── csob_terminal_service.py # ČSOB Ingenico Move 3500 terminal TCP client
 │   ├── eet_crypto.py          # PKCS#12 parser, PKP RSA-SHA256, BKP SHA-1
+│   ├── eet_ca_client.py       # CA EET REST client (certificate renewal)
+│   ├── eet_renewal.py         # Certificate auto-renewal flow (production only)
 │   ├── eet_resend_daemon.py   # Background daemon retrying offline EET receipts
 │   ├── eet_service.py         # High-level EET manager
 │   ├── eet_soap.py            # WS-Security 1.0 SOAP envelope builder
@@ -94,6 +96,7 @@ Output: `backend/dist_standalone/pos-backend-standalone` (or `.exe` on Windows).
 | `POST` | `/api/v1/printer/print` | ESC/POS receipt print job |
 | `POST` | `/api/v1/printer/open-drawer` | RJ11 drawer pulse |
 | `GET` | `/api/v1/eet/status` | EET status and pending offline count |
+| `POST` | `/api/v1/eet/renew-cert` | Renew the production certificate now (production only) |
 | `POST` | `/api/v1/eet/process-queue` | Resend offline EET receipts |
 | `POST` | `/api/v1/eet/force-resend` | Force resend |
 | `POST` | `/api/v1/payments/generate-qr-string` | Czech SPD QR payload |

@@ -490,7 +490,7 @@ flowchart TD
     N --> L
 ```
 
-The receipt prints "EET 2.0" with the FIK. While a sale is unsent it prints "EET: čeká na odeslání" with PKP and BKP. `store_config.eet_mode` is unused and no longer reaches the EET service. `/eet/status` returns `deadline_level` (ok, warn from 24 h, critical from 44 h) for the oldest `OFFLINE_PENDING` sale, and a `renewal` block (state, days_left, last error). Production certificates renew themselves 21 days before expiry (`store_config.eet_auto_renew`, `eet_renew_*` columns); playground certificates cannot be renewed.
+The receipt prints "EET 2.0" with the FIK. While a sale is unsent it prints "EET: čeká na odeslání" with PKP and BKP. `store_config.eet_mode` is unused and no longer reaches the EET service. `/eet/status` returns `deadline_level` (ok, warn from 24 h, critical from 44 h) for the oldest `OFFLINE_PENDING` sale, and a `renewal` block (state, days_left, last error). Production certificates renew themselves 21 days before expiry (`store_config.eet_auto_renew`, `eet_renew_*` columns); playground certificates cannot be renewed. The Technician tab shows an auto-renew switch, the last result and a "Renew now" button (`POST /eet/renew-cert`). `EetCertBanner` (fed by `certRenewalWarningDays` in `useOfflineSync`) shows a red banner when the renewal state is `error` and fewer than 14 days are left.
 
 ### 7.4 Payment methods
 
