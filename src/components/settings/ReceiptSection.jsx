@@ -532,7 +532,7 @@ export default function ReceiptSection({
             <label className="settings-switch-toggle">
               <input
                 type="checkbox"
-                checked={config.receiptShowCashier !== false}
+                checked={Boolean(config.receiptShowCashier)}
                 onChange={e => handleUpdate({ receiptShowCashier: e.target.checked })}
               />
               <span className="settings-switch-slider" />
@@ -881,7 +881,7 @@ export default function ReceiptSection({
             <label className="settings-switch-toggle">
               <input
                 type="checkbox"
-                checked={config.receiptShowBranding !== false}
+                checked={Boolean(config.receiptShowBranding)}
                 onChange={e => handleUpdate({ receiptShowBranding: e.target.checked })}
               />
               <span className="settings-switch-slider" />

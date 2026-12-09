@@ -59,8 +59,8 @@ export function generateReceiptHtml({ saleData, items, storeConfig, paperWidth }
   const showDisc = storeConfig?.receiptShowItemDiscount !== false;
   const taxMatrixStyle = storeConfig?.receiptTaxMatrixStyle || 'detailed';
   const qrType = storeConfig?.receiptQrCodeType || 'none';
-  const showBranding = storeConfig?.receiptShowBranding !== false;
-  const showCashier = storeConfig?.receiptShowCashier !== false;
+  const showBranding = Boolean(storeConfig?.receiptShowBranding);
+  const showCashier = Boolean(storeConfig?.receiptShowCashier);
   const showBarcode = storeConfig?.receiptShowBarcode !== false;
   const showLogo = Boolean(storeConfig?.receiptShowLogo);
   const logoBase64 = storeConfig?.receiptLogoBase64 || '';

@@ -197,8 +197,8 @@ class StoreConfigModel(Base):
     receipt_logo_base64 = Column(Text, default="")
     receipt_custom_header = Column(String, default="")
     receipt_footer_lines = Column(String, default="Děkujeme za váš nákup!\nReklamace možná do 14 dnů s účtenkou.")
-    receipt_show_branding = Column(Boolean, default=True)
-    receipt_show_cashier = Column(Boolean, default=True)
+    receipt_show_branding = Column(Boolean, default=False)
+    receipt_show_cashier = Column(Boolean, default=False)
     receipt_show_barcode = Column(Boolean, default=True)
 
     # Cloud Backup Configuration (S3 / Cloudflare R2 / MinIO)

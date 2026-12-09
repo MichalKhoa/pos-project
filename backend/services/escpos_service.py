@@ -772,8 +772,8 @@ class ESCPOSPrinterService:
             qr_type = store_config.get("receiptQrCodeType", "none")
             show_logo = bool(store_config.get("receiptShowLogo", False))
             logo_base64 = str(store_config.get("receiptLogoBase64", "") or "").strip()
-            show_branding = bool(store_config.get("receiptShowBranding", True))
-            show_cashier = bool(store_config.get("receiptShowCashier", True))
+            show_branding = bool(store_config.get("receiptShowBranding", False))
+            show_cashier = bool(store_config.get("receiptShowCashier", False))
             show_barcode = bool(store_config.get("receiptShowBarcode", store_config.get("receipt_show_barcode", True)))
             custom_header = str(store_config.get("receiptCustomHeader") or store_config.get("receipt_custom_header") or "").strip()
 

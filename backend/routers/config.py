@@ -186,8 +186,8 @@ def get_store_config(db: Session = Depends(get_db)):
         "receiptLogoBase64": getattr(config, 'receipt_logo_base64', "") or "",
         "receiptCustomHeader": getattr(config, 'receipt_custom_header', "") or "",
         "receiptFooterLines": getattr(config, 'receipt_footer_lines', "Děkujeme za váš nákup!\nReklamace možná do 14 dnů s účtenkou.") or "Děkujeme za váš nákup!\nReklamace možná do 14 dnů s účtenkou.",
-        "receiptShowBranding": getattr(config, 'receipt_show_branding', True) if getattr(config, 'receipt_show_branding', None) is not None else True,
-        "receiptShowCashier": getattr(config, 'receipt_show_cashier', True) if getattr(config, 'receipt_show_cashier', None) is not None else True,
+        "receiptShowBranding": bool(getattr(config, 'receipt_show_branding', False)),
+        "receiptShowCashier": bool(getattr(config, 'receipt_show_cashier', False)),
         "receiptShowBarcode": getattr(config, 'receipt_show_barcode', True) if getattr(config, 'receipt_show_barcode', None) is not None else True
     }
 

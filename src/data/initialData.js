@@ -315,8 +315,8 @@ export const DEFAULT_STORE_CONFIG = {
   receiptQrCodeType: 'spayd',
   receiptQrCodeUrl: '',
   receiptCustomHeader: '',
-  receiptShowBranding: true,
-  receiptShowCashier: true,
+  receiptShowBranding: false,
+  receiptShowCashier: false,
   currencySymbol: 'Kč',
   printerPaperWidth: '80', // '58' or '80' mm thermal receipt printer
   autoPrintReceipt: false, // Auto-print receipt on finished transaction
