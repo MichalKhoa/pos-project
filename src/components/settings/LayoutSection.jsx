@@ -3,7 +3,7 @@ import { soundFx } from '../../utils/audio';
 import { Tag, ArrowRight, Check, ExternalLink } from 'lucide-react';
 import { useTranslation } from '../../i18n/LanguageContext.jsx';
 import { useTauri } from '../../hooks/useTauri.js';
-import { useStoreConfig } from '../../context/StoreConfigContext.jsx';
+import { useStoreConfig, TEXT_SCALE_RANGE, SCREEN_ZOOM_RANGE } from '../../context/StoreConfigContext.jsx';
 import { normalizePresetStyle } from '../../utils/presetTileStyle.js';
 
 export default function LayoutSection({
@@ -28,7 +28,7 @@ export default function LayoutSection({
   };
   const { t } = useTranslation();
   const { openCustomerDisplay } = useTauri();
-  const { fontSize, setFontSize } = useStoreConfig();
+  const { fontSize, setFontSize, textScale, setTextScale, screenZoom, setScreenZoom } = useStoreConfig();
 
   const ACCENT_COLORS = [
     { id: 'indigo', name: t('settings.accent_indigo') || 'Indigo', hex: '#6366f1' },
@@ -532,6 +532,54 @@ export default function LayoutSection({
             ))}
           </div>
         </div>
+
+        {/* Fine calibration: text size and screen zoom (per screen, kept in localStorage) */}
+        {[
+          {
+            id: 'text-scale',
+            title: t('settings.text_scale_title') || 'Velikost textu',
+            desc: t('settings.text_scale_desc') || 'Jemné doladění písma; mezery a tlačítka se zvětší s ním.',
+            value: textScale,
+            range: TEXT_SCALE_RANGE,
+            onChange: setTextScale
+          },
+          {
+            id: 'screen-zoom',
+            title: t('settings.screen_zoom_title') || 'Přiblížení obrazovky',
+            desc: t('settings.screen_zoom_desc') || 'Zvětší nebo zmenší celou aplikaci včetně ikon a rámečků. Zákaznický displej se nemění.',
+            value: screenZoom,
+            range: SCREEN_ZOOM_RANGE,
+            onChange: setScreenZoom
+          }
+        ].map(slider => (
+          <div key={slider.id} className="settings-toggle-row" style={{ borderBottom: '1px solid var(--border-color)', paddingBottom: '0.9rem' }}>
+            <div className="settings-toggle-label-wrap">
+              <label className="settings-toggle-title" htmlFor={slider.id}>{slider.title}</label>
+              <span className="settings-toggle-subtitle">{slider.desc}</span>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', minWidth: '16rem' }}>
+              <input
+                id={slider.id}
+                type="range"
+                min={slider.range.min}
+                max={slider.range.max}
+                step={slider.range.step}
+                value={slider.value}
+                onChange={e => slider.onChange(e.target.value)}
+                style={{ flex: 1, minHeight: 'var(--touch-min)' }}
+              />
+              <span style={{ minWidth: '3.2rem', textAlign: 'right', fontWeight: 700 }}>{slider.value} %</span>
+              <button
+                type="button"
+                className="settings-segmented-btn"
+                disabled={slider.value === 100}
+                onClick={() => slider.onChange(100)}
+              >
+                {t('settings.scale_reset') || 'Výchozí'}
+              </button>
+            </div>
+          </div>
+        ))}
 
         {/* Cart Item Style (Elevated Card vs Divided List vs Rounded Tile) */}
         <div className="settings-toggle-row" style={{ borderBottom: '1px solid var(--border-color)', paddingBottom: '0.9rem' }}>
