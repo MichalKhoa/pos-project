@@ -22,6 +22,13 @@ class TestPohodaExport(unittest.TestCase):
         self.db = SessionLocal()
         self.created_sale_ids = []
         self.created_movement_ids = []
+        cfg = self.db.query(StoreConfigModel).first()
+        if not cfg:
+            cfg = StoreConfigModel()
+            self.db.add(cfg)
+        self._prev_pohoda_enabled = cfg.pohoda_export_enabled
+        cfg.pohoda_export_enabled = True
+        self.db.commit()
 
     def tearDown(self):
         for s_id in self.created_sale_ids:
@@ -37,7 +44,18 @@ class TestPohodaExport(unittest.TestCase):
                     self.db.commit()
             except Exception:
                 pass
+        cfg = self.db.query(StoreConfigModel).first()
+        cfg.pohoda_export_enabled = self._prev_pohoda_enabled
+        self.db.commit()
         self.db.close()
+
+    def test_pohoda_export_endpoint_off_returns_404(self):
+        """The export route is hidden while the POHODA switch is off."""
+        cfg = self.db.query(StoreConfigModel).first()
+        cfg.pohoda_export_enabled = False
+        self.db.commit()
+        res = self.client.get('/api/v1/sales/export/pohoda')
+        self.assertEqual(res.status_code, 404)
 
     def test_calculate_sale_vat_breakdown_with_tax_summary(self):
         """Test VAT breakdown calculation from structured tax_summary."""

@@ -4,6 +4,7 @@ import { parseScaleBarcode } from '../utils/barcodeUtils.js';
 import { newCustomItemId, DEFAULT_ITEM_NAME, DEFAULT_RETURN_ITEM_NAME } from '../utils/customItemId.js';
 import { appendDigit, appendDecimal, applyMultiply, stepQty } from '../utils/keypadInput.js';
 import { isKeyboardOwned } from '../utils/keyboardOwner.js';
+import { asPieceUnlessWeighted } from '../utils/weightedItems.js';
 
 export function usePosKeyboardShortcuts({
   isAppLocked,
@@ -71,7 +72,8 @@ export function usePosKeyboardShortcuts({
           setKeypadAmount('');
 
           // Check if scale barcode (EAN-13 prefix 28 or 29)
-          const scaleResult = parseScaleBarcode(buffer);
+          // Scale barcodes (prefix 28/29) carry a weight; with weighted items off they are plain EANs.
+          const scaleResult = storeConfig?.weightedItemsEnabled ? parseScaleBarcode(buffer) : { isScaleBarcode: false };
 
           // In Price Check Mode, route scanned barcode to price inspection modal
           if (isPriceCheckActive) {
@@ -165,7 +167,7 @@ export function usePosKeyboardShortcuts({
           }
 
           // 3. Standard EAN Barcode & PLU Matching
-          const matchedPreset = (presets || []).find(p => {
+          const foundPreset = (presets || []).find(p => {
             if (!p) return false;
             if (p.barcode) {
               const codes = String(p.barcode).split(',').map(b => b.trim().toLowerCase());
@@ -176,6 +178,7 @@ export function usePosKeyboardShortcuts({
             return false;
           });
 
+          const matchedPreset = asPieceUnlessWeighted(foundPreset, storeConfig?.weightedItemsEnabled);
           if (matchedPreset) {
             const isWeightedItem = matchedPreset.isWeighted || matchedPreset.is_weighted;
             if (isWeightedItem && onOpenWeightModal) {

@@ -72,7 +72,8 @@ Directory: `/src/components`
 - `usePresetDragDrop.js`: Drag-and-drop preset ordering.
 - `usePosKeyboardShortcuts.js`: Hardware numpad & global USB barcode scanner listener (<70ms burst detection, EAN resolve, `qty * [scan]`, triggers UnknownBarcodeModal).
 - `usePosCatalog.js`: Product categories and presets CRUD.
-- `useOfflineSync.js`: EET offline queue check and sync handler.
+- `useOfflineSync.js`: EET offline queue check and sync handler. Also exposes `certWarningDays` (from `certRenewalWarningDays`: renewal state `error` and < 14 days left) for `EetCertBanner.jsx`.
+- `TechnicianTab.jsx` EET card: block `eet-renewal` with auto-renew switch (`saveEetAutoRenewBackend`), last result and "Renew now" (`renewEetCertificate`). Playground shows a production-only note.
 - `useAutoLock.js`: User activity tracking and auto-lock.
 - `useSalesPeriodFilter.js`: Shared period range filtering for history and analytics.
 

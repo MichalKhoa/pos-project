@@ -222,13 +222,14 @@ describe('PresetTileCard Component', () => {
     expect(container.querySelector('.preset-price-chip:not(.is-open)')).toBeNull();
   });
 
-  it('keeps an empty dashed price slot on open-price tiles so rows stay even', () => {
+  it('says "Zadat cenu" in the dashed price slot of open-price tiles', () => {
     const { container } = renderWithLang(
       <PresetTileCard {...baseProps} preset={{ ...defaultPreset, isOpenPrice: true }} />
     );
     const slot = container.querySelector('.preset-price-tag .preset-price-chip.is-open');
     expect(slot).toBeTruthy();
     expect(slot.textContent).not.toMatch(/3\.5/);
+    expect(slot.textContent).toBe('Zadat cenu');
   });
 
   it('shows no per-tile multiplier badge', () => {

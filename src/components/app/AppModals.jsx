@@ -104,6 +104,8 @@ export default function AppModals({
   onDismissUndoToast,
   flashBanner,
   onDismissFlashBanner,
+  lastChange,
+  onDismissLastChange,
 
   // Price Check Modal (Kontrola ceny / Cenovka)
   priceCheckItem,
@@ -263,6 +265,8 @@ export default function AppModals({
       <CheckoutFlashBanner
         flashBanner={flashBanner}
         onDismiss={onDismissFlashBanner}
+        change={lastChange}
+        onDismissChange={onDismissLastChange}
       />
 
       {/* Custom Item Modal (2-column layout or toolbar trigger) */}

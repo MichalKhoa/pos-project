@@ -8,15 +8,6 @@ from services.store_identity import eet_identity_problem, porad_cis_problem
 
 logger = logging.getLogger("pos-eet-service")
 
-# CA EET REST API (OpenAPI 3.1, JWT Bearer RS256 for automated certificate renewal - updated 30.09.2026)
-CA_EET_URLS = {
-    "test": "https://ca.test.caeet.gov.cz/api",
-    "zkus": "https://ca.zkus.caeet.gov.cz/api",
-    "playground": "https://ca.test.caeet.gov.cz/api",
-    "production": "https://ca.caeet.gov.cz/api",
-}
-
-
 # Errors that mean nothing was sent: the attempt does not count as a send and does not back off.
 # VALIDATION: is also terminal (eet_status ERROR): the stored sale can never be sent as it is.
 REFUSAL_PREFIXES = ("CERT:", "CONFIG:", "VALIDATION:")

@@ -10,7 +10,10 @@ import {
   fetchSystemLogs,
   downloadDatabaseSnapshot,
   restoreDatabaseSnapshot,
-  downloadDiagnosticBundle
+  downloadDiagnosticBundle,
+  fetchEetStatus,
+  renewEetCertificate,
+  saveEetAutoRenewBackend
 } from '../../api/posApi.js';
 import { soundFx } from '../../utils/audio.js';
 
@@ -45,6 +48,11 @@ export default function TechnicianTab() {
   const [diagnostics, setDiagnostics] = useState(null);
   const [diagLoading, setDiagLoading] = useState(false);
   const [diagError, setDiagError] = useState(null);
+
+  // EET certificate renewal state
+  const [renewal, setRenewal] = useState(null);
+  const [renewBusy, setRenewBusy] = useState(false);
+  const [renewResult, setRenewResult] = useState(null);
 
   // VACUUM state
   const [vacuumLoading, setVacuumLoading] = useState(false);
@@ -82,6 +90,7 @@ export default function TechnicianTab() {
     setDiagLoading(true);
     setDiagError(null);
     try {
+      fetchEetStatus().then((st) => setRenewal(st?.renewal || null));
       const res = await fetchSystemDiagnostics(adminPin);
       if (res && res.status === 'SUCCESS') {
         setDiagnostics(res);
@@ -324,6 +333,28 @@ export default function TechnicianTab() {
       setBundleLoading(false);
       setTimeout(() => setBundleResult(null), 5000);
     }
+  };
+
+  const handleToggleAutoRenew = async (checked) => {
+    setRenewal((prev) => (prev ? { ...prev, auto_renew: checked } : prev));
+    const res = await saveEetAutoRenewBackend(checked);
+    if (res?.status === 'ERROR') {
+      setRenewal((prev) => (prev ? { ...prev, auto_renew: !checked } : prev));
+      notify(res.message);
+    }
+  };
+
+  const handleRenewNow = async () => {
+    setRenewBusy(true);
+    setRenewResult(null);
+    soundFx.playKeypadClick?.();
+    const res = await renewEetCertificate();
+    const ok = res.status === 'renewed' || res.status === 'pending';
+    if (ok) soundFx.playSuccessChime?.();
+    else soundFx.playErrorChime?.();
+    setRenewResult({ ok, status: res.status, message: res.message });
+    setRenewBusy(false);
+    fetchEetStatus().then((st) => setRenewal(st?.renewal || null));
   };
 
   // Copy logs to clipboard
@@ -670,6 +701,66 @@ export default function TechnicianTab() {
             ) : (
               <div style={{ padding: '0.5rem 0', fontSize: '0.8rem', color: 'var(--text-muted)' }}>
                 {eet?.error || 'Certifikát EET není nainstalován nebo chybí heslo v konfiguraci.'}
+              </div>
+            )}
+
+            {/* Automatic certificate renewal through the CA (production only) */}
+            {renewal && (
+              <div data-testid="eet-renewal" style={{ marginTop: '0.35rem', paddingTop: '0.5rem', borderTop: '1px solid var(--border-color)', display: 'flex', flexDirection: 'column', gap: '0.5rem', fontSize: '0.8rem' }}>
+                <div style={{ fontWeight: '700' }}>{t('settings.tech_eet_renew_title')}</div>
+                {renewal.state === 'not_applicable' ? (
+                  <div style={{ color: 'var(--text-muted)' }}>{t('settings.tech_eet_renew_not_applicable')}</div>
+                ) : (
+                  <>
+                    <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer' }}>
+                      <input
+                        type="checkbox"
+                        role="switch"
+                        data-testid="eet-auto-renew-switch"
+                        checked={renewal.auto_renew}
+                        onChange={(e) => handleToggleAutoRenew(e.target.checked)}
+                      />
+                      <span>{t('settings.tech_eet_renew_auto')}</span>
+                    </label>
+                    <div data-testid="eet-renew-state" style={{ color: renewal.state === 'error' || renewal.state === 'expired' ? 'var(--accent-red)' : 'var(--text-muted)' }}>
+                      {renewal.state === 'due' && !renewal.auto_renew
+                        ? t('settings.tech_eet_renew_state_due_off')
+                        : t(`settings.tech_eet_renew_state_${renewal.state}`)}
+                    </div>
+                    {renewal.renewed_at && (
+                      <div style={{ color: 'var(--text-muted)' }}>
+                        {t('settings.tech_eet_renew_last_ok')}: {new Date(renewal.renewed_at).toLocaleString('cs-CZ')}
+                      </div>
+                    )}
+                    {renewal.last_attempt_at && (
+                      <div style={{ color: 'var(--text-muted)' }}>
+                        {t('settings.tech_eet_renew_last_try')}: {new Date(renewal.last_attempt_at).toLocaleString('cs-CZ')}
+                      </div>
+                    )}
+                    {renewal.last_error && (
+                      <div data-testid="eet-renew-error" style={{ color: 'var(--accent-red)', wordBreak: 'break-word' }}>
+                        {t('settings.tech_eet_renew_error')}: {renewal.last_error}
+                      </div>
+                    )}
+                    <button
+                      type="button"
+                      className="settings-action-btn secondary"
+                      data-testid="eet-renew-now-btn"
+                      onClick={handleRenewNow}
+                      disabled={renewBusy}
+                      style={{ alignSelf: 'flex-start', minHeight: '40px', padding: '0 0.85rem', gap: '0.4rem', fontSize: '0.82rem' }}
+                    >
+                      <RefreshCw size={14} className={renewBusy ? 'spin-icon' : ''} /> {renewBusy ? t('settings.tech_eet_renew_running') : t('settings.tech_eet_renew_btn')}
+                    </button>
+                    {renewResult && (
+                      <div data-testid="eet-renew-result" role="status" style={{ color: renewResult.ok ? 'var(--accent-emerald)' : 'var(--accent-red)', wordBreak: 'break-word' }}>
+                        {renewResult.status === 'renewed' ? t('settings.tech_eet_renew_done')
+                          : renewResult.status === 'pending' ? t('settings.tech_eet_renew_waiting')
+                          : renewResult.message}
+                      </div>
+                    )}
+                  </>
+                )}
               </div>
             )}
 

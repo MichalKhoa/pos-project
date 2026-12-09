@@ -341,7 +341,9 @@
 }
 
 .payment-finish-bar .payment-finish-secondary {
-  flex: 1;
+  /* Printing is the main action; no-print stays narrow so it is not tapped by mistake. */
+  flex: 0.65;
+  font-size: 0.98rem;
   background: var(--bg-main);
   color: var(--text-primary);
   border: 2px solid var(--border-subtle);

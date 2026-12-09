@@ -1,3 +1,4 @@
 # #0023 EET daemon batch: sales refused before sending (CERT:/CONFIG:) stay OFFLINE_PENDING among the 20 oldest, so 20+ refused sales (e.g. old DIC after a cert change) starve newer sales and add 20 audit rows per cycle. From Phase 1 review of Phase 2.
 
 - 2026-11-30T17:39:42Z `issue`: EET daemon batch: sales refused before sending (CERT:/CONFIG:) stay OFFLINE_PENDING among the 20 oldest, so 20+ refused sales (e.g. old DIC after a cert change) starve newer sales and add 20 audit rows per cycle. From Phase 1 review of Phase 2. [backend/services/eet_resend_daemon.py:40]
+- 2026-11-30T20:04:36Z `fix`: #0023 fixed: the resend batch pages through pending sales and skips ids already handled this cycle, so 20+ refused sales no longer hide newer ones; a repeated refusal with the same message adds no new RETRY_SEND audit row. Tests: TestRefusedSalesDoNotStarveTheQueue (3), backend 495 OK. [backend/services/eet_resend_daemon.py:28]

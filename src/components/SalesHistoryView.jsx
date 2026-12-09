@@ -226,6 +226,7 @@ export default function SalesHistoryView({
             <span>{t('history.export_csv')}</span>
           </button>
 
+          {storeConfig?.pohodaExportEnabled && (
           <button type="button"
             className="checkout-btn"
             style={{
@@ -245,6 +246,7 @@ export default function SalesHistoryView({
             <FileText size={14} />
             <span>{t('history.export_pohoda')}</span>
           </button>
+          )}
 
           {isAdminMode && (
             <button type="button"

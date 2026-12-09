@@ -297,6 +297,9 @@ export const DEFAULT_STORE_CONFIG = {
   stripDiacritics: false,
   receiptSeparatorStyle: 'dashed',
   receiptSeparatorSpacing: 'standard',
+  receiptLineDotsA: 28,
+  receiptLineDotsB: 21,
+  receiptItemTextSize: 'normal',
   receiptTitleStyle: 'banner',
   receiptBoldStoreName: true,
   receiptBoldItemNames: true,
@@ -315,8 +318,8 @@ export const DEFAULT_STORE_CONFIG = {
   receiptQrCodeType: 'spayd',
   receiptQrCodeUrl: '',
   receiptCustomHeader: '',
-  receiptShowBranding: true,
-  receiptShowCashier: true,
+  receiptShowBranding: false,
+  receiptShowCashier: false,
   currencySymbol: 'Kč',
   printerPaperWidth: '80', // '58' or '80' mm thermal receipt printer
   autoPrintReceipt: false, // Auto-print receipt on finished transaction
@@ -327,6 +330,9 @@ export const DEFAULT_STORE_CONFIG = {
   showPresetVat: false, // Show VAT percentage badge on preset buttons
   enableB2bInvoicing: false, // Hide B2B corporate invoice toggle in payment modal by default
   inventoryEnabled: false, // Hide Inventory & stock tracking module by default
+  pohodaExportEnabled: false, // Hide POHODA XML export button by default
+  priceCheckEnabled: false, // Hide price check button and shortcut by default
+  weightedItemsEnabled: false, // Items sold in pieces only; hide kg/g units and weight entry by default
   eetEnabled: false, // EET Ready mode indicator (disabled by default for local counter testing)
   defaultLanguage: 'cs',
   buttonAnimationMode: 'instant', // 'instant' (default, no transform lag on touch) or 'animated'

@@ -5,6 +5,51 @@ import { fetchStoreConfigBackend, saveStoreConfigBackend, saveSecuritySettingsBa
 import { getStorageItem, setStorageItem } from '../utils/storage';
 
 export const FONT_SIZES = ['sm', 'md', 'lg', 'xl'];
+// Screen size sliders, in percent. Both are per-screen choices kept in localStorage.
+export const TEXT_SCALE_RANGE = { min: 70, max: 160, step: 5 };
+export const SCREEN_ZOOM_RANGE = { min: 70, max: 150, step: 5 };
+const TEXT_SCALE_KEY = 'voltflow_text_scale';
+const SCREEN_ZOOM_KEY = 'voltflow_screen_zoom';
+
+export function clampPercent(value, { min, max, step }) {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return 100;
+  return Math.min(max, Math.max(min, Math.round(n / step) * step));
+}
+
+const readPercent = (key, range) => {
+  try {
+    const saved = localStorage.getItem(key);
+    return saved === null ? 100 : clampPercent(saved, range);
+  } catch {
+    return 100;
+  }
+};
+
+const savePercent = (key, value) => {
+  try {
+    localStorage.setItem(key, String(value));
+  } catch (e) {
+    console.warn(e);
+  }
+};
+
+// The customer display window keeps its own fixed size.
+const isCustomerDisplay = () => window.location.hash === '#/customer-display';
+
+async function applyScreenZoom(percent) {
+  const factor = percent / 100;
+  if (window.__TAURI_INTERNALS__) {
+    try {
+      const { getCurrentWebview } = await import('@tauri-apps/api/webview');
+      await getCurrentWebview().setZoom(factor);
+      return;
+    } catch (e) {
+      console.warn('Native zoom failed, using CSS zoom:', e);
+    }
+  }
+  document.documentElement.style.zoom = percent === 100 ? '' : String(factor);
+}
 const TECHNICIAN_SESSION_TIMEOUT_SECONDS = 10 * 60; // 10 minutes = 600s
 
 const StoreConfigContext = createContext(null);
@@ -76,6 +121,39 @@ export function StoreConfigProvider({ children }) {
       console.warn(e);
     }
   }, [currentFontSize]);
+
+  const [textScale, setTextScaleState] = useState(() => readPercent(TEXT_SCALE_KEY, TEXT_SCALE_RANGE));
+  const [screenZoom, setScreenZoomState] = useState(() => readPercent(SCREEN_ZOOM_KEY, SCREEN_ZOOM_RANGE));
+
+  // App.jsx can switch the same window to the customer display on a hash change.
+  const [customerDisplay, setCustomerDisplay] = useState(isCustomerDisplay);
+  useEffect(() => {
+    const onHashChange = () => setCustomerDisplay(isCustomerDisplay());
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
+
+  useEffect(() => {
+    const root = document.documentElement.style;
+    if (customerDisplay) root.removeProperty('--text-scale');
+    else root.setProperty('--text-scale', String(textScale / 100));
+  }, [textScale, customerDisplay]);
+
+  useEffect(() => {
+    applyScreenZoom(customerDisplay ? 100 : screenZoom);
+  }, [screenZoom, customerDisplay]);
+
+  const setTextScale = useCallback((percent) => {
+    const value = clampPercent(percent, TEXT_SCALE_RANGE);
+    savePercent(TEXT_SCALE_KEY, value);
+    setTextScaleState(value);
+  }, []);
+
+  const setScreenZoom = useCallback((percent) => {
+    const value = clampPercent(percent, SCREEN_ZOOM_RANGE);
+    savePercent(SCREEN_ZOOM_KEY, value);
+    setScreenZoomState(value);
+  }, []);
 
   // Sync with SQLite backend on initial mount. A cold start can take longer than any fixed
   // limit (slow tills, onefile backend), so keep retrying until it answers: 600 ms, then
@@ -254,7 +332,11 @@ export function StoreConfigProvider({ children }) {
     toggleAdminMode,
     fontSize: currentFontSize,
     setFontSize,
-    cycleFontSize
+    cycleFontSize,
+    textScale,
+    setTextScale,
+    screenZoom,
+    setScreenZoom
   };
 
   return (

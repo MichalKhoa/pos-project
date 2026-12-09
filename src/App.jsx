@@ -12,6 +12,7 @@ import { usePosKeyboardShortcuts } from './hooks/usePosKeyboardShortcuts';
 import { useAutoLock } from './hooks/useAutoLock';
 import { useOfflineSync } from './hooks/useOfflineSync';
 import EetDeadlineBanner from './components/EetDeadlineBanner';
+import EetCertBanner from './components/EetCertBanner';
 import { useUnsentSales } from './hooks/useUnsentSales';
 import { SYNC, sendOutcome, applySendResult, markStranded, isLocalOnly, canRefund } from './utils/saleSync';
 import { roundCashTotal } from './utils/tax';
@@ -68,6 +69,8 @@ export default function App() {
   const [discountModalSelectedItem, setDiscountModalSelectedItem] = useState(null);
   const [historyDateFilter, setHistoryDateFilter] = useState(null);
   const [flashBanner, setFlashBanner] = useState(null);
+  // Change to hand back after a cash sale; stays on screen until tapped or the next item is added.
+  const [lastChange, setLastChange] = useState(null);
   const storageWarnedRef = useRef(false);
   const [unknownBarcode, setUnknownBarcode] = useState(null);
   const [storeConfig, setStoreConfig] = useState(() => {
@@ -125,6 +128,7 @@ export default function App() {
     pendingSyncCount,
     deadlineLevel,
     rejectedCount,
+    certWarningDays,
     showSyncModal,
     setShowSyncModal,
     isSyncingQueue,
@@ -244,6 +248,13 @@ export default function App() {
       return next;
     });
   }, []);
+
+  // Price check is an optional feature; when its switch is off the button and F2 go away.
+  const priceCheckEnabled = Boolean(storeConfig?.priceCheckEnabled);
+  const priceCheckActive = priceCheckEnabled && isPriceCheckActive;
+  useEffect(() => {
+    if (!priceCheckEnabled) setIsPriceCheckActive(false);
+  }, [priceCheckEnabled]);
 
   const handleInspectPrice = useCallback((item) => {
     setUnknownPriceCheckBarcode(null);
@@ -702,8 +713,8 @@ export default function App() {
       });
     },
     onReceiptScanned: handleReceiptScanned,
-    isPriceCheckActive,
-    onTogglePriceCheck: handleTogglePriceCheck,
+    isPriceCheckActive: priceCheckActive,
+    onTogglePriceCheck: priceCheckEnabled ? handleTogglePriceCheck : null,
     onInspectPrice: handleInspectPrice,
     onPriceCheckUnknown: handleInspectPriceUnknown,
     onOpenWeightModal: (preset) => setWeightModalPreset(preset)
@@ -783,6 +794,11 @@ export default function App() {
       });
     }
   }, [salesHistory, storeConfig]);
+
+  // The next customer's first item, or leaving the register, clears the last change notice.
+  useEffect(() => {
+    if (cartItems.length > 0 || activeTab !== 'register') setLastChange(null);
+  }, [cartItems.length, activeTab]);
 
   // Checkout flow
   const handleOpenPayment = useCallback((method) => {
@@ -915,6 +931,7 @@ export default function App() {
     setPaymentModalMethod(null);
     setCartItems([]);
     setCartDiscountPercent(0);
+    setLastChange(effectiveChange > 0 ? effectiveChange : null);
 
     setFlashBanner({
       type: 'SUCCESS',
@@ -998,6 +1015,7 @@ export default function App() {
       {storeConfig?.eetEnabled && pendingSyncCount > 0 && (
         <EetDeadlineBanner level={deadlineLevel} onSend={handleOpenSyncModal} />
       )}
+      {storeConfig?.eetEnabled && <EetCertBanner daysLeft={certWarningDays} />}
 
       {syncNotification && (
         <SyncNotificationBanner
@@ -1066,8 +1084,8 @@ export default function App() {
                         keypadAmount={keypadAmount}
                         onClearKeypadAmount={handleClearKeypadAmount}
                         storeConfig={storeConfig}
-                        isPriceCheckActive={isPriceCheckActive}
-                        onTogglePriceCheck={handleTogglePriceCheck}
+                        isPriceCheckActive={priceCheckActive}
+                        onTogglePriceCheck={priceCheckEnabled ? handleTogglePriceCheck : null}
                         onInspectPrice={handleInspectPrice}
                         onOpenCustomModal={() => setIsCustomItemModalOpen(true)}
                         onOpenWeightModal={(preset) => setWeightModalPreset(preset)}
@@ -1232,6 +1250,8 @@ export default function App() {
         onDismissUndoToast={dismissUndoToast}
         flashBanner={flashBanner}
         onDismissFlashBanner={() => setFlashBanner(null)}
+        lastChange={lastChange}
+        onDismissLastChange={() => setLastChange(null)}
         priceCheckItem={priceCheckItem}
         setPriceCheckItem={setPriceCheckItem}
         unknownPriceCheckBarcode={unknownPriceCheckBarcode}

@@ -81,7 +81,7 @@ class SpaydReceiptTests(unittest.TestCase):
 
 
 class MarginClampTests(unittest.TestCase):
-    def test_top_margin_clamped_to_five(self):
+    def test_top_margin_clamped_to_ten(self):
         def leading_blanks(printer):
             n = 0
             for line in receipt_lines(printer):
@@ -91,10 +91,10 @@ class MarginClampTests(unittest.TestCase):
             return n
 
         _, p0 = print_sale({}, {**NO_BARCODE, "receiptTopMargin": 0})
-        _, p9 = print_sale({}, {**NO_BARCODE, "receiptTopMargin": 9})
-        self.assertEqual(leading_blanks(p9) - leading_blanks(p0), 5)
+        _, p9 = print_sale({}, {**NO_BARCODE, "receiptTopMargin": 99})
+        self.assertEqual(leading_blanks(p9) - leading_blanks(p0), 10)
 
-    def test_bottom_margin_clamped_to_five(self):
+    def test_bottom_margin_clamped_to_ten(self):
         def trailing_newlines(printer):
             idx = printer.output.index(b"\x1dV\x41\x02")
             before = printer.output[:idx]
@@ -105,8 +105,8 @@ class MarginClampTests(unittest.TestCase):
             return n
 
         _, p0 = print_sale({}, {**NO_BARCODE, "receiptBottomMargin": 0})
-        _, p9 = print_sale({}, {**NO_BARCODE, "receiptBottomMargin": 9})
-        self.assertEqual(trailing_newlines(p9) - trailing_newlines(p0), 5)
+        _, p9 = print_sale({}, {**NO_BARCODE, "receiptBottomMargin": 99})
+        self.assertEqual(trailing_newlines(p9) - trailing_newlines(p0), 10)
 
 
 class Win32CharcodeTests(unittest.TestCase):

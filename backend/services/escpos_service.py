@@ -343,28 +343,69 @@ def write_label_value(printer, label: str, value: str, width: int, strip_diacrit
 LINE_DOTS_FONT_A = 28
 LINE_DOTS_FONT_B = 21
 
+# Character cell height in dots; a tall (double height) item row adds one cell to the line pitch
+# so it never overlaps the line above, also on printers that keep ESC 3 n for tall text.
+FONT_HEIGHT_DOTS = {'a': 24, 'b': 17}
+
 # D4: extra feed (ESC J n, in dots) around each separator, per the receiptSeparatorSpacing setting.
 SEPARATOR_SPACING_DOTS = {"compact": 0, "standard": 6, "spacious": 16}
+
+# Settings > Receipt calibration ranges (inclusive), in printer dots or feed lines.
+# The constants above stay the defaults; ReceiptSection.jsx uses the same ranges.
+RECEIPT_CALIBRATION_RANGES = {
+    "receiptLineDotsA": (20, 60),
+    "receiptLineDotsB": (16, 50),
+    "receiptSeparatorDots": (0, 40),
+    "receiptTopMargin": (0, 10),
+    "receiptBottomMargin": (0, 10),
+}
+
+
+def clamp_calibration(key: str, value, default: int) -> int:
+    """Clamp a calibration value to its range; a missing or invalid value gives the default."""
+    low, high = RECEIPT_CALIBRATION_RANGES[key]
+    try:
+        n = int(value)
+    except (TypeError, ValueError):
+        return default
+    return max(low, min(high, n))
+
+
+def receipt_line_dots(store_config: dict, font: str) -> int:
+    """ESC 3 n pitch for the receipt font, from the calibration setting or the D11 default."""
+    if str(font).lower() == 'b':
+        return clamp_calibration("receiptLineDotsB", store_config.get("receiptLineDotsB"), LINE_DOTS_FONT_B)
+    return clamp_calibration("receiptLineDotsA", store_config.get("receiptLineDotsA"), LINE_DOTS_FONT_A)
+
+
+def receipt_separator_dots(store_config: dict) -> int:
+    """Extra feed after separators: the calibrated dots, else the receiptSeparatorSpacing preset."""
+    preset = SEPARATOR_SPACING_DOTS.get(store_config.get("receiptSeparatorSpacing", "standard"), 6)
+    if store_config.get("receiptSeparatorDots") is None:
+        return preset
+    return clamp_calibration("receiptSeparatorDots", store_config.get("receiptSeparatorDots"), preset)
+
 
 # D6: CODE128 at width 2 no longer fits the 58mm print area past this many characters.
 # Hardware calibration knob: tune against a real printer in Phase 6.
 BARCODE_58MM_WIDTH2_CHAR_LIMIT = 14
 
 
-def set_line_spacing(printer, font: str = 'a'):
-    """ESC 3 n: set the line pitch for the given font (D11)."""
+def set_line_spacing(printer, font: str = 'a', dots: int = None):
+    """ESC 3 n: set the line pitch for the given font (D11), or the calibrated dots."""
     if hasattr(printer, '_raw'):
-        dots = LINE_DOTS_FONT_B if str(font).lower() == 'b' else LINE_DOTS_FONT_A
+        if dots is None:
+            dots = LINE_DOTS_FONT_B if str(font).lower() == 'b' else LINE_DOTS_FONT_A
         try:
             printer._raw(b'\x1b3' + bytes([dots]))
         except Exception:
             pass
 
 
-def print_separator(printer, line: str, spacing: str = "standard"):
-    """Print one rule line, then feed the extra dots the spacing setting asks for (D4)."""
+def print_separator(printer, line: str, spacing="standard"):
+    """Print one rule line, then feed the extra dots: a preset name (D4) or a calibrated dot count."""
     printer.text(line + "\n")
-    dots = SEPARATOR_SPACING_DOTS.get(spacing, 6)
+    dots = spacing if isinstance(spacing, int) else SEPARATOR_SPACING_DOTS.get(spacing, 6)
     if dots and hasattr(printer, '_raw'):
         try:
             printer._raw(b'\x1bJ' + bytes([dots]))
@@ -381,12 +422,13 @@ def reverse_print(printer, on: bool):
             pass
 
 
-def print_ruler(printer, line_width: int):
+def print_ruler(printer, line_width: int, store_config: dict = None):
     """Print a numbered column ruler in Font A then Font B, with `|` at `line_width` (D15)."""
     ruler = ("1234567890" * 7)[:64]
     for font in ('a', 'b'):
         set_escpos_font(printer, font=font, bold=False, align='left')
-        set_line_spacing(printer, font)  # D11: each font's own pitch, not just the job's starting font
+        # D11: each font's own pitch, calibrated like the receipt when a store config is given
+        set_line_spacing(printer, font, receipt_line_dots(store_config, font) if store_config is not None else None)
         marked = ruler[:line_width] + "|" + ruler[line_width:]
         printer.text(marked + "\n")
     set_escpos_font(printer, font='a', bold=False, align='left')
@@ -424,7 +466,7 @@ def decode_escpos_preview(data: bytes, encoding: str = "cp852") -> list:
     return raw.decode(encoding, errors="replace").split("\n")
 
 
-def begin_job(printer, encoding: str = "CP852", font: str = "a"):
+def begin_job(printer, encoding: str = "CP852", font: str = "a", line_dots: int = None):
     """Reset the printer (ESC @), select the codepage, then set the line pitch for the font (D11)."""
     if hasattr(printer, '_raw'):
         try:
@@ -436,7 +478,7 @@ def begin_job(printer, encoding: str = "CP852", font: str = "a"):
             printer.charcode(encoding if encoding in ['CP852', 'CP1250'] else 'CP852')
     except Exception:
         pass
-    set_line_spacing(printer, font)
+    set_line_spacing(printer, font, line_dots)
 
 
 def end_job(printer):
@@ -743,14 +785,16 @@ class ESCPOSPrinterService:
         try:
             # Customization Settings
             sep_style = store_config.get("receiptSeparatorStyle", "dashed")
-            sep_spacing = store_config.get("receiptSeparatorSpacing", "standard")
+            sep_spacing = receipt_separator_dots(store_config)
+            line_dots = receipt_line_dots(store_config, base_font)
+            item_tall = store_config.get("receiptItemTextSize") == "tall"
             separator = get_receipt_separator(sep_style, sec_line_width)
             dash_line = get_receipt_separator("dashed", sec_line_width)
             double_line = get_receipt_separator("double", sec_line_width)
             item_dash_line = get_receipt_separator("dashed", line_width)
 
-            top_margin = max(0, min(5, int(store_config.get("receiptTopMargin", 0))))
-            bottom_margin = max(0, min(5, int(store_config.get("receiptBottomMargin", 1))))
+            top_margin = clamp_calibration("receiptTopMargin", store_config.get("receiptTopMargin"), 0)
+            bottom_margin = clamp_calibration("receiptBottomMargin", store_config.get("receiptBottomMargin"), 1)
             copies = max(1, min(2, int(store_config.get("receiptCopies", 1))))
             encoding = store_config.get("receiptEncoding", "CP852")
             strip_diacritics = bool(store_config.get("stripDiacritics", False))
@@ -772,8 +816,8 @@ class ESCPOSPrinterService:
             qr_type = store_config.get("receiptQrCodeType", "none")
             show_logo = bool(store_config.get("receiptShowLogo", False))
             logo_base64 = str(store_config.get("receiptLogoBase64", "") or "").strip()
-            show_branding = bool(store_config.get("receiptShowBranding", True))
-            show_cashier = bool(store_config.get("receiptShowCashier", True))
+            show_branding = bool(store_config.get("receiptShowBranding", False))
+            show_cashier = bool(store_config.get("receiptShowCashier", False))
             show_barcode = bool(store_config.get("receiptShowBarcode", store_config.get("receipt_show_barcode", True)))
             custom_header = str(store_config.get("receiptCustomHeader") or store_config.get("receipt_custom_header") or "").strip()
 
@@ -783,7 +827,7 @@ class ESCPOSPrinterService:
             if printer:
                 try:
                     # Job start: ESC @ reset, then codepage and line pitch
-                    begin_job(printer, encoding, base_font)
+                    begin_job(printer, encoding, base_font, line_dots)
 
                     is_refund = bool(sale_data.get("isRefund") or sale_data.get("is_refund") or (sale_data.get("totalAmount") is not None and sale_data.get("totalAmount") < 0))
                     receipt_num = str(sale_data.get("receiptNumber", ""))
@@ -971,11 +1015,15 @@ class ESCPOSPrinterService:
                                 qty_str = f"{qty:.3f}{unit_val}" if is_weighted else (f"{int(qty)}" if qty % 1 == 0 else f"{qty:.2f}")
                                 rows = format_item_row(name_raw, qty_str, f"{tot_inc:.2f}", (inv_name_w, inv_qty_w, inv_price_w),
                                                        line_width, f"{vat_rate:.0f}%", inv_vat_w)
+                                if item_tall:
+                                    set_line_spacing(printer, base_font, line_dots + FONT_HEIGHT_DOTS[base_font])
                                 for left, right in rows:
-                                    set_escpos_font(printer, font=base_font, bold=bold_items, align='left')
+                                    set_escpos_font(printer, font=base_font, bold=bold_items, double_height=item_tall, align='left')
                                     write_receipt_text(printer, left, strip_diacritics, encoding)
-                                    set_escpos_font(printer, font=base_font, bold=bold_prices, align='left')
+                                    set_escpos_font(printer, font=base_font, bold=bold_prices, double_height=item_tall, align='left')
                                     write_receipt_text(printer, right + "\n", strip_diacritics, encoding)
+                                if item_tall:
+                                    set_line_spacing(printer, base_font, line_dots)
 
                             set_escpos_font(printer, font=base_font, bold=False, align='left')
                             print_separator(printer, separator, sep_spacing)
@@ -1057,11 +1105,15 @@ class ESCPOSPrinterService:
                                 is_weighted = bool(item.get('is_weighted') or item.get('isWeighted') or (qty % 1 != 0) or (unit_val in ['kg', 'g']))
                                 qty_formatted = f"{qty:.3f}{unit_val}" if is_weighted else (f"{int(qty)}" if qty % 1 == 0 else f"{qty:.2f}")
 
+                                if item_tall:
+                                    set_line_spacing(printer, base_font, line_dots + FONT_HEIGHT_DOTS[base_font])
                                 for left, right in format_item_row(name_raw, qty_formatted, tot_str, (name_w, qty_w, price_w), line_width):
-                                    set_escpos_font(printer, font=base_font, bold=bold_items, align='left')
+                                    set_escpos_font(printer, font=base_font, bold=bold_items, double_height=item_tall, align='left')
                                     write_receipt_text(printer, left, strip_diacritics, encoding)
-                                    set_escpos_font(printer, font=base_font, bold=bold_prices, align='left')
+                                    set_escpos_font(printer, font=base_font, bold=bold_prices, double_height=item_tall, align='left')
                                     write_receipt_text(printer, right + "\n", strip_diacritics, encoding)
+                                if item_tall:
+                                    set_line_spacing(printer, base_font, line_dots)
 
                                 # Sub-details in base_font (normal, indented)
                                 set_escpos_font(printer, font=base_font, bold=False, align='left')
@@ -1320,10 +1372,9 @@ class ESCPOSPrinterService:
             printer = self._get_printer_device("VoltFlow_POS_Daily_Summary")
             if printer:
                 try:
-                    if hasattr(printer, 'charcode'):
-                        printer.charcode('CP852')
-                except Exception:
-                    pass
+                    # Job start: reset, codepage and the calibrated line pitch. The slip body used to sit
+                    # inside an `except: pass` after charcode, so nothing printed (issue #0026).
+                    begin_job(printer, store_config.get("receiptEncoding", "CP852"), "a", receipt_line_dots(store_config, "a"))
 
                     # Store Header
                     printer.set(align='center', font='a', width=1, height=1)
@@ -1346,9 +1397,9 @@ class ESCPOSPrinterService:
 
                     # Grand Total
                     total_rev = float(summary_data.get("totalRevenue", 0.0))
-                    printer.set(align='left', font='a', width=1, height=2)
+                    printer.set(align='left', font='a', double_height=True)  # width/height need custom_size in python-escpos 3
                     printer.text(f"CELKEM: {total_rev:,.2f} Kc\n".replace(",", " "))
-                    printer.set(align='left', font='a', width=1, height=1)
+                    printer.set(align='left', font='a', normal_textsize=True)
                     printer.text(f"{dash_line}\n")
 
                     # Cash & Card Breakdown
@@ -1373,7 +1424,10 @@ class ESCPOSPrinterService:
                     return {"success": True, "physical": True, "status": "PRINTED"}
                 except Exception as print_err:
                     logger.warning(f"Error during physical daily summary print: {print_err}")
+                    # A failure on a real printer is an error, not a simulation (same as receipts)
+                    return {"success": False, "physical": False, "status": "ERROR", "error": str(print_err)}
                 finally:
+                    end_job(printer)  # restore the line pitch and reset, also after an error
                     try:
                         if hasattr(printer, 'close'):
                             printer.close()
@@ -1433,10 +1487,9 @@ class ESCPOSPrinterService:
             printer = self._get_printer_device("VoltFlow_POS_Cash_Movement")
             if printer:
                 try:
-                    if hasattr(printer, 'charcode'):
-                        printer.charcode('CP852')
-                except Exception:
-                    pass
+                    # Job start: reset, codepage and the calibrated line pitch. The slip body used to sit
+                    # inside an `except: pass` after charcode, so nothing printed (issue #0026).
+                    begin_job(printer, store_config.get("receiptEncoding", "CP852"), "a", receipt_line_dots(store_config, "a"))
 
                     printer.set(align='center', font='a', width=1, height=1)
                     printer.text(f"{store_config.get('storeName', 'VoltFlow POS')}\n")
@@ -1455,10 +1508,10 @@ class ESCPOSPrinterService:
                     printer.text(f"{dash_line}\n")
 
                     sign_char = "+" if m_type == "FLOAT_IN" else "-"
-                    printer.set(align='center', font='a', width=2, height=2, bold=True)
+                    printer.set(align='center', font='a', double_width=True, double_height=True, bold=True)
                     printer.text(f"{sign_char} {amount:,.2f} Kc\n".replace(",", " "))
 
-                    printer.set(align='left', font='a', width=1, height=1, bold=False)
+                    printer.set(align='left', font='a', normal_textsize=True, bold=False)
                     if reason:
                         printer.text(f"Duvod: {reason}\n")
                     printer.text(f"{dash_line}\n")
@@ -1470,7 +1523,10 @@ class ESCPOSPrinterService:
                     return {"success": True, "physical": True, "status": "PRINTED"}
                 except Exception as print_err:
                     logger.warning(f"Error printing cash movement slip: {print_err}")
+                    # A failure on a real printer is an error, not a simulation (same as receipts)
+                    return {"success": False, "physical": False, "status": "ERROR", "error": str(print_err)}
                 finally:
+                    end_job(printer)  # restore the line pitch and reset, also after an error
                     try:
                         if hasattr(printer, 'close'):
                             printer.close()
@@ -1529,10 +1585,9 @@ class ESCPOSPrinterService:
             printer = self._get_printer_device(f"VoltFlow_POS_Z_Report_{z_seq}")
             if printer:
                 try:
-                    if hasattr(printer, 'charcode'):
-                        printer.charcode('CP852')
-                except Exception:
-                    pass
+                    # Job start: reset, codepage and the calibrated line pitch. The slip body used to sit
+                    # inside an `except: pass` after charcode, so nothing printed (issue #0026).
+                    begin_job(printer, store_config.get("receiptEncoding", "CP852"), "a", receipt_line_dots(store_config, "a"))
 
                     printer.set(align='center', font='a', width=1, height=1)
                     printer.text(f"{store_config.get('storeName', 'VoltFlow POS')}\n")
@@ -1544,9 +1599,9 @@ class ESCPOSPrinterService:
                         printer.text(f"ICO: {store_config.get('ico')}\n")
 
                     printer.text(f"{separator}\n")
-                    printer.set(align='center', font='a', width=2, height=1, bold=True)
+                    printer.set(align='center', font='a', double_width=True, bold=True)
                     printer.text("DENNI Z-UZAVERKA\n")
-                    printer.set(align='center', font='a', width=1, height=1, bold=False)
+                    printer.set(align='center', font='a', normal_textsize=True, bold=False)
                     printer.text(f"Z-Uzaverka c.: {z_seq:04d}   Smena c.: {shift_num}\n")
                     printer.text(f"Otevreno: {opened_at}\n")
                     printer.text(f"Uzavreno: {closed_at}\n")
@@ -1600,7 +1655,10 @@ class ESCPOSPrinterService:
                     return {"success": True, "physical": True, "status": "PRINTED"}
                 except Exception as print_err:
                     logger.warning(f"Error printing Z-Report: {print_err}")
+                    # A failure on a real printer is an error, not a simulation (same as receipts)
+                    return {"success": False, "physical": False, "status": "ERROR", "error": str(print_err)}
                 finally:
+                    end_job(printer)  # restore the line pitch and reset, also after an error
                     try:
                         if hasattr(printer, 'close'):
                             printer.close()
@@ -1706,7 +1764,7 @@ class ESCPOSPrinterService:
             if printer:
                 try:
                     begin_job(printer, store_config.get("receiptEncoding", "CP852"))
-                    print_ruler(printer, configured_cols)
+                    print_ruler(printer, configured_cols, store_config)
                     printer.cut()
                     end_job(printer)
                     return {"success": True, "physical": True, "status": "PRINTED"}

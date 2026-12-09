@@ -2,6 +2,7 @@ import { generateQrDataUrl } from './qrCode.js';
 import { generateBarcodeSVG } from './barcodeGenerator.js';
 import { formatReceiptMoney as money, receiptTotals, receiptLineTotals } from './receiptAmounts.js';
 import { parseSaleTimestamp } from './dateUtils.js';
+import { receiptLineDots, receiptSeparatorDots, SEPARATOR_PRESET_DOTS } from './receiptCalibration.js';
 
 export function escapeHtml(str) {
   if (str === null || str === undefined) return '';
@@ -13,8 +14,11 @@ export function escapeHtml(str) {
     .replace(/'/g, '&#39;');
 }
 
+// spacing: a preset name or the calibrated separator feed in printer dots (presets 0/6/16 dots = 4/6/10 px)
 export function getSeparatorCss(style, spacing = 'standard') {
-  const margin = spacing === 'compact' ? '4px 0' : (spacing === 'spacious' ? '10px 0' : '6px 0');
+  const dots = typeof spacing === 'number' ? spacing : (SEPARATOR_PRESET_DOTS[spacing] ?? SEPARATOR_PRESET_DOTS.standard);
+  const presetPx = { 0: 4, 6: 6, 16: 10 }[dots];  // the presets keep their old margins exactly
+  const margin = `${presetPx ?? Math.round((4 + dots * 0.375) * 10) / 10}px 0`;
   switch (style) {
     case 'double':
       return `border-top: 3px double #000; margin: ${margin};`;
@@ -43,7 +47,11 @@ export function generateReceiptHtml({ saleData, items, storeConfig, paperWidth }
   const topMargin = parseInt(storeConfig?.receiptTopMargin ?? 1, 10);
   const bottomMargin = parseInt(storeConfig?.receiptBottomMargin ?? 3, 10);
   const sepStyle = storeConfig?.receiptSeparatorStyle || 'dashed';
-  const sepSpacing = storeConfig?.receiptSeparatorSpacing || 'standard';
+  const sepSpacing = receiptSeparatorDots(storeConfig);
+  // Calibrated line pitch (line height scales from the default dots) and tall item rows, as in ReceiptPreviewPaper
+  const { dots: lineDots, range: lineRange } = receiptLineDots(storeConfig);
+  const lineScale = lineDots / lineRange.default;
+  const tallCss = storeConfig?.receiptItemTextSize === 'tall' ? 'display: inline-block; transform: scaleY(2); transform-origin: top left; margin-bottom: 1.2em;' : '';
   const titleStyle = storeConfig?.receiptTitleStyle || 'banner';
 
   const boldStore = storeConfig?.receiptBoldStoreName !== false;
@@ -59,8 +67,8 @@ export function generateReceiptHtml({ saleData, items, storeConfig, paperWidth }
   const showDisc = storeConfig?.receiptShowItemDiscount !== false;
   const taxMatrixStyle = storeConfig?.receiptTaxMatrixStyle || 'detailed';
   const qrType = storeConfig?.receiptQrCodeType || 'none';
-  const showBranding = storeConfig?.receiptShowBranding !== false;
-  const showCashier = storeConfig?.receiptShowCashier !== false;
+  const showBranding = Boolean(storeConfig?.receiptShowBranding);
+  const showCashier = Boolean(storeConfig?.receiptShowCashier);
   const showBarcode = storeConfig?.receiptShowBarcode !== false;
   const showLogo = Boolean(storeConfig?.receiptShowLogo);
   const logoBase64 = storeConfig?.receiptLogoBase64 || '';
@@ -122,7 +130,7 @@ export function generateReceiptHtml({ saleData, items, storeConfig, paperWidth }
     return `
       <tr>
         <td style="text-align:left; width:52%; padding: ${itemDensity === 'compact' ? '2px 0' : '4px 0'}; word-break: break-word;">
-          <div style="font-weight: ${boldItems ? '800' : '500'}; font-size: ${is58mm ? '9.5px' : '12px'}; color: #000;">
+          <div style="font-weight: ${boldItems ? '800' : '500'}; font-size: ${is58mm ? '9.5px' : '12px'}; color: #000; ${tallCss}">
             ${itemName} ${showDisc && disc > 0 ? `<span style="font-style: italic; color: #dc2626;">(-${disc}%)</span>` : ''}
           </div>
           ${(isWeighted || item.quantity !== 1) ? `<div style="font-size: ${is58mm ? '7.5px' : '8.5px'}; color: #555;">${isWeighted ? `${qtyFormatted} ${unitStr}` : qtyFormatted} × ${item.price.toFixed(2)} Kč</div>` : ''}
@@ -130,7 +138,7 @@ export function generateReceiptHtml({ saleData, items, storeConfig, paperWidth }
           ${itemDensity === 'standard' && showVat ? `<div style="font-size: ${is58mm ? '7.5px' : '8.5px'}; color: #555;">DPH ${item.vat}%</div>` : ''}
         </td>
         <td style="text-align: center; width: 14%; padding: ${itemDensity === 'compact' ? '2px 0' : '4px 0'}; font-weight: 800; font-size: ${is58mm ? '9.5px' : '12px'};">${qtyFormatted}${isWeighted ? ' ' + unitStr : ''}</td>
-        <td style="text-align: right; width: 34%; padding: ${itemDensity === 'compact' ? '2px 0' : '4px 0'}; font-weight: ${boldPrices ? '900' : '500'}; font-family: monospace; font-size: ${is58mm ? '10px' : '13px'}; white-space: nowrap;">${money(lineTotals[idx])}&nbsp;Kč</td>
+        <td style="text-align: right; width: 34%; padding: ${itemDensity === 'compact' ? '2px 0' : '4px 0'}; font-weight: ${boldPrices ? '900' : '500'}; font-family: monospace; font-size: ${is58mm ? '10px' : '13px'}; white-space: nowrap;"><span style="${tallCss}">${money(lineTotals[idx])}&nbsp;Kč</span></td>
       </tr>
     `;
   }).join('');
@@ -384,7 +392,7 @@ export function generateReceiptHtml({ saleData, items, storeConfig, paperWidth }
         <title>Účtenka č. ${receiptNum}</title>
         <style>
           @page { margin: 0; size: auto; }
-          body { font-family: 'Consolas', 'Courier New', Courier, monospace; font-size: ${fontSize}; line-height: ${isCompactFont ? '1.2' : '1.35'}; margin: 0; padding: 0; background: #fff; color: #000; font-weight: 400; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+          body { font-family: 'Consolas', 'Courier New', Courier, monospace; font-size: ${fontSize}; line-height: ${(isCompactFont ? 1.2 : 1.35) * lineScale}; margin: 0; padding: 0; background: #fff; color: #000; font-weight: 400; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
           .receipt-box { width: ${printWidth}; max-width: ${printWidth}; margin: 0 auto; padding: ${topMargin * 2}mm 1mm ${bottomMargin * 2 + 2}mm 1mm; box-sizing: border-box; text-align: left; }
           .center { text-align: center; }
           .bold { font-weight: 900; }

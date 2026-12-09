@@ -94,6 +94,13 @@ class StoreConfigModel(Base):
     eet_mode = Column(Integer, default=0) # Unused since EET 2.0 (no simplified mode); kept so old databases load
     id_provozovny = Column(String, default="")
     id_pokl = Column(String, default="")
+    # Certificate auto-renewal (services/eet_renewal.py). Times are ISO strings with a UTC offset.
+    eet_auto_renew = Column(Boolean, default=True)
+    eet_renew_last_attempt_at = Column(String, nullable=True)
+    eet_renew_retry_after = Column(String, nullable=True)  # back-off: no automatic attempt before this time
+    eet_renew_last_error = Column(String, nullable=True)
+    eet_renew_req_id = Column(String, nullable=True)  # CA request still open (waiting, or downloaded but not acknowledged)
+    eet_renewed_at = Column(String, nullable=True)
 
     # CSOB Payment Terminal Ingenico Move 3500 Configuration
     csob_terminal_enabled = Column(Boolean, default=False)
@@ -154,6 +161,11 @@ class StoreConfigModel(Base):
     # Enable/Disable Inventory & Stock Tracking Module (Hidden by default)
     inventory_enabled = Column(Boolean, default=False)
 
+    # Optional features, hidden by default (shop sells pieces only, no Pohoda accountant)
+    pohoda_export_enabled = Column(Boolean, default=False)
+    price_check_enabled = Column(Boolean, default=False)
+    weighted_items_enabled = Column(Boolean, default=False)
+
     # Receipt Overhaul Customization Fields
     receipt_top_margin = Column(Integer, default=1)
     receipt_bottom_margin = Column(Integer, default=3)
@@ -164,6 +176,11 @@ class StoreConfigModel(Base):
     strip_diacritics = Column(Boolean, default=False)
     receipt_separator_style = Column(String, default="dashed")
     receipt_separator_spacing = Column(String, default="standard")
+    # Calibration in printer dots (ESC 3 n line pitch, ESC J n after separators); see escpos_service
+    receipt_line_dots_a = Column(Integer, default=28)
+    receipt_line_dots_b = Column(Integer, default=21)
+    receipt_separator_dots = Column(Integer, nullable=True)  # NULL: use the receipt_separator_spacing preset
+    receipt_item_text_size = Column(String, default="normal")  # normal | tall (double height)
     receipt_title_style = Column(String, default="banner")
     receipt_bold_store_name = Column(Boolean, default=True)
     receipt_bold_item_names = Column(Boolean, default=True)
@@ -185,8 +202,8 @@ class StoreConfigModel(Base):
     receipt_logo_base64 = Column(Text, default="")
     receipt_custom_header = Column(String, default="")
     receipt_footer_lines = Column(String, default="Děkujeme za váš nákup!\nReklamace možná do 14 dnů s účtenkou.")
-    receipt_show_branding = Column(Boolean, default=True)
-    receipt_show_cashier = Column(Boolean, default=True)
+    receipt_show_branding = Column(Boolean, default=False)
+    receipt_show_cashier = Column(Boolean, default=False)
     receipt_show_barcode = Column(Boolean, default=True)
 
     # Cloud Backup Configuration (S3 / Cloudflare R2 / MinIO)

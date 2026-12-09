@@ -6,6 +6,7 @@ from typing import Optional
 from database import get_db
 from models import StoreConfigModel
 from services.eet_service import EET_ENVIRONMENTS
+from services.escpos_service import clamp_calibration
 from services.store_identity import IDENTITY_FIELDS, settings_identity_problem
 from services.pin_auth import (
     admin_pin_enabled, apply_security_settings, client_ip, lock_screen_enabled, master_key_matches,
@@ -34,6 +35,7 @@ class StoreConfigSchema(BaseModel):
     idPokl: Optional[str] = None
     eetEnabled: Optional[bool] = None
     eetEnvironment: Optional[str] = None
+    eetAutoRenew: Optional[bool] = None
     csobTerminalEnabled: Optional[bool] = None
     csobTerminalIp: Optional[str] = None
     csobTerminalPort: Optional[int] = None
@@ -57,6 +59,9 @@ class StoreConfigSchema(BaseModel):
     showPresetVat: Optional[bool] = None
     enableB2bInvoicing: Optional[bool] = None
     inventoryEnabled: Optional[bool] = None
+    pohodaExportEnabled: Optional[bool] = None
+    priceCheckEnabled: Optional[bool] = None
+    weightedItemsEnabled: Optional[bool] = None
     defaultMarginCoefficient: Optional[float] = None
 
     # Receipt Customization
@@ -69,6 +74,10 @@ class StoreConfigSchema(BaseModel):
     stripDiacritics: Optional[bool] = None
     receiptSeparatorStyle: Optional[str] = None
     receiptSeparatorSpacing: Optional[str] = None
+    receiptLineDotsA: Optional[int] = None
+    receiptLineDotsB: Optional[int] = None
+    receiptSeparatorDots: Optional[int] = None
+    receiptItemTextSize: Optional[str] = None
     receiptTitleStyle: Optional[str] = None
     receiptBoldStoreName: Optional[bool] = None
     receiptBoldItemNames: Optional[bool] = None
@@ -121,6 +130,7 @@ def get_store_config(db: Session = Depends(get_db)):
         "idPokl": config.id_pokl or "",
         "eetEnabled": config.eet_enabled if config.eet_enabled is not None else False,
         "eetEnvironment": config.eet_environment or "playground",
+        "eetAutoRenew": config.eet_auto_renew is not False,
         "csobTerminalEnabled": config.csob_terminal_enabled or False,
         "csobTerminalIp": config.csob_terminal_ip or "",
         "csobTerminalPort": config.csob_terminal_port or 8888,
@@ -146,6 +156,9 @@ def get_store_config(db: Session = Depends(get_db)):
         "showPresetVat": getattr(config, 'show_preset_vat', False) if getattr(config, 'show_preset_vat', None) is not None else False,
         "enableB2bInvoicing": getattr(config, 'enable_b2b_invoicing', False) if getattr(config, 'enable_b2b_invoicing', None) is not None else False,
         "inventoryEnabled": bool(getattr(config, 'inventory_enabled', False)),
+        "pohodaExportEnabled": bool(getattr(config, 'pohoda_export_enabled', False)),
+        "priceCheckEnabled": bool(getattr(config, 'price_check_enabled', False)),
+        "weightedItemsEnabled": bool(getattr(config, 'weighted_items_enabled', False)),
         "defaultMarginCoefficient": getattr(config, 'default_margin_coefficient', 1.30) if getattr(config, 'default_margin_coefficient', None) is not None else 1.30,
         # Receipt Overhaul Fields
         "receiptTopMargin": getattr(config, 'receipt_top_margin', 1) if getattr(config, 'receipt_top_margin', None) is not None else 1,
@@ -157,6 +170,10 @@ def get_store_config(db: Session = Depends(get_db)):
         "stripDiacritics": getattr(config, 'strip_diacritics', False) if getattr(config, 'strip_diacritics', None) is not None else False,
         "receiptSeparatorStyle": getattr(config, 'receipt_separator_style', "dashed") or "dashed",
         "receiptSeparatorSpacing": getattr(config, 'receipt_separator_spacing', "standard") or "standard",
+        "receiptLineDotsA": getattr(config, 'receipt_line_dots_a', None) or 28,
+        "receiptLineDotsB": getattr(config, 'receipt_line_dots_b', None) or 21,
+        "receiptSeparatorDots": getattr(config, 'receipt_separator_dots', None),
+        "receiptItemTextSize": getattr(config, 'receipt_item_text_size', "normal") or "normal",
         "receiptTitleStyle": getattr(config, 'receipt_title_style', "banner") or "banner",
         "receiptBoldStoreName": getattr(config, 'receipt_bold_store_name', True) if getattr(config, 'receipt_bold_store_name', None) is not None else True,
         "receiptBoldItemNames": getattr(config, 'receipt_bold_item_names', True) if getattr(config, 'receipt_bold_item_names', None) is not None else True,
@@ -178,8 +195,8 @@ def get_store_config(db: Session = Depends(get_db)):
         "receiptLogoBase64": getattr(config, 'receipt_logo_base64', "") or "",
         "receiptCustomHeader": getattr(config, 'receipt_custom_header', "") or "",
         "receiptFooterLines": getattr(config, 'receipt_footer_lines', "Děkujeme za váš nákup!\nReklamace možná do 14 dnů s účtenkou.") or "Děkujeme za váš nákup!\nReklamace možná do 14 dnů s účtenkou.",
-        "receiptShowBranding": getattr(config, 'receipt_show_branding', True) if getattr(config, 'receipt_show_branding', None) is not None else True,
-        "receiptShowCashier": getattr(config, 'receipt_show_cashier', True) if getattr(config, 'receipt_show_cashier', None) is not None else True,
+        "receiptShowBranding": bool(getattr(config, 'receipt_show_branding', False)),
+        "receiptShowCashier": bool(getattr(config, 'receipt_show_cashier', False)),
         "receiptShowBarcode": getattr(config, 'receipt_show_barcode', True) if getattr(config, 'receipt_show_barcode', None) is not None else True
     }
 
@@ -223,6 +240,7 @@ def update_store_config(request: Request, data: StoreConfigSchema, db: Session =
     if data.idPokl is not None: config.id_pokl = data.idPokl
     if data.eetEnabled is not None: config.eet_enabled = data.eetEnabled
     if data.eetEnvironment is not None: config.eet_environment = data.eetEnvironment
+    if data.eetAutoRenew is not None: config.eet_auto_renew = data.eetAutoRenew
     if data.customerDisplayTitle is not None: config.customer_display_title = data.customerDisplayTitle
     if data.customerDisplayAutoSleep is not None: config.customer_display_auto_sleep = data.customerDisplayAutoSleep
     if data.customerDisplayStandbyDelay is not None: config.customer_display_standby_delay = data.customerDisplayStandbyDelay
@@ -247,10 +265,13 @@ def update_store_config(request: Request, data: StoreConfigSchema, db: Session =
     if data.showPresetVat is not None: config.show_preset_vat = data.showPresetVat
     if data.enableB2bInvoicing is not None: config.enable_b2b_invoicing = data.enableB2bInvoicing
     if data.inventoryEnabled is not None: config.inventory_enabled = data.inventoryEnabled
+    if data.pohodaExportEnabled is not None: config.pohoda_export_enabled = data.pohodaExportEnabled
+    if data.priceCheckEnabled is not None: config.price_check_enabled = data.priceCheckEnabled
+    if data.weightedItemsEnabled is not None: config.weighted_items_enabled = data.weightedItemsEnabled
     if data.defaultMarginCoefficient is not None: config.default_margin_coefficient = data.defaultMarginCoefficient
     # Receipt Overhaul Fields
-    if data.receiptTopMargin is not None: config.receipt_top_margin = data.receiptTopMargin
-    if data.receiptBottomMargin is not None: config.receipt_bottom_margin = data.receiptBottomMargin
+    if data.receiptTopMargin is not None: config.receipt_top_margin = clamp_calibration("receiptTopMargin", data.receiptTopMargin, 1)
+    if data.receiptBottomMargin is not None: config.receipt_bottom_margin = clamp_calibration("receiptBottomMargin", data.receiptBottomMargin, 3)
     if data.receiptCopies is not None: config.receipt_copies = data.receiptCopies
     if data.receiptFontSize is not None: config.receipt_font_size = data.receiptFontSize
     if data.receiptLineColumns is not None: config.receipt_line_columns = data.receiptLineColumns
@@ -258,6 +279,10 @@ def update_store_config(request: Request, data: StoreConfigSchema, db: Session =
     if data.stripDiacritics is not None: config.strip_diacritics = data.stripDiacritics
     if data.receiptSeparatorStyle is not None: config.receipt_separator_style = data.receiptSeparatorStyle
     if data.receiptSeparatorSpacing is not None: config.receipt_separator_spacing = data.receiptSeparatorSpacing
+    if data.receiptLineDotsA is not None: config.receipt_line_dots_a = clamp_calibration("receiptLineDotsA", data.receiptLineDotsA, 28)
+    if data.receiptLineDotsB is not None: config.receipt_line_dots_b = clamp_calibration("receiptLineDotsB", data.receiptLineDotsB, 21)
+    if data.receiptSeparatorDots is not None: config.receipt_separator_dots = clamp_calibration("receiptSeparatorDots", data.receiptSeparatorDots, 6)
+    if data.receiptItemTextSize is not None: config.receipt_item_text_size = "tall" if data.receiptItemTextSize == "tall" else "normal"
     if data.receiptTitleStyle is not None: config.receipt_title_style = data.receiptTitleStyle
     if data.receiptBoldStoreName is not None: config.receipt_bold_store_name = data.receiptBoldStoreName
     if data.receiptBoldItemNames is not None: config.receipt_bold_item_names = data.receiptBoldItemNames

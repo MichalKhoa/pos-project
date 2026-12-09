@@ -1,11 +1,12 @@
 import React, { useEffect } from 'react';
-import { CheckCircle2, AlertTriangle, Info, X } from 'lucide-react';
+import { CheckCircle2, AlertTriangle, Info, X, Banknote } from 'lucide-react';
 import { useTranslation } from '../i18n/LanguageContext.jsx';
+import { formatKc } from '../utils/money';
 
 // Callers pass type in any case ('SUCCESS', 'success', 'info', 'default', ...); anything unknown reads as info.
 const KINDS = ['success', 'warning', 'error'];
 
-export default function CheckoutFlashBanner({ flashBanner, onDismiss }) {
+export default function CheckoutFlashBanner({ flashBanner, onDismiss, change = null, onDismissChange }) {
   const { t } = useTranslation();
 
   useEffect(() => {
@@ -19,7 +20,21 @@ export default function CheckoutFlashBanner({ flashBanner, onDismiss }) {
     return () => clearTimeout(timer);
   }, [flashBanner, onDismiss]);
 
-  if (!flashBanner) return null;
+  const showChange = change !== null && change > 0;
+  if (!flashBanner && !showChange) return null;
+
+  // Change has no timer: the cashier may still be counting coins.
+  const changeCard = showChange && (
+    <button type="button" className="change-due-card" onClick={onDismissChange} title={t('common.close')}>
+      <Banknote size={34} style={{ flexShrink: 0 }} />
+      <span className="change-due-label">{t('payment.change_due')}:</span>
+      <span className="change-due-amount">{formatKc(change)} Kč</span>
+    </button>
+  );
+
+  if (!flashBanner) {
+    return <div className="flash-banner-wrapper">{changeCard}</div>;
+  }
 
   const lowered = String(flashBanner.type).toLowerCase();
   const kind = KINDS.includes(lowered) ? lowered : 'info';
@@ -27,6 +42,7 @@ export default function CheckoutFlashBanner({ flashBanner, onDismiss }) {
 
   return (
     <div className="flash-banner-wrapper">
+      {changeCard}
       <div className={`flash-banner-card flash-${kind}`}>
         <div className="flash-icon">
           {kind === 'success' ? <CheckCircle2 size={24} /> : kind === 'info' ? <Info size={24} /> : <AlertTriangle size={24} />}
