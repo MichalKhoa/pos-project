@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useRef } from 'react';
+import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { Printer, CheckCircle, Upload, Trash2, Image } from 'lucide-react';
 import { useTranslation } from '../../i18n/LanguageContext.jsx';
 import ReceiptPreviewPaper from '../receipt/ReceiptPreviewPaper.jsx';
@@ -9,18 +9,34 @@ import { RECEIPT_CALIBRATION, SEPARATOR_PRESET_DOTS, receiptLineDots, receiptSep
 
 // One calibration slider: range input, dot readout and a button back to the default.
 // Dragging only updates the preview (onPreview); the value is saved once on release (onChange),
-// so a drag does not send one backend save per step.
+// so a drag does not send one backend save per step. The native 'change' event fires on release
+// wherever the pointer is, and on each keyboard step; a pending value is also saved on unmount.
 function DotsSlider({ id, value, range, defaultValue, onChange, onPreview, resetLabel, unit }) {
+  const inputRef = useRef(null);
   const draftRef = useRef(null);  // last dragged value, not saved yet
-  const commit = () => {
-    if (draftRef.current !== null) {
-      onChange(draftRef.current);
-      draftRef.current = null;
-    }
-  };
+  const onChangeRef = useRef(onChange);
+  onChangeRef.current = onChange;
+
+  useEffect(() => {
+    const input = inputRef.current;
+    const commit = () => {
+      if (draftRef.current !== null) {
+        const dots = draftRef.current;
+        draftRef.current = null;
+        onChangeRef.current(dots);
+      }
+    };
+    input.addEventListener('change', commit);
+    return () => {
+      input.removeEventListener('change', commit);
+      commit();
+    };
+  }, []);
+
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
       <input
+        ref={inputRef}
         id={id}
         type="range"
         min={range.min}
@@ -28,9 +44,6 @@ function DotsSlider({ id, value, range, defaultValue, onChange, onPreview, reset
         step={1}
         value={value}
         onChange={e => { draftRef.current = parseInt(e.target.value, 10); onPreview(draftRef.current); }}
-        onPointerUp={commit}
-        onKeyUp={commit}
-        onBlur={commit}
         style={{ flex: 1, minHeight: 'var(--touch-min)' }}
       />
       <span style={{ minWidth: '4.2rem', textAlign: 'right', fontWeight: 700 }}>{value} {unit}</span>

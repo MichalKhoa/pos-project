@@ -6,8 +6,9 @@ import unittest
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from escpos_helpers import print_sale
+from escpos.printer import Dummy
 from services.escpos_service import (
-    LINE_DOTS_FONT_A, LINE_DOTS_FONT_B, clamp_calibration, receipt_separator_dots,
+    LINE_DOTS_FONT_A, LINE_DOTS_FONT_B, clamp_calibration, print_ruler, receipt_separator_dots,
 )
 
 STANDARD = {"receiptShowBarcode": False, "receiptFontSize": "standard"}
@@ -33,6 +34,14 @@ class LinePitchTests(unittest.TestCase):
         self.assertEqual(clamp_calibration("receiptLineDotsB", "x", 21), 21)
 
 
+class RulerPitchTests(unittest.TestCase):
+    def test_ruler_uses_the_calibrated_pitch(self):
+        printer = Dummy()
+        print_ruler(printer, 48, {"receiptLineDotsA": 40, "receiptLineDotsB": 30})
+        self.assertIn(b"\x1b3" + bytes([40]), printer.output)
+        self.assertIn(b"\x1b3" + bytes([30]), printer.output)
+
+
 class SeparatorFeedTests(unittest.TestCase):
     def test_unset_dots_use_the_preset(self):
         self.assertEqual(receipt_separator_dots({"receiptSeparatorSpacing": "spacious"}), 16)
@@ -51,6 +60,14 @@ class TallItemTests(unittest.TestCase):
         _, normal = print_sale({}, STANDARD)
         _, tall = print_sale({}, {**STANDARD, "receiptItemTextSize": "tall"})
         self.assertGreater(tall.output.count(tall_mode), normal.output.count(tall_mode))
+
+    def test_tall_rows_get_a_taller_pitch_then_restore_it(self):
+        _, tall = print_sale({}, {**STANDARD, "receiptItemTextSize": "tall", "receiptLineDotsA": 30})
+        out = tall.output
+        taller = out.index(b"\x1b3" + bytes([30 + 24]))
+        self.assertIn(b"\x1b3" + bytes([30]), out[taller:])
+        _, normal = print_sale({}, STANDARD)
+        self.assertNotIn(b"\x1b3" + bytes([LINE_DOTS_FONT_A + 24]), normal.output)
 
 
 if __name__ == "__main__":

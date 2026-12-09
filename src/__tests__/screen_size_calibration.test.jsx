@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, act } from '@testing-library/react';
 import { StoreConfigProvider, useStoreConfig, clampPercent, TEXT_SCALE_RANGE } from '../context/StoreConfigContext.jsx';
 
 function Probe() {
@@ -41,6 +41,19 @@ describe('screen size calibration', () => {
     render(<StoreConfigProvider><Probe /></StoreConfigProvider>);
     expect(screen.getByText('text:135')).toBeTruthy();
     expect(screen.getByText('zoom:150')).toBeTruthy();
+  });
+
+  it('drops the scale when the same window switches to the customer display', () => {
+    localStorage.setItem('voltflow_text_scale', '150');
+    localStorage.setItem('voltflow_screen_zoom', '120');
+    render(<StoreConfigProvider><Probe /></StoreConfigProvider>);
+    expect(html.style.getPropertyValue('--text-scale')).toBe('1.5');
+    act(() => {
+      window.location.hash = '#/customer-display';
+      window.dispatchEvent(new HashChangeEvent('hashchange'));
+    });
+    expect(html.style.getPropertyValue('--text-scale')).toBe('');
+    expect(html.style.zoom).toBe('');
   });
 
   it('leaves the customer display at its own size', () => {

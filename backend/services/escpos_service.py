@@ -343,6 +343,10 @@ def write_label_value(printer, label: str, value: str, width: int, strip_diacrit
 LINE_DOTS_FONT_A = 28
 LINE_DOTS_FONT_B = 21
 
+# Character cell height in dots; a tall (double height) item row adds one cell to the line pitch
+# so it never overlaps the line above, also on printers that keep ESC 3 n for tall text.
+FONT_HEIGHT_DOTS = {'a': 24, 'b': 17}
+
 # D4: extra feed (ESC J n, in dots) around each separator, per the receiptSeparatorSpacing setting.
 SEPARATOR_SPACING_DOTS = {"compact": 0, "standard": 6, "spacious": 16}
 
@@ -418,12 +422,13 @@ def reverse_print(printer, on: bool):
             pass
 
 
-def print_ruler(printer, line_width: int):
+def print_ruler(printer, line_width: int, store_config: dict = None):
     """Print a numbered column ruler in Font A then Font B, with `|` at `line_width` (D15)."""
     ruler = ("1234567890" * 7)[:64]
     for font in ('a', 'b'):
         set_escpos_font(printer, font=font, bold=False, align='left')
-        set_line_spacing(printer, font)  # D11: each font's own pitch, not just the job's starting font
+        # D11: each font's own pitch, calibrated like the receipt when a store config is given
+        set_line_spacing(printer, font, receipt_line_dots(store_config, font) if store_config is not None else None)
         marked = ruler[:line_width] + "|" + ruler[line_width:]
         printer.text(marked + "\n")
     set_escpos_font(printer, font='a', bold=False, align='left')
@@ -1010,11 +1015,15 @@ class ESCPOSPrinterService:
                                 qty_str = f"{qty:.3f}{unit_val}" if is_weighted else (f"{int(qty)}" if qty % 1 == 0 else f"{qty:.2f}")
                                 rows = format_item_row(name_raw, qty_str, f"{tot_inc:.2f}", (inv_name_w, inv_qty_w, inv_price_w),
                                                        line_width, f"{vat_rate:.0f}%", inv_vat_w)
+                                if item_tall:
+                                    set_line_spacing(printer, base_font, line_dots + FONT_HEIGHT_DOTS[base_font])
                                 for left, right in rows:
                                     set_escpos_font(printer, font=base_font, bold=bold_items, double_height=item_tall, align='left')
                                     write_receipt_text(printer, left, strip_diacritics, encoding)
                                     set_escpos_font(printer, font=base_font, bold=bold_prices, double_height=item_tall, align='left')
                                     write_receipt_text(printer, right + "\n", strip_diacritics, encoding)
+                                if item_tall:
+                                    set_line_spacing(printer, base_font, line_dots)
 
                             set_escpos_font(printer, font=base_font, bold=False, align='left')
                             print_separator(printer, separator, sep_spacing)
@@ -1096,11 +1105,15 @@ class ESCPOSPrinterService:
                                 is_weighted = bool(item.get('is_weighted') or item.get('isWeighted') or (qty % 1 != 0) or (unit_val in ['kg', 'g']))
                                 qty_formatted = f"{qty:.3f}{unit_val}" if is_weighted else (f"{int(qty)}" if qty % 1 == 0 else f"{qty:.2f}")
 
+                                if item_tall:
+                                    set_line_spacing(printer, base_font, line_dots + FONT_HEIGHT_DOTS[base_font])
                                 for left, right in format_item_row(name_raw, qty_formatted, tot_str, (name_w, qty_w, price_w), line_width):
                                     set_escpos_font(printer, font=base_font, bold=bold_items, double_height=item_tall, align='left')
                                     write_receipt_text(printer, left, strip_diacritics, encoding)
                                     set_escpos_font(printer, font=base_font, bold=bold_prices, double_height=item_tall, align='left')
                                     write_receipt_text(printer, right + "\n", strip_diacritics, encoding)
+                                if item_tall:
+                                    set_line_spacing(printer, base_font, line_dots)
 
                                 # Sub-details in base_font (normal, indented)
                                 set_escpos_font(printer, font=base_font, bold=False, align='left')
@@ -1745,7 +1758,7 @@ class ESCPOSPrinterService:
             if printer:
                 try:
                     begin_job(printer, store_config.get("receiptEncoding", "CP852"))
-                    print_ruler(printer, configured_cols)
+                    print_ruler(printer, configured_cols, store_config)
                     printer.cut()
                     end_job(printer)
                     return {"success": True, "physical": True, "status": "PRINTED"}

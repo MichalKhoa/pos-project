@@ -125,15 +125,23 @@ export function StoreConfigProvider({ children }) {
   const [textScale, setTextScaleState] = useState(() => readPercent(TEXT_SCALE_KEY, TEXT_SCALE_RANGE));
   const [screenZoom, setScreenZoomState] = useState(() => readPercent(SCREEN_ZOOM_KEY, SCREEN_ZOOM_RANGE));
 
+  // App.jsx can switch the same window to the customer display on a hash change.
+  const [customerDisplay, setCustomerDisplay] = useState(isCustomerDisplay);
   useEffect(() => {
-    if (isCustomerDisplay()) return;
-    document.documentElement.style.setProperty('--text-scale', String(textScale / 100));
-  }, [textScale]);
+    const onHashChange = () => setCustomerDisplay(isCustomerDisplay());
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
 
   useEffect(() => {
-    if (isCustomerDisplay()) return;
-    applyScreenZoom(screenZoom);
-  }, [screenZoom]);
+    const root = document.documentElement.style;
+    if (customerDisplay) root.removeProperty('--text-scale');
+    else root.setProperty('--text-scale', String(textScale / 100));
+  }, [textScale, customerDisplay]);
+
+  useEffect(() => {
+    applyScreenZoom(customerDisplay ? 100 : screenZoom);
+  }, [screenZoom, customerDisplay]);
 
   const setTextScale = useCallback((percent) => {
     const value = clampPercent(percent, TEXT_SCALE_RANGE);
