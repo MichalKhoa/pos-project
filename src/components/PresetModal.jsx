@@ -166,6 +166,7 @@ export default function PresetModal({
       ? parseFloat(formData.marginCoefficient)
       : null;
 
+    const weightedOn = Boolean(storeConfig?.weightedItemsEnabled);
     const result = {
       ...(preset || {}),
       id: mode === 'edit' && preset ? preset.id : `preset-${Date.now()}`,
@@ -184,9 +185,10 @@ export default function PresetModal({
       minStockAlert: parseFloat(formData.minStockAlert || '5'),
       showInPresets: formData.showInPresets,
       costPrice: parseFloat(formData.costPrice) || 0.0,
-      unit: formData.unit || 'ks',
-      isWeighted: !!formData.isWeighted,
-      is_weighted: !!formData.isWeighted,
+      // With weighted items off the unit fields are hidden, so the item is saved as pieces.
+      unit: weightedOn ? (formData.unit || 'ks') : 'ks',
+      isWeighted: weightedOn && !!formData.isWeighted,
+      is_weighted: weightedOn && !!formData.isWeighted,
       marginCoefficient: marginCoeffVal,
       margin_coefficient: marginCoeffVal
     };
@@ -535,6 +537,8 @@ export default function PresetModal({
                   </>
                 )}
 
+                {/* Unit and weighted switch: hidden unless weighted items are on (pieces only) */}
+                {Boolean(storeConfig?.weightedItemsEnabled) && (<>
                 {/* Unit of Measure Selection */}
                 <div>
                   <label style={{ display: 'block', fontSize: '0.8rem', color: 'var(--text-secondary)', fontWeight: '600', marginBottom: '0.35rem' }}>
@@ -605,6 +609,7 @@ export default function PresetModal({
                     />
                   </label>
                 </div>
+                </>)}
               </div>
 
               {/* Behavior, Stock & Barcode Card */}

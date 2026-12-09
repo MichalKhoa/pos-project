@@ -531,11 +531,13 @@ sequenceDiagram
 | QR payment verification | `services/email_payment_listener.py`, `qr_bank_service.py` | SPD string, IMAP |
 | EET 2.0 | `services/eet_crypto.py`, `eet_soap.py`, `eet_service.py`, `eet_resend_daemon.py`, `eet_ca_client.py` (CA EET REST client for certificate renewal, production only), `eet_renewal.py` (auto-renewal: due check, resume, claim, install as `eet_<serial>.p12`, ack; called by the resend daemon every cycle and by `POST /api/v1/eet/renew-cert`), `store_identity.py` (IČO, DIČ and EET ID rules for the settings save and the send) | SOAP, WS-Security 1.0, PKCS#12; playground and production |
 | Customer LCD | `services/hardware_display_service.py`, `routers/display.py` | serial, WebSocket |
-| Pohoda accounting | `services/pohoda_export.py` | XML export from `GET /sales/export/pohoda` |
+| Pohoda accounting | `services/pohoda_export.py` | XML export from `GET /sales/export/pohoda` (404 unless `store_config.pohoda_export_enabled`) |
 | ARES company lookup | `routers/system.py` (`/ares/{ico}`) | HTTPS |
 | Backups | `services/backup_service.py`, `cloud_sync_service.py`, `litestream.yml` | zip, S3 or R2, Litestream |
 
 Reference material for these lives in `docs/eet_docs/`, `docs/csob_docs/` and `docs/guides/`.
+
+Optional features have `store_config` switches, all off by default and set in Settings > Layout: `inventory_enabled` (stock), `pohoda_export_enabled` (Pohoda button and route), `price_check_enabled` (price check button and F2) and `weighted_items_enabled` (kg/g units, weight entry and 28/29 scale barcodes; off means pieces only, and `utils/weightedItems.js` sells any stored kg preset as one piece). The QR email listener runs only when `BANK_EMAIL_USER` and `BANK_EMAIL_PASS` are set.
 
 ---
 

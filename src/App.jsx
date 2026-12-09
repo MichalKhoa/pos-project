@@ -247,6 +247,13 @@ export default function App() {
     });
   }, []);
 
+  // Price check is an optional feature; when its switch is off the button and F2 go away.
+  const priceCheckEnabled = Boolean(storeConfig?.priceCheckEnabled);
+  const priceCheckActive = priceCheckEnabled && isPriceCheckActive;
+  useEffect(() => {
+    if (!priceCheckEnabled) setIsPriceCheckActive(false);
+  }, [priceCheckEnabled]);
+
   const handleInspectPrice = useCallback((item) => {
     setUnknownPriceCheckBarcode(null);
     setPriceCheckItem(item);
@@ -704,8 +711,8 @@ export default function App() {
       });
     },
     onReceiptScanned: handleReceiptScanned,
-    isPriceCheckActive,
-    onTogglePriceCheck: handleTogglePriceCheck,
+    isPriceCheckActive: priceCheckActive,
+    onTogglePriceCheck: priceCheckEnabled ? handleTogglePriceCheck : null,
     onInspectPrice: handleInspectPrice,
     onPriceCheckUnknown: handleInspectPriceUnknown,
     onOpenWeightModal: (preset) => setWeightModalPreset(preset)
@@ -1069,8 +1076,8 @@ export default function App() {
                         keypadAmount={keypadAmount}
                         onClearKeypadAmount={handleClearKeypadAmount}
                         storeConfig={storeConfig}
-                        isPriceCheckActive={isPriceCheckActive}
-                        onTogglePriceCheck={handleTogglePriceCheck}
+                        isPriceCheckActive={priceCheckActive}
+                        onTogglePriceCheck={priceCheckEnabled ? handleTogglePriceCheck : null}
                         onInspectPrice={handleInspectPrice}
                         onOpenCustomModal={() => setIsCustomItemModalOpen(true)}
                         onOpenWeightModal={(preset) => setWeightModalPreset(preset)}

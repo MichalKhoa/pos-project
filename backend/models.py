@@ -161,6 +161,11 @@ class StoreConfigModel(Base):
     # Enable/Disable Inventory & Stock Tracking Module (Hidden by default)
     inventory_enabled = Column(Boolean, default=False)
 
+    # Optional features, hidden by default (shop sells pieces only, no Pohoda accountant)
+    pohoda_export_enabled = Column(Boolean, default=False)
+    price_check_enabled = Column(Boolean, default=False)
+    weighted_items_enabled = Column(Boolean, default=False)
+
     # Receipt Overhaul Customization Fields
     receipt_top_margin = Column(Integer, default=1)
     receipt_bottom_margin = Column(Integer, default=3)

@@ -494,6 +494,9 @@ def export_pohoda_xml(
     Generate and download Stormware POHODA 2.0 XML dataPack export.
     Supports filtering by month ('YYYY-MM') or specific date bounds.
     """
+    store_cfg = db.query(StoreConfigModel).first()
+    if not (store_cfg and store_cfg.pohoda_export_enabled):
+        raise HTTPException(status_code=404, detail="POHODA export is turned off")
     period_label = "period"
     start_dt = None
     end_dt = None

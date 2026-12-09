@@ -11,6 +11,7 @@ import CategoryFilterBar from './presets/CategoryFilterBar.jsx';
 import PresetTileCard from './presets/PresetTileCard.jsx';
 import OpenPriceModal from './presets/OpenPriceModal.jsx';
 import WeightEntryModal from './presets/WeightEntryModal.jsx';
+import { asPieceUnlessWeighted } from '../utils/weightedItems.js';
 
 function QuickPresetGrid({
   presets,
@@ -158,14 +159,17 @@ function QuickPresetGrid({
   const isPriceCheckActiveRef = useRef(isPriceCheckActive);
   isPriceCheckActiveRef.current = isPriceCheckActive;
 
-  const handleCardClick = useCallback((preset) => {
+  const weightedItemsEnabled = Boolean(storeConfig?.weightedItemsEnabled);
+
+  const handleCardClick = useCallback((clickedPreset) => {
     if (isDraggingRef.current) return;
+    const preset = asPieceUnlessWeighted(clickedPreset, weightedItemsEnabled);
     if (isPriceCheckActiveRef.current) {
       if (onInspectPrice) onInspectPrice(preset);
       return;
     }
     if (isEditModeRef.current) {
-      setEditingPreset(preset);
+      setEditingPreset(clickedPreset);
       setActiveModal('edit');
       return;
     }
@@ -225,7 +229,7 @@ function QuickPresetGrid({
     if (setItemMultiplier && currentMultiplier !== 1) {
       setItemMultiplier(1);
     }
-  }, [onAddToCart, onClearKeypadAmount, setItemMultiplier, onInspectPrice, isDraggingRef, onOpenWeightModal]);
+  }, [onAddToCart, onClearKeypadAmount, setItemMultiplier, onInspectPrice, isDraggingRef, onOpenWeightModal, weightedItemsEnabled]);
 
   const handleOpenPriceSubmit = (e) => {
     if (e && e.preventDefault) e.preventDefault();

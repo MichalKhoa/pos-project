@@ -90,7 +90,7 @@ describe('POHODA XML Frontend Export', () => {
       <LanguageProvider>
         <SalesHistoryView
           salesHistory={mockSales}
-          storeConfig={{ ico: '12345678' }}
+          storeConfig={{ ico: '12345678', pohodaExportEnabled: true }}
           isAdminMode={false}
           onToggleAdminMode={() => {}}
           onDeleteSale={() => {}}

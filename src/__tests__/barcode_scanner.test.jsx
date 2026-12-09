@@ -14,7 +14,7 @@ function wrapWithLanguage(ui) {
 }
 
 // Harness to test usePosKeyboardShortcuts with barcode scanner simulation
-function ScannerHarness({ presets, onAddToCart, onUnknownBarcode, onBarcodeScanned, initialMultiplier = 1 }) {
+function ScannerHarness({ presets, onAddToCart, onUnknownBarcode, onBarcodeScanned, initialMultiplier = 1, weightedItemsEnabled = false }) {
   const [keypadAmount, setKeypadAmount] = useState('');
   const [itemMultiplier, setItemMultiplier] = useState(initialMultiplier);
 
@@ -29,7 +29,7 @@ function ScannerHarness({ presets, onAddToCart, onUnknownBarcode, onBarcodeScann
     paymentModalMethod: null,
     setPaymentModalMethod: vi.fn(),
     handleAddToCart: onAddToCart,
-    storeConfig: { defaultVat: 21 },
+    storeConfig: { defaultVat: 21, weightedItemsEnabled },
     presets,
     onUnknownBarcode,
     onBarcodeScanned
@@ -214,6 +214,7 @@ describe('Barcode Scanner & Unknown Barcode Modal (RET-01 & RET-02)', () => {
     render(
       <ScannerHarness
         presets={weighedPresets}
+        weightedItemsEnabled
         onAddToCart={handleAddToCart}
         onBarcodeScanned={handleBarcodeScanned}
         onUnknownBarcode={vi.fn()}
@@ -244,6 +245,32 @@ describe('Barcode Scanner & Unknown Barcode Modal (RET-01 & RET-02)', () => {
     );
   });
 
+  it('with weighted items off, a 29-prefix code is a plain EAN and a kg preset is added as one piece', () => {
+    const handleAddToCart = vi.fn();
+    const presets = [{ id: 'p-shelf', name: 'Regálové zboží', price: 25, vat: 21, barcode: '2912345006508', unit: 'kg', isWeighted: true }];
+
+    render(
+      <ScannerHarness
+        presets={presets}
+        onAddToCart={handleAddToCart}
+        onBarcodeScanned={vi.fn()}
+        onUnknownBarcode={vi.fn()}
+      />
+    );
+
+    act(() => {
+      for (const char of '2912345006508') {
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: char, bubbles: true }));
+      }
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    });
+
+    expect(handleAddToCart).toHaveBeenCalledTimes(1);
+    expect(handleAddToCart).toHaveBeenCalledWith(
+      expect.objectContaining({ name: 'Regálové zboží', quantity: 1, unit: 'ks', isWeighted: false })
+    );
+  });
+
   it('scans price-embedded scale barcode (prefix 28) and adds to cart with computed quantity', () => {
     const handleAddToCart = vi.fn();
     const pricedPresets = [
@@ -260,6 +287,7 @@ describe('Barcode Scanner & Unknown Barcode Modal (RET-01 & RET-02)', () => {
     render(
       <ScannerHarness
         presets={pricedPresets}
+        weightedItemsEnabled
         onAddToCart={handleAddToCart}
         onBarcodeScanned={vi.fn()}
         onUnknownBarcode={vi.fn()}

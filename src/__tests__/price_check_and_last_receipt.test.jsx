@@ -83,9 +83,22 @@ describe('Price Check Mode', () => {
     localStorage.clear();
     window.location.hash = '';
     window.innerWidth = 1280;
+    setStorageItem('config', { priceCheckEnabled: true });
+    posApi.fetchStoreConfigBackend.mockResolvedValue({ priceCheckEnabled: true });
   });
 
   describe('2. Kontrola ceny / Cenovka (Price Check Mode)', () => {
+    it('hides the Price Check button and ignores F2 when the switch is off', async () => {
+      setStorageItem('config', { priceCheckEnabled: false });
+      posApi.fetchStoreConfigBackend.mockResolvedValue({ priceCheckEnabled: false });
+      renderApp();
+      expect(screen.queryByRole('button', { name: /Kontrola ceny/i })).not.toBeInTheDocument();
+      await act(async () => {
+        fireEvent.keyDown(window, { key: 'F2' });
+      });
+      expect(screen.queryByText(/Kontrola ceny \(Cenovka\) zapnuta/i)).not.toBeInTheDocument();
+    });
+
     it('renders 1-tap Price Check toggle button on register screen', async () => {
       renderApp();
       expect(screen.getByRole('button', { name: /Kontrola ceny/i })).toBeInTheDocument();
@@ -113,9 +126,9 @@ describe('Price Check Mode', () => {
         { id: 'preset-kofola', name: 'Kofola 0.5L', price: 35, vat: 21, barcode: '8594005551111', showInPresets: true, trackStock: true, stockQuantity: 24 }
       ];
       setStorageItem('presets', mockPresets);
-      setStorageItem('config', { inventoryEnabled: true });
+      setStorageItem('config', { inventoryEnabled: true, priceCheckEnabled: true });
       posApi.fetchPresetsBackend.mockResolvedValue(mockPresets);
-      posApi.fetchStoreConfigBackend.mockResolvedValue({ inventoryEnabled: true });
+      posApi.fetchStoreConfigBackend.mockResolvedValue({ inventoryEnabled: true, priceCheckEnabled: true });
 
       renderApp();
 
@@ -144,9 +157,9 @@ describe('Price Check Mode', () => {
         { id: 'preset-birell', name: 'Birell Pomelo 0.5L', price: 38, vat: 21, barcode: '8594001234567', showInPresets: true }
       ];
       setStorageItem('presets', mockPresets);
-      setStorageItem('config', { inventoryEnabled: true });
+      setStorageItem('config', { inventoryEnabled: true, priceCheckEnabled: true });
       posApi.fetchPresetsBackend.mockResolvedValue(mockPresets);
-      posApi.fetchStoreConfigBackend.mockResolvedValue({ inventoryEnabled: true });
+      posApi.fetchStoreConfigBackend.mockResolvedValue({ inventoryEnabled: true, priceCheckEnabled: true });
 
       renderApp();
 
@@ -174,9 +187,9 @@ describe('Price Check Mode', () => {
         { id: 'preset-croissant', name: '7Days Croissant', price: 22, vat: 12, barcode: '5201360521006', showInPresets: true }
       ];
       setStorageItem('presets', mockPresets);
-      setStorageItem('config', { inventoryEnabled: true });
+      setStorageItem('config', { inventoryEnabled: true, priceCheckEnabled: true });
       posApi.fetchPresetsBackend.mockResolvedValue(mockPresets);
-      posApi.fetchStoreConfigBackend.mockResolvedValue({ inventoryEnabled: true });
+      posApi.fetchStoreConfigBackend.mockResolvedValue({ inventoryEnabled: true, priceCheckEnabled: true });
 
       renderApp();
 

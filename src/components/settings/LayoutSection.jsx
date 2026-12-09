@@ -235,6 +235,54 @@ export default function LayoutSection({
             <span className="settings-switch-slider" />
           </label>
         </div>
+
+        <div className="settings-toggle-row">
+          <div className="settings-toggle-label-wrap">
+            <span className="settings-toggle-title">{t('settings.pohoda_export_enabled_label')}</span>
+            <span className="settings-toggle-subtitle">{t('settings.pohoda_export_enabled_desc')}</span>
+          </div>
+
+          <label className="settings-switch-toggle">
+            <input
+              type="checkbox"
+              checked={Boolean(config.pohodaExportEnabled)}
+              onChange={e => handleUpdate({ pohodaExportEnabled: e.target.checked })}
+            />
+            <span className="settings-switch-slider" />
+          </label>
+        </div>
+
+        <div className="settings-toggle-row">
+          <div className="settings-toggle-label-wrap">
+            <span className="settings-toggle-title">{t('settings.price_check_enabled_label')}</span>
+            <span className="settings-toggle-subtitle">{t('settings.price_check_enabled_desc')}</span>
+          </div>
+
+          <label className="settings-switch-toggle">
+            <input
+              type="checkbox"
+              checked={Boolean(config.priceCheckEnabled)}
+              onChange={e => handleUpdate({ priceCheckEnabled: e.target.checked })}
+            />
+            <span className="settings-switch-slider" />
+          </label>
+        </div>
+
+        <div className="settings-toggle-row">
+          <div className="settings-toggle-label-wrap">
+            <span className="settings-toggle-title">{t('settings.weighted_items_enabled_label')}</span>
+            <span className="settings-toggle-subtitle">{t('settings.weighted_items_enabled_desc')}</span>
+          </div>
+
+          <label className="settings-switch-toggle">
+            <input
+              type="checkbox"
+              checked={Boolean(config.weightedItemsEnabled)}
+              onChange={e => handleUpdate({ weightedItemsEnabled: e.target.checked })}
+            />
+            <span className="settings-switch-slider" />
+          </label>
+        </div>
       </div>
 
       {/* 🎨 Card 2: Navbar Style & Accent Highlight Color */}
