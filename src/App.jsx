@@ -69,6 +69,8 @@ export default function App() {
   const [discountModalSelectedItem, setDiscountModalSelectedItem] = useState(null);
   const [historyDateFilter, setHistoryDateFilter] = useState(null);
   const [flashBanner, setFlashBanner] = useState(null);
+  // Change to hand back after a cash sale; stays on screen until tapped or the next item is added.
+  const [lastChange, setLastChange] = useState(null);
   const storageWarnedRef = useRef(false);
   const [unknownBarcode, setUnknownBarcode] = useState(null);
   const [storeConfig, setStoreConfig] = useState(() => {
@@ -793,6 +795,11 @@ export default function App() {
     }
   }, [salesHistory, storeConfig]);
 
+  // The next customer's first item, or leaving the register, clears the last change notice.
+  useEffect(() => {
+    if (cartItems.length > 0 || activeTab !== 'register') setLastChange(null);
+  }, [cartItems.length, activeTab]);
+
   // Checkout flow
   const handleOpenPayment = useCallback((method) => {
     if (cartItems.length === 0) return;
@@ -924,6 +931,7 @@ export default function App() {
     setPaymentModalMethod(null);
     setCartItems([]);
     setCartDiscountPercent(0);
+    setLastChange(effectiveChange > 0 ? effectiveChange : null);
 
     setFlashBanner({
       type: 'SUCCESS',
@@ -1242,6 +1250,8 @@ export default function App() {
         onDismissUndoToast={dismissUndoToast}
         flashBanner={flashBanner}
         onDismissFlashBanner={() => setFlashBanner(null)}
+        lastChange={lastChange}
+        onDismissLastChange={() => setLastChange(null)}
         priceCheckItem={priceCheckItem}
         setPriceCheckItem={setPriceCheckItem}
         unknownPriceCheckBarcode={unknownPriceCheckBarcode}

@@ -511,13 +511,12 @@
 .preset-card.has-stock-badge.is-out-of-stock:not(.edit-mode) .preset-name { padding-right: 4.4rem; }
 .preset-card.edit-mode .preset-stock-badge { display: none; }
 
-/* Open-price tiles keep an empty price slot so every row is the same height. */
+/* Open-price tiles say "enter price" in the price slot, so every row is the same height. */
 .preset-price-chip.is-open {
   background: transparent;
   border-style: dashed;
-  opacity: 0.45;
 }
-.preset-price-chip.is-open .preset-price { color: var(--text-muted); }
+.preset-price-chip.is-open .preset-price { color: var(--text-primary); }
 
 /* Stock Availability Badges (Out of Stock / Low Stock) */
 .preset-stock-badge {
@@ -1471,7 +1470,7 @@ select.input-field:focus {
 }
 
 .cart-item-name-text {
-  font-size: 1.06rem;
+  font-size: 1.18rem;
   font-weight: 700;
   color: var(--text-primary);
   white-space: nowrap;
@@ -1603,7 +1602,7 @@ select.input-field:focus {
 }
 
 .cart-item-unit-details {
-  font-size: 0.92rem;
+  font-size: 1.02rem;
   color: var(--text-muted);
   font-weight: 600;
   display: flex;
@@ -1626,7 +1625,7 @@ select.input-field:focus {
 
 .cart-item-line-total-price {
   font-family: var(--font-mono);
-  font-size: 1.18rem;
+  font-size: 1.3rem;
   font-weight: 700;
   color: var(--text-success);
   text-align: right;
@@ -2275,7 +2274,7 @@ select.input-field:focus {
   }
 
   .cart-item-name-text {
-    font-size: 0.96rem;
+    font-size: 1.1rem;
   }
 
   .cart-stepper-box {
@@ -2297,11 +2296,11 @@ select.input-field:focus {
   }
 
   .cart-item-unit-details {
-    font-size: 0.82rem;
+    font-size: 0.96rem;
   }
 
   .cart-item-line-total-price {
-    font-size: 1.05rem;
+    font-size: 1.2rem;
   }
 
   .cart-footer {

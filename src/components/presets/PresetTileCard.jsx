@@ -100,8 +100,8 @@ function PresetTileCard({
             <span className="preset-price">{`${preset.price} Kč`}</span>
           </span>
         ) : (
-          <span className="preset-price-chip is-open" aria-hidden="true">
-            <span className="preset-price">… Kč</span>
+          <span className="preset-price-chip is-open">
+            <span className="preset-price">{t('presets.tile_enter_price')}</span>
           </span>
         )}
 

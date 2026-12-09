@@ -48,4 +48,31 @@ describe('CheckoutFlashBanner (F-011)', () => {
     show({ type: 'SUCCESS', message: 'x', amount: 3.5 });
     expect(screen.getByText('3.50 Kč')).toBeInTheDocument();
   });
+
+  it('keeps the change to hand back on screen after the banner timer, until tapped (#0025)', () => {
+    vi.useFakeTimers();
+    try {
+      const onDismissChange = vi.fn();
+      render(
+        <LanguageProvider>
+          <CheckoutFlashBanner flashBanner={null} onDismiss={vi.fn()} change={152} onDismissChange={onDismissChange} />
+        </LanguageProvider>
+      );
+      vi.advanceTimersByTime(60000);
+      expect(screen.getByText('152.00 Kč')).toBeInTheDocument();
+      fireEvent.click(screen.getByText('152.00 Kč'));
+      expect(onDismissChange).toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('shows no change card when there is no change', () => {
+    const { container } = render(
+      <LanguageProvider>
+        <CheckoutFlashBanner flashBanner={null} onDismiss={vi.fn()} change={0} />
+      </LanguageProvider>
+    );
+    expect(container.querySelector('.change-due-card')).toBeNull();
+  });
 });
