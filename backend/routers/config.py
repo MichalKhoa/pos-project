@@ -6,6 +6,7 @@ from typing import Optional
 from database import get_db
 from models import StoreConfigModel
 from services.eet_service import EET_ENVIRONMENTS
+from services.escpos_service import clamp_calibration
 from services.store_identity import IDENTITY_FIELDS, settings_identity_problem
 from services.pin_auth import (
     admin_pin_enabled, apply_security_settings, client_ip, lock_screen_enabled, master_key_matches,
@@ -73,6 +74,10 @@ class StoreConfigSchema(BaseModel):
     stripDiacritics: Optional[bool] = None
     receiptSeparatorStyle: Optional[str] = None
     receiptSeparatorSpacing: Optional[str] = None
+    receiptLineDotsA: Optional[int] = None
+    receiptLineDotsB: Optional[int] = None
+    receiptSeparatorDots: Optional[int] = None
+    receiptItemTextSize: Optional[str] = None
     receiptTitleStyle: Optional[str] = None
     receiptBoldStoreName: Optional[bool] = None
     receiptBoldItemNames: Optional[bool] = None
@@ -165,6 +170,10 @@ def get_store_config(db: Session = Depends(get_db)):
         "stripDiacritics": getattr(config, 'strip_diacritics', False) if getattr(config, 'strip_diacritics', None) is not None else False,
         "receiptSeparatorStyle": getattr(config, 'receipt_separator_style', "dashed") or "dashed",
         "receiptSeparatorSpacing": getattr(config, 'receipt_separator_spacing', "standard") or "standard",
+        "receiptLineDotsA": getattr(config, 'receipt_line_dots_a', None) or 28,
+        "receiptLineDotsB": getattr(config, 'receipt_line_dots_b', None) or 21,
+        "receiptSeparatorDots": getattr(config, 'receipt_separator_dots', None),
+        "receiptItemTextSize": getattr(config, 'receipt_item_text_size', "normal") or "normal",
         "receiptTitleStyle": getattr(config, 'receipt_title_style', "banner") or "banner",
         "receiptBoldStoreName": getattr(config, 'receipt_bold_store_name', True) if getattr(config, 'receipt_bold_store_name', None) is not None else True,
         "receiptBoldItemNames": getattr(config, 'receipt_bold_item_names', True) if getattr(config, 'receipt_bold_item_names', None) is not None else True,
@@ -261,8 +270,8 @@ def update_store_config(request: Request, data: StoreConfigSchema, db: Session =
     if data.weightedItemsEnabled is not None: config.weighted_items_enabled = data.weightedItemsEnabled
     if data.defaultMarginCoefficient is not None: config.default_margin_coefficient = data.defaultMarginCoefficient
     # Receipt Overhaul Fields
-    if data.receiptTopMargin is not None: config.receipt_top_margin = data.receiptTopMargin
-    if data.receiptBottomMargin is not None: config.receipt_bottom_margin = data.receiptBottomMargin
+    if data.receiptTopMargin is not None: config.receipt_top_margin = clamp_calibration("receiptTopMargin", data.receiptTopMargin, 1)
+    if data.receiptBottomMargin is not None: config.receipt_bottom_margin = clamp_calibration("receiptBottomMargin", data.receiptBottomMargin, 3)
     if data.receiptCopies is not None: config.receipt_copies = data.receiptCopies
     if data.receiptFontSize is not None: config.receipt_font_size = data.receiptFontSize
     if data.receiptLineColumns is not None: config.receipt_line_columns = data.receiptLineColumns
@@ -270,6 +279,10 @@ def update_store_config(request: Request, data: StoreConfigSchema, db: Session =
     if data.stripDiacritics is not None: config.strip_diacritics = data.stripDiacritics
     if data.receiptSeparatorStyle is not None: config.receipt_separator_style = data.receiptSeparatorStyle
     if data.receiptSeparatorSpacing is not None: config.receipt_separator_spacing = data.receiptSeparatorSpacing
+    if data.receiptLineDotsA is not None: config.receipt_line_dots_a = clamp_calibration("receiptLineDotsA", data.receiptLineDotsA, 28)
+    if data.receiptLineDotsB is not None: config.receipt_line_dots_b = clamp_calibration("receiptLineDotsB", data.receiptLineDotsB, 21)
+    if data.receiptSeparatorDots is not None: config.receipt_separator_dots = clamp_calibration("receiptSeparatorDots", data.receiptSeparatorDots, 6)
+    if data.receiptItemTextSize is not None: config.receipt_item_text_size = "tall" if data.receiptItemTextSize == "tall" else "normal"
     if data.receiptTitleStyle is not None: config.receipt_title_style = data.receiptTitleStyle
     if data.receiptBoldStoreName is not None: config.receipt_bold_store_name = data.receiptBoldStoreName
     if data.receiptBoldItemNames is not None: config.receipt_bold_item_names = data.receiptBoldItemNames

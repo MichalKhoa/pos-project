@@ -4,6 +4,7 @@ import { generateQrDataUrl } from '../../utils/qrCode.js';
 import { generateBarcodeSVG } from '../../utils/barcodeGenerator.js';
 import { formatReceiptMoney, receiptTotals, receiptLineTotals } from '../../utils/receiptAmounts.js';
 import { parseSaleTimestamp } from '../../utils/dateUtils.js';
+import { receiptLineDots, receiptSeparatorDots } from '../../utils/receiptCalibration.js';
 
 export default function ReceiptPreviewPaper({
   saleData,
@@ -32,7 +33,6 @@ export default function ReceiptPreviewPaper({
   const topMargin = parseInt(storeConfig?.receiptTopMargin ?? 1, 10);
   const bottomMargin = parseInt(storeConfig?.receiptBottomMargin ?? 3, 10);
   const sepStyle = storeConfig?.receiptSeparatorStyle || 'dashed';
-  const sepSpacing = storeConfig?.receiptSeparatorSpacing || 'standard';
   const titleStyle = storeConfig?.receiptTitleStyle || 'banner';
 
   const boldStore = storeConfig?.receiptBoldStoreName !== false;
@@ -66,7 +66,12 @@ export default function ReceiptPreviewPaper({
   const email = storeConfig?.receiptStoreEmail || '';
   const cashierName = clean(saleData.cashier || saleData.cashierName || 'Pokladní');
 
-  const sepMargin = sepSpacing === 'compact' ? '4px 0' : (sepSpacing === 'spacious' ? '12px 0' : '7px 0');
+  // Calibration: separator feed and line pitch in printer dots, mapped so the defaults look as before
+  // (separator presets 0/6/16 dots = 4/7/12 px; line height scales with the pitch).
+  const sepMargin = `${4 + receiptSeparatorDots(storeConfig) * 0.5}px 0`;
+  const { dots: lineDots, range: lineRange } = receiptLineDots(storeConfig);
+  const itemTall = storeConfig?.receiptItemTextSize === 'tall';
+  const tallStyle = itemTall ? { display: 'inline-block', transform: 'scaleY(2)', transformOrigin: 'top left', marginBottom: '1.2em' } : {};
 
   const renderSeparator = (key) => {
     if (sepStyle === 'double') {
@@ -138,7 +143,7 @@ export default function ReceiptPreviewPaper({
         maxWidth: '100%',
         padding: `${topFeedPadding}px ${is58mm ? '12px' : '18px'} ${bottomFeedPadding}px ${is58mm ? '12px' : '18px'}`,
         fontSize: is58mm ? (isCompactFont ? '10px' : '12px') : (isCompactFont ? '11.5px' : '14px'),
-        lineHeight: isCompactFont ? '1.2' : (is58mm ? '1.28' : '1.38'),
+        lineHeight: String((isCompactFont ? 1.2 : (is58mm ? 1.28 : 1.38)) * lineDots / lineRange.default),
         boxSizing: 'border-box',
         transition: 'all 0.2s ease-in-out',
         ...style
@@ -434,7 +439,8 @@ export default function ReceiptPreviewPaper({
                         style={{
                           fontWeight: boldItems ? '900' : '400',
                           color: boldItems ? '#000000' : '#222222',
-                          textShadow: boldItems ? '0.3px 0 0 currentColor' : 'none'
+                          textShadow: boldItems ? '0.3px 0 0 currentColor' : 'none',
+                          ...tallStyle
                         }}
                       >
                         {clean(item.name)} {showDisc && itemDisc > 0 ? <span style={{ color: '#dc2626', fontStyle: 'italic' }}>(-{itemDisc}%)</span> : ''}
@@ -463,7 +469,7 @@ export default function ReceiptPreviewPaper({
                       fontFamily: 'monospace',
                       padding: itemDensity === 'compact' ? '3.2px 0' : '5.6px 0'
                     }}>
-                      {money(lineTotals[idx])}&nbsp;Kč
+                      <span style={tallStyle}>{money(lineTotals[idx])}&nbsp;Kč</span>
                     </td>
                   </tr>
                 );

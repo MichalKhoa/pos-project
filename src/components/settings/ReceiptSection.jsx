@@ -1,10 +1,50 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useRef } from 'react';
 import { Printer, CheckCircle, Upload, Trash2, Image } from 'lucide-react';
 import { useTranslation } from '../../i18n/LanguageContext.jsx';
 import ReceiptPreviewPaper from '../receipt/ReceiptPreviewPaper.jsx';
 import { printReceiptBackend, printRulerBackend } from '../../api/posApi.js';
 import { soundFx } from '../../utils/audio.js';
 import { receiptColumnOptions, effectiveReceiptColumns } from '../../utils/receiptColumns.js';
+import { RECEIPT_CALIBRATION, SEPARATOR_PRESET_DOTS, receiptLineDots, receiptSeparatorDots } from '../../utils/receiptCalibration.js';
+
+// One calibration slider: range input, dot readout and a button back to the default.
+// Dragging only updates the preview (onPreview); the value is saved once on release (onChange),
+// so a drag does not send one backend save per step.
+function DotsSlider({ id, value, range, defaultValue, onChange, onPreview, resetLabel, unit }) {
+  const draftRef = useRef(null);  // last dragged value, not saved yet
+  const commit = () => {
+    if (draftRef.current !== null) {
+      onChange(draftRef.current);
+      draftRef.current = null;
+    }
+  };
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+      <input
+        id={id}
+        type="range"
+        min={range.min}
+        max={range.max}
+        step={1}
+        value={value}
+        onChange={e => { draftRef.current = parseInt(e.target.value, 10); onPreview(draftRef.current); }}
+        onPointerUp={commit}
+        onKeyUp={commit}
+        onBlur={commit}
+        style={{ flex: 1, minHeight: 'var(--touch-min)' }}
+      />
+      <span style={{ minWidth: '4.2rem', textAlign: 'right', fontWeight: 700 }}>{value} {unit}</span>
+      <button
+        type="button"
+        className="settings-segmented-btn"
+        disabled={value === defaultValue}
+        onClick={() => onChange(defaultValue)}
+      >
+        {resetLabel}
+      </button>
+    </div>
+  );
+}
 
 export default function ReceiptSection({
   config,
@@ -302,14 +342,46 @@ export default function ReceiptSection({
                 <button
                   key={sp.id}
                   type="button"
-                  className={`settings-segmented-btn ${(config.receiptSeparatorSpacing || 'standard') === sp.id ? 'active' : ''}`}
-                  onClick={() => handleUpdate({ receiptSeparatorSpacing: sp.id })}
+                  className={`settings-segmented-btn ${receiptSeparatorDots(config) === SEPARATOR_PRESET_DOTS[sp.id] ? 'active' : ''}`}
+                  onClick={() => handleUpdate({ receiptSeparatorSpacing: sp.id, receiptSeparatorDots: SEPARATOR_PRESET_DOTS[sp.id] })}
                   style={{ minHeight: '38px', fontSize: '0.78rem' }}
                 >
                   {sp.label}
                 </button>
               ))}
             </div>
+            <DotsSlider
+              id="receipt-separator-dots"
+              value={receiptSeparatorDots(config)}
+              range={RECEIPT_CALIBRATION.separatorDots}
+              defaultValue={SEPARATOR_PRESET_DOTS.standard}
+              onChange={dots => handleUpdate({ receiptSeparatorDots: dots })}
+              onPreview={dots => setConfig(prev => ({ ...prev, receiptSeparatorDots: dots }))}
+              resetLabel={t('settings.scale_reset') || 'Výchozí'}
+              unit={t('settings.receipt_dots_unit') || 'bodů'}
+            />
+          </div>
+
+          {/* Line spacing (ESC 3 n) for the selected receipt font */}
+          <div className="settings-field" style={{ marginTop: '0.85rem' }}>
+            <div className="settings-toggle-label-wrap" style={{ marginBottom: '0.4rem' }}>
+              <label className="settings-label" htmlFor="receipt-line-dots" style={{ marginBottom: '0.15rem' }}>
+                {t('settings.receipt_line_spacing') || 'Řádkování'} ({(config.receiptFontSize || 'compact') === 'standard' ? 'Font A' : 'Font B'})
+              </label>
+              <span className="settings-toggle-subtitle">
+                {t('settings.receipt_line_spacing_desc') || 'Výška řádku na papíře v bodech tiskárny (203 dpi: 8 bodů ≈ 1 mm).'}
+              </span>
+            </div>
+            <DotsSlider
+              id="receipt-line-dots"
+              value={receiptLineDots(config).dots}
+              range={receiptLineDots(config).range}
+              defaultValue={receiptLineDots(config).range.default}
+              onChange={dots => handleUpdate({ [receiptLineDots(config).key]: dots })}
+              onPreview={dots => setConfig(prev => ({ ...prev, [receiptLineDots(config).key]: dots }))}
+              resetLabel={t('settings.scale_reset') || 'Výchozí'}
+              unit={t('settings.receipt_dots_unit') || 'bodů'}
+            />
           </div>
 
           {/* Title Style */}
@@ -597,6 +669,28 @@ export default function ReceiptSection({
 
           <div className="settings-toggle-row" style={{ borderBottom: '1px solid var(--border-color)', padding: '0.75rem 0' }}>
             <div className="settings-toggle-label-wrap">
+              <span className="settings-toggle-title">{t('settings.receipt_item_text_size') || 'Velikost písma položek'}</span>
+              <span className="settings-toggle-subtitle">{t('settings.receipt_item_text_size_desc') || 'Vysoké písmo má dvojnásobnou výšku, počet znaků na řádek zůstává.'}</span>
+            </div>
+            <div className="settings-segmented-group">
+              {[
+                { id: 'normal', label: t('settings.receipt_item_text_normal') || 'Normální' },
+                { id: 'tall', label: t('settings.receipt_item_text_tall') || 'Vysoké (2× výška)' }
+              ].map(s => (
+                <button
+                  key={s.id}
+                  type="button"
+                  className={`settings-segmented-btn ${(config.receiptItemTextSize || 'normal') === s.id ? 'active' : ''}`}
+                  onClick={() => handleUpdate({ receiptItemTextSize: s.id })}
+                >
+                  {s.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="settings-toggle-row" style={{ borderBottom: '1px solid var(--border-color)', padding: '0.75rem 0' }}>
+            <div className="settings-toggle-label-wrap">
               <span className="settings-toggle-title">{t('settings.receipt_show_item_sku') || 'Zobrazit čárový kód / SKU pod položkou'}</span>
               <span className="settings-toggle-subtitle">{t('settings.receipt_show_item_sku_desc') || 'Vytiskne EAN nebo interní kód zboží'}</span>
             </div>
@@ -692,7 +786,7 @@ export default function ReceiptSection({
                 value={config.receiptTopMargin !== undefined ? config.receiptTopMargin : 1}
                 onChange={e => handleUpdate({ receiptTopMargin: parseInt(e.target.value, 10) })}
               >
-                {[0, 1, 2, 3, 4].map(n => {
+                {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => {
                   let label = `${n} řádek`;
                   if (n === 0) label = t('settings.receipt_margin_0') || '0 řádků (Bez okraje)';
                   else if (n === 1) label = t('settings.receipt_margin_1') || '1 řádek';
@@ -710,7 +804,7 @@ export default function ReceiptSection({
                 value={config.receiptBottomMargin !== undefined ? config.receiptBottomMargin : 3}
                 onChange={e => handleUpdate({ receiptBottomMargin: parseInt(e.target.value, 10) })}
               >
-                {[1, 2, 3, 4, 5, 6].map(n => {
+                {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => {
                   let label = `${n} řádek před nožem`;
                   if (n === 1) label = t('settings.receipt_margin_cut_1') || '1 řádek před nožem';
                   else if (n < 5) label = t('settings.receipt_margin_cut_few', { count: n }) || `${n} řádky před nožem`;

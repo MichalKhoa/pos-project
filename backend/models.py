@@ -176,6 +176,11 @@ class StoreConfigModel(Base):
     strip_diacritics = Column(Boolean, default=False)
     receipt_separator_style = Column(String, default="dashed")
     receipt_separator_spacing = Column(String, default="standard")
+    # Calibration in printer dots (ESC 3 n line pitch, ESC J n after separators); see escpos_service
+    receipt_line_dots_a = Column(Integer, default=28)
+    receipt_line_dots_b = Column(Integer, default=21)
+    receipt_separator_dots = Column(Integer, nullable=True)  # NULL: use the receipt_separator_spacing preset
+    receipt_item_text_size = Column(String, default="normal")  # normal | tall (double height)
     receipt_title_style = Column(String, default="banner")
     receipt_bold_store_name = Column(Boolean, default=True)
     receipt_bold_item_names = Column(Boolean, default=True)

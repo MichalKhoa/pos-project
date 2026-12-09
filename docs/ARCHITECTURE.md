@@ -537,6 +537,8 @@ sequenceDiagram
 
 Reference material for these lives in `docs/eet_docs/`, `docs/csob_docs/` and `docs/guides/`.
 
+Printed-receipt calibration lives in `store_config.receipt_line_dots_a` / `receipt_line_dots_b` (ESC 3 n line pitch, defaults 28/21 dots), `receipt_separator_dots` (ESC J n after separators; NULL uses the `receipt_separator_spacing` preset) and `receipt_item_text_size` (normal or tall). Ranges sit in `RECEIPT_CALIBRATION_RANGES` (`escpos_service.py`) and `utils/receiptCalibration.js`; the config POST clamps them. Screen text size and zoom are per-PC localStorage values (`voltflow_text_scale`, `voltflow_screen_zoom`) set in Settings > Layout.
+
 Optional features have `store_config` switches, all off by default and set in Settings > Layout: `inventory_enabled` (stock), `pohoda_export_enabled` (Pohoda button and route), `price_check_enabled` (price check button and F2) and `weighted_items_enabled` (kg/g units, weight entry and 28/29 scale barcodes; off means pieces only, and `utils/weightedItems.js` sells any stored kg preset as one piece). The QR email listener runs only when `BANK_EMAIL_USER` and `BANK_EMAIL_PASS` are set.
 
 ---

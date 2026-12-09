@@ -72,6 +72,10 @@ MIGRATIONS = [
     ("store_config", "price_check_enabled", "BOOLEAN DEFAULT 0"),
     ("store_config", "weighted_items_enabled", "BOOLEAN DEFAULT 0"),
     ("store_config", "receipt_show_barcode", "BOOLEAN DEFAULT 1"),
+    ("store_config", "receipt_line_dots_a", "INTEGER DEFAULT 28"),
+    ("store_config", "receipt_line_dots_b", "INTEGER DEFAULT 21"),
+    ("store_config", "receipt_separator_dots", "INTEGER DEFAULT NULL"),
+    ("store_config", "receipt_item_text_size", "VARCHAR DEFAULT 'normal'"),
     ("store_config", "default_margin_coefficient", "FLOAT DEFAULT 1.30"),
     # Table: cash_movements
     ("cash_movements", "shift_id", "VARCHAR DEFAULT ''"),
