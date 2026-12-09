@@ -11,7 +11,8 @@ Czech Republic EET 2.0 fiscal signing and SOAP communication services in `/backe
   - WS-Security 1.0 SOAP envelope builder (v4.1).
   - Dispatcher to Finanční správa ČR (Playground: `https://pg.trzbyeet.gov.cz/eet/services/EETServiceSOAP/v4`, Production: `https://trzbyeet.gov.cz/eet/services/EETServiceSOAP/v4`).
   - Handles FIK (Fiskální Identifikační Kód) responses and fault handling.
-- [eet_service.py](file:///c:/Users/micha/Documents/GitHub/pos-project-himmel/backend/services/eet_service.py): High-level orchestrator; stores transaction status (`EVD_OK`, `OFFLINE_PENDING`, `REJECTED`). Defines `CA_EET_URLS` constants for CA EET automated renewal.
+- [eet_service.py](file:///c:/Users/micha/Documents/GitHub/pos-project-himmel/backend/services/eet_service.py): High-level orchestrator; stores transaction status (`EVD_OK`, `OFFLINE_PENDING`, `REJECTED`).
+- [eet_ca_client.py](file:///c:/Users/micha/Documents/GitHub/pos-project-himmel/backend/services/eet_ca_client.py): CA EET REST client (RS256 JWT, renew/status/claim/ack/not-finished). Production CA only: playground certificates are static test files and cannot be renewed. Plan: `docs/plans/EET_CERT_RENEWAL_PLAN.md`.
 - [caeetapi_jwt.yml](file:///c:/Users/micha/Documents/GitHub/pos-project-himmel/docs/eet_docs/caeetapi_jwt.yml): 
   - OpenAPI 3.1 spec for CA EET automated certificate renewal via RS256 JWT tokens.
   - Official Server URLs (updated 30.09.2026):

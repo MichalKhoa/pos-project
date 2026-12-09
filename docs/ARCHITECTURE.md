@@ -529,7 +529,7 @@ sequenceDiagram
 | ESC/POS printer and RJ11 drawer | `services/escpos_service.py`, `printer_discovery.py`, `routers/printer.py` | USB, serial (9600 or 115200), TCP `:9100`, Windows spooler (`WIN32`) |
 | ČSOB Ingenico Move 3500 | `services/csob_terminal_service.py`, `routers/payments.py` | TCP, default port 20002 |
 | QR payment verification | `services/email_payment_listener.py`, `qr_bank_service.py` | SPD string, IMAP |
-| EET 2.0 | `services/eet_crypto.py`, `eet_soap.py`, `eet_service.py`, `eet_resend_daemon.py`, `store_identity.py` (IČO, DIČ and EET ID rules for the settings save and the send) | SOAP, WS-Security 1.0, PKCS#12; playground and production |
+| EET 2.0 | `services/eet_crypto.py`, `eet_soap.py`, `eet_service.py`, `eet_resend_daemon.py`, `eet_ca_client.py` (CA EET REST client for certificate renewal, production only, not yet called by the daemon), `store_identity.py` (IČO, DIČ and EET ID rules for the settings save and the send) | SOAP, WS-Security 1.0, PKCS#12; playground and production |
 | Customer LCD | `services/hardware_display_service.py`, `routers/display.py` | serial, WebSocket |
 | Pohoda accounting | `services/pohoda_export.py` | XML export from `GET /sales/export/pohoda` |
 | ARES company lookup | `routers/system.py` (`/ares/{ico}`) | HTTPS |
