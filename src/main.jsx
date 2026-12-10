@@ -1,5 +1,8 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
+// Fonts are bundled so the app looks the same with no internet
+import '@fontsource-variable/inter/wght.css'
+import '@fontsource-variable/source-sans-3/wght.css'
 import './index.css'
 import App from './App.jsx'
 import ErrorBoundary from './components/ErrorBoundary.jsx'

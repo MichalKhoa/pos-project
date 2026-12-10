@@ -16,9 +16,9 @@
   align-items: center;
   justify-content: space-between;
   padding: 1rem 1.5rem;
-  background: #0f172a;
+  background: var(--panel-dark);
   color: #ffffff;
-  border-bottom: 2px solid #1e293b;
+  border-bottom: 2px solid var(--panel-dark-raised);
 }
 
 .cd-brand {
@@ -28,7 +28,7 @@
 }
 
 .cd-brand-icon {
-  color: #3b82f6;
+  color: color-mix(in srgb, var(--accent-blue) 60%, #ffffff);
 }
 
 .cd-store-name {
@@ -53,20 +53,20 @@
   border-radius: 9999px;
   font-size: 0.95rem;
   font-weight: 700;
-  border: 1px solid #334155;
-  background: #1e293b;
-  color: #cbd5e1;
+  border: 1px solid var(--panel-dark-border);
+  background: var(--panel-dark-raised);
+  color: var(--panel-dark-text);
 }
 
 .cd-status-pill.online {
-  border-color: rgba(16, 185, 129, 0.4);
-  background: rgba(16, 185, 129, 0.2);
+  border-color: color-mix(in srgb, var(--accent-emerald) 40%, transparent);
+  background: color-mix(in srgb, var(--accent-emerald) 20%, transparent);
   color: #34d399;
 }
 
 .cd-status-pill.offline {
-  border-color: rgba(244, 63, 94, 0.4);
-  background: rgba(244, 63, 94, 0.2);
+  border-color: color-mix(in srgb, var(--accent-rose) 40%, transparent);
+  background: color-mix(in srgb, var(--accent-rose) 20%, transparent);
   color: #fb7185;
 }
 
@@ -103,7 +103,7 @@
 .cd-empty-cart p {
   font-size: 1.25rem;
   font-weight: 700;
-  color: #475569;
+  color: var(--text-secondary);
 }
 
 /* Active Cart View with Docked Top Total Bar */
@@ -140,11 +140,11 @@
   grid-template-columns: 1fr 75px 175px;
   align-items: center;
   padding: 0.85rem 1.25rem;
-  background: #e2e8f0;
+  background: var(--border-color);
   font-size: 1.05rem;
   font-weight: 700;
-  color: #1e293b;
-  border-bottom: 2.5px solid #cbd5e1;
+  color: var(--text-primary);
+  border-bottom: 2.5px solid var(--border-subtle);
   flex-shrink: 0;
 }
 
@@ -168,18 +168,18 @@
   grid-template-columns: 1fr 75px 175px;
   align-items: center;
   padding: 0.8rem 0.85rem;
-  border-bottom: 1.5px solid #cbd5e1;
+  border-bottom: 1.5px solid var(--border-subtle);
   transition: background 0.15s ease;
 }
 
 .cd-cart-item:nth-child(even) {
-  background: #f1f5f9;
+  background: var(--bg-input);
 }
 
 .cd-item-name {
   font-size: 1.55rem;
   font-weight: 700;
-  color: #0f172a;
+  color: var(--text-primary);
   line-height: 1.25;
   letter-spacing: -0.01em;
 }
@@ -187,7 +187,7 @@
 .cd-item-vat {
   display: block;
   font-size: 0.9rem;
-  color: #475569;
+  color: var(--text-secondary);
   font-weight: 700;
   margin-top: 0.15rem;
 }
@@ -197,9 +197,9 @@
 }
 
 .cd-qty-pill {
-  background: rgba(37, 99, 235, 0.15);
-  color: #1d4ed8;
-  border: 1.5px solid rgba(37, 99, 235, 0.35);
+  background: color-mix(in srgb, var(--accent-blue) 15%, transparent);
+  color: var(--text-info);
+  border: 1.5px solid color-mix(in srgb, var(--accent-blue) 35%, transparent);
   font-weight: 700;
   padding: 0.35rem 0.75rem;
   border-radius: 9999px;
@@ -211,7 +211,7 @@
 .cd-item-price {
   font-size: 1.55rem;
   font-weight: 700;
-  color: #047857;
+  color: var(--text-success);
   text-align: right;
   font-family: var(--font-main);
   letter-spacing: -0.01em;
@@ -220,8 +220,8 @@
 
 /* Symmetrical Eye-Level Top Total Bar */
 .cd-total-dock {
-  background: #1e293b;
-  border: 2.5px solid #059669;
+  background: var(--panel-dark-raised);
+  border: 2.5px solid var(--accent-emerald);
   border-radius: 18px;
   padding: 1rem 1.5rem;
   display: flex;
@@ -239,10 +239,10 @@
 
 .cd-dock-count-badge {
   font-size: 1.15rem;
-  color: #93c5fd;
+  color: color-mix(in srgb, var(--accent-blue) 45%, #ffffff);
   font-weight: 700;
-  background: rgba(59, 130, 246, 0.2);
-  border: 1.5px solid rgba(59, 130, 246, 0.4);
+  background: color-mix(in srgb, var(--accent-blue) 20%, transparent);
+  border: 1.5px solid color-mix(in srgb, var(--accent-blue) 40%, transparent);
   padding: 0.4rem 0.9rem;
   border-radius: 9999px;
   white-space: nowrap;
@@ -269,7 +269,7 @@
   font-family: var(--font-main);
   letter-spacing: -0.03em;
   line-height: 1;
-  text-shadow: 0 0 20px rgba(52, 211, 153, 0.4);
+  text-shadow: 0 0 20px color-mix(in srgb, var(--accent-emerald) 40%, transparent);
 }
 
 @media (max-width: 600px) {
@@ -311,28 +311,28 @@
   display: flex;
   align-items: center;
   gap: 0.65rem;
-  color: #1d4ed8;
+  color: var(--text-info);
 }
 
 .cd-qr-header h2 {
   font-size: 1.85rem;
   font-weight: 700;
   margin: 0;
-  color: #0f172a;
+  color: var(--text-primary);
 }
 
 .cd-qr-instruction {
-  color: #334155;
+  color: var(--text-secondary);
   font-size: 1.2rem;
   font-weight: 700;
   margin: 0.65rem 0 1.5rem 0;
 }
 
 .cd-qr-frame {
-  background: #ffffff;
+  background: var(--bg-card);
   padding: 1.35rem;
   border-radius: 20px;
-  border: 2.5px solid #cbd5e1;
+  border: 2.5px solid var(--border-subtle);
   margin-bottom: 1.5rem;
 }
 
@@ -351,8 +351,8 @@
 }
 
 .cd-qr-detail-box {
-  background: #f1f5f9;
-  border: 1.5px solid #cbd5e1;
+  background: var(--bg-input);
+  border: 1.5px solid var(--border-subtle);
   border-radius: 14px;
   padding: 0.85rem 1rem;
   text-align: left;
@@ -365,19 +365,19 @@
 .cd-detail-lbl {
   display: block;
   font-size: 0.88rem;
-  color: #475569;
+  color: var(--text-secondary);
   font-weight: 700;
 }
 
 .cd-detail-val {
   font-size: 1.35rem;
-  color: #0f172a;
+  color: var(--text-primary);
   font-family: var(--font-main);
   font-weight: 700;
 }
 
 .cd-detail-val.amount {
-  color: #047857;
+  color: var(--text-success);
   font-size: 1.8rem;
   font-weight: 700;
 }
@@ -386,7 +386,7 @@
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  color: #1d4ed8;
+  color: var(--text-info);
   font-size: 1.1rem;
   font-weight: 700;
 }
@@ -394,7 +394,7 @@
 .cd-pulse-dot {
   width: 12px;
   height: 12px;
-  background: #2563eb;
+  background: var(--accent-blue);
   border-radius: 50%;
 }
 
@@ -410,31 +410,31 @@
 }
 
 .cd-success-icon-wrap {
-  background: rgba(5, 150, 105, 0.15);
-  border: 3px solid #047857;
+  background: color-mix(in srgb, var(--accent-emerald) 15%, transparent);
+  border: 3px solid var(--text-success);
   border-radius: 50%;
   padding: 1.5rem;
-  color: #047857;
+  color: var(--text-success);
   margin-bottom: 1.5rem;
 }
 
 .cd-success-title {
   font-size: 2.8rem;
   font-weight: 700;
-  color: #047857;
+  color: var(--text-success);
   margin: 0 0 0.5rem 0;
 }
 
 .cd-success-sub {
-  color: #334155;
+  color: var(--text-secondary);
   font-size: 1.35rem;
   font-weight: 700;
   margin: 0 0 2rem 0;
 }
 
 .cd-success-card {
-  background: #ffffff;
-  border: 2px solid #cbd5e1;
+  background: var(--bg-card);
+  border: 2px solid var(--border-subtle);
   border-radius: 18px;
   padding: 1.75rem;
   width: 100%;
@@ -450,19 +450,19 @@
   justify-content: space-between;
   align-items: center;
   font-size: 1.2rem;
-  color: #475569;
+  color: var(--text-secondary);
   font-weight: 700;
 }
 
 .cd-success-row strong {
-  color: #0f172a;
+  color: var(--text-primary);
   font-size: 1.4rem;
   font-weight: 700;
 }
 
 .cd-badge-green {
-  background: rgba(5, 150, 105, 0.15);
-  color: #047857;
+  background: color-mix(in srgb, var(--accent-emerald) 15%, transparent);
+  color: var(--text-success);
   padding: 0.25rem 0.75rem;
   border-radius: 8px;
   font-weight: 700;
@@ -470,7 +470,7 @@
 }
 
 .cd-countdown-text {
-  color: #475569;
+  color: var(--text-secondary);
   font-size: 1.1rem;
   font-weight: 700;
 }

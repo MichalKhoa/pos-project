@@ -61,6 +61,7 @@ function Navbar({
   // Apply saved theme to html root element (switch lives in Settings > Layout)
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', localStorage.getItem('pos_theme') || 'light');
+    if (localStorage.getItem('pos_palette') === 'warm') document.documentElement.setAttribute('data-palette', 'warm');
   }, []);
 
   // Periodically check backend latency

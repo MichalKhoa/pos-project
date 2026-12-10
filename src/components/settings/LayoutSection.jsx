@@ -15,12 +15,19 @@ export default function LayoutSection({
   onSaveStoreConfig
 }) {
   const [darkMode, setDarkMode] = useState(() => (localStorage.getItem('pos_theme') || 'light') === 'dark');
+  const [warmPalette, setWarmPalette] = useState(() => localStorage.getItem('pos_palette') === 'warm');
   const [soundOn, setSoundOn] = useState(() => soundFx.isSoundEnabled());
   const toggleDark = checked => {
     const next = checked ? 'dark' : 'light';
     document.documentElement.setAttribute('data-theme', next);
     localStorage.setItem('pos_theme', next);
     setDarkMode(checked);
+  };
+  const toggleWarm = checked => {
+    if (checked) document.documentElement.setAttribute('data-palette', 'warm');
+    else document.documentElement.removeAttribute('data-palette');
+    localStorage.setItem('pos_palette', checked ? 'warm' : 'classic');
+    setWarmPalette(checked);
   };
   const toggleSound = checked => {
     soundFx.setSoundEnabled(checked);
@@ -204,6 +211,18 @@ export default function LayoutSection({
 
           <label className="settings-switch-toggle">
             <input type="checkbox" checked={darkMode} onChange={e => toggleDark(e.target.checked)} />
+            <span className="settings-switch-slider" />
+          </label>
+        </div>
+
+        <div className="settings-toggle-row">
+          <div className="settings-toggle-label-wrap">
+            <span className="settings-toggle-title">{t('settings.warm_palette_label') || 'Teplé barvy'}</span>
+            <span className="settings-toggle-subtitle">{t('settings.warm_palette_desc') || 'Měkké, teplé barvy místo bílé a modrošedé. Platí jen na tomto počítači.'}</span>
+          </div>
+
+          <label className="settings-switch-toggle">
+            <input type="checkbox" checked={warmPalette} onChange={e => toggleWarm(e.target.checked)} />
             <span className="settings-switch-slider" />
           </label>
         </div>

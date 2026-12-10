@@ -86,11 +86,11 @@
 }
 
 .settings-sidebar-btn.active {
-  background: rgba(59, 130, 246, 0.12);
+  background: color-mix(in srgb, var(--accent-blue) 12%, transparent);
   color: var(--accent-blue);
-  border-color: rgba(59, 130, 246, 0.4);
+  border-color: color-mix(in srgb, var(--accent-blue) 40%, transparent);
   font-weight: 700;
-  box-shadow: 0 1px 4px rgba(59, 130, 246, 0.1);
+  box-shadow: 0 1px 4px color-mix(in srgb, var(--accent-blue) 10%, transparent);
 }
 
 .settings-sidebar-icon {
@@ -167,9 +167,9 @@
   border-radius: 999px;
   font-size: 0.82rem;
   font-weight: 700;
-  background: rgba(16, 185, 129, 0.15);
+  background: color-mix(in srgb, var(--accent-emerald) 15%, transparent);
   color: var(--text-success);
-  border: 1px solid rgba(16, 185, 129, 0.35);
+  border: 1px solid color-mix(in srgb, var(--accent-emerald) 35%, transparent);
   animation: settingsFadeIn 0.2s ease;
   white-space: nowrap;
 }
@@ -206,7 +206,7 @@
   display: flex;
   flex-direction: column;
   gap: 1rem;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+  box-shadow: 0 1px 3px rgb(var(--shadow-rgb) / 0.03);
 }
 
 .settings-section-header {
@@ -276,7 +276,7 @@
 
 .settings-input:focus {
   border-color: var(--accent-blue);
-  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent-blue) 20%, transparent);
 }
 
 .settings-input::placeholder {
@@ -323,7 +323,7 @@
   background: var(--accent-blue);
   color: #ffffff;
   font-weight: 700;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+  box-shadow: 0 1px 3px rgb(var(--shadow-rgb) / 0.12);
 }
 
 .settings-segmented-group.compact {
@@ -406,7 +406,7 @@
   background: var(--accent-blue);
   color: #ffffff;
   border-color: var(--accent-blue);
-  box-shadow: 0 1px 3px rgba(37, 99, 235, 0.25);
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--accent-blue) 25%, transparent);
 }
 
 .receipt-preview-chip.active-danger {
@@ -479,7 +479,7 @@
   background-color: #ffffff;
   transition: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
   border-radius: 50%;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  box-shadow: 0 1px 3px rgb(var(--shadow-rgb) / 0.25);
 }
 
 .settings-switch-toggle input:checked + .settings-switch-slider {
@@ -558,7 +558,7 @@
   font-family: 'Courier New', Courier, monospace;
   font-size: 13.12px;
   line-height: 1.35;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.22);
+  box-shadow: 0 4px 20px rgb(var(--shadow-rgb) / 0.22);
   box-sizing: border-box;
   position: relative;
   user-select: none;
@@ -696,15 +696,15 @@
 }
 
 .diag-pill-success {
-  background: rgba(16, 185, 129, 0.12);
+  background: color-mix(in srgb, var(--accent-emerald) 12%, transparent);
   color: var(--text-success);
-  border: 1px solid rgba(16, 185, 129, 0.3);
+  border: 1px solid color-mix(in srgb, var(--accent-emerald) 30%, transparent);
 }
 
 .diag-pill-warning {
-  background: rgba(245, 158, 11, 0.12);
+  background: color-mix(in srgb, var(--accent-amber) 12%, transparent);
   color: var(--text-warning);
-  border: 1px solid rgba(245, 158, 11, 0.3);
+  border: 1px solid color-mix(in srgb, var(--accent-amber) 30%, transparent);
 }
 
 .diag-pill-neutral {
@@ -792,8 +792,8 @@
   width: 72px;
   height: 72px;
   border-radius: 50%;
-  background: rgba(245, 158, 11, 0.12);
-  border: 1px solid rgba(245, 158, 11, 0.35);
+  background: color-mix(in srgb, var(--accent-amber) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent-amber) 35%, transparent);
   display: flex;
   align-items: center;
   justify-content: center;

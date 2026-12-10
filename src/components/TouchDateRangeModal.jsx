@@ -149,10 +149,10 @@ export default function TouchDateRangeModal({
     }
     if (isInRange) {
       return {
-        background: 'rgba(59, 130, 246, 0.12)',
+        background: 'color-mix(in srgb, var(--accent-blue) 12%, transparent)',
         color: 'var(--accent-blue)',
         fontWeight: '700',
-        border: '1px solid rgba(59, 130, 246, 0.35)',
+        border: '1px solid color-mix(in srgb, var(--accent-blue) 35%, transparent)',
         borderRadius: '0px'
       };
     }
@@ -195,7 +195,7 @@ export default function TouchDateRangeModal({
         left: 0,
         right: 0,
         bottom: 0,
-        background: 'rgba(0, 0, 0, 0.65)',
+        background: 'rgb(var(--shadow-rgb) / 0.65)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
@@ -564,7 +564,7 @@ export default function TouchDateRangeModal({
         {/* Bottom Actions & Selected Range Display */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem', borderTop: '1px solid var(--border-color)', paddingTop: '1.1rem' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', fontSize: '0.95rem', fontWeight: '700' }}>
-            <span style={{ color: 'var(--accent-emerald)', background: 'rgba(16, 185, 129, 0.12)', padding: '0.4rem 0.75rem', borderRadius: '6px', border: '1px solid var(--accent-emerald)' }}>
+            <span style={{ color: 'var(--accent-emerald)', background: 'color-mix(in srgb, var(--accent-emerald) 12%, transparent)', padding: '0.4rem 0.75rem', borderRadius: '6px', border: '1px solid var(--accent-emerald)' }}>
               OD: {formatIsoDisplay(startDateIso)}
             </span>
             <span style={{ color: 'var(--text-muted)' }}>➔</span>
