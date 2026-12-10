@@ -66,9 +66,9 @@
 }
 
 .stock-badge-low {
-  background: rgba(245, 158, 11, 0.15);
+  background: color-mix(in srgb, var(--accent-amber) 15%, transparent);
   color: var(--text-warning);
-  border: 1px solid rgba(245, 158, 11, 0.3);
+  border: 1px solid color-mix(in srgb, var(--accent-amber) 30%, transparent);
   font-weight: 700;
   border-radius: var(--radius-sm);
   padding: 0.2rem 0.5rem;
@@ -76,9 +76,9 @@
 }
 
 .stock-badge-out {
-  background: rgba(239, 68, 68, 0.15);
+  background: color-mix(in srgb, var(--accent-rose) 15%, transparent);
   color: var(--accent-rose);
-  border: 1px solid rgba(239, 68, 68, 0.3);
+  border: 1px solid color-mix(in srgb, var(--accent-rose) 30%, transparent);
   font-weight: 700;
   border-radius: var(--radius-sm);
   padding: 0.2rem 0.5rem;
@@ -86,9 +86,9 @@
 }
 
 .stock-badge-ok {
-  background: rgba(16, 185, 129, 0.15);
+  background: color-mix(in srgb, var(--accent-emerald) 15%, transparent);
   color: var(--text-success);
-  border: 1px solid rgba(16, 185, 129, 0.3);
+  border: 1px solid color-mix(in srgb, var(--accent-emerald) 30%, transparent);
   font-weight: 700;
   border-radius: var(--radius-sm);
   padding: 0.2rem 0.5rem;
@@ -428,15 +428,15 @@
 }
 
 .bar-emerald {
-  background: #059669;
+  background: var(--accent-emerald);
 }
 
 .bar-blue {
-  background: #2563eb;
+  background: var(--accent-blue);
 }
 
 .bar-indigo {
-  background: #4f46e5;
+  background: var(--accent-indigo);
 }
 
 @media (max-width: 960px) {

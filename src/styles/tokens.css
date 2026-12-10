@@ -28,6 +28,17 @@
   /* Text-safe shades (4.5:1 on white) */
   --text-success: #047857;
   --text-warning: #b45309;
+  --text-danger: #b91c1c;
+  --text-info: #1d4ed8;
+
+  /* RGB triplet behind translucent shadows and overlays: rgb(var(--shadow-rgb) / 0.2) */
+  --shadow-rgb: 15 23 42;
+
+  /* Dark panels that stay dark in both modes (customer display header and total box) */
+  --panel-dark: #0f172a;
+  --panel-dark-raised: #1e293b;
+  --panel-dark-border: #334155;
+  --panel-dark-text: #cbd5e1;
 
   /* Highlight Accent Tokens - Default: Graphite */
   --accent-highlight: #0f172a;
@@ -48,8 +59,69 @@
   --shadow-glow: none;
   --shadow-blue-glow: none;
 
-  --font-main: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-main: 'Inter Variable', 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --font-mono: var(--font-main);
+}
+
+/* ==========================================================================
+   Warm palette (data-palette="warm"). See docs/plans/WARM_THEME_PLAN.md.
+   Token names are kept for compatibility; in this palette --accent-blue is
+   terracotta, --accent-emerald is sage, --accent-rose is crimson and
+   --accent-purple is taupe. Order matters: warm light sits before the classic
+   dark block, warm dark (higher specificity) after it.
+   ========================================================================== */
+[data-palette='warm'] {
+  --shadow-rgb: 60 40 20;
+
+  --font-main: 'Source Sans 3 Variable', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+
+  --panel-dark: #2a2420;
+  --panel-dark-raised: #3a322b;
+  --panel-dark-border: #4a4036;
+  --panel-dark-text: #e6dccd;
+
+  /* flatter: smaller corners, cards separated by tone and hairline, not shadow */
+  --radius-lg: 8px;
+
+  --bg-main: #efe9df;
+  --bg-card: #fbf8f3;
+  --bg-card-hover: #f4efe6;
+  --bg-input: #f4efe6;
+  --bg-elevated: #fffdf9;
+  --border-color: #ddd4c5;
+  --border-subtle: #c9bda9;
+  --border-focus: #b4532a;
+
+  --text-primary: #2a2420;
+  --text-secondary: #5a4f45;
+  --text-muted: #6e6256;
+
+  --accent-blue: #b4532a;
+  --accent-blue-hover: #98431f;
+  --accent-emerald: #3f7a4f;
+  --accent-emerald-hover: #2f6a40;
+  --accent-amber: #a06512;
+  --accent-amber-hover: #8a550f;
+  --accent-rose: #b0233f;
+  --accent-rose-hover: #8f1c33;
+  --accent-purple: #6b5f53;
+  --accent-purple-hover: #51473d;
+  --accent-indigo: #7a5c8a;
+
+  --text-success: #2f6a40;
+  --text-warning: #8f5a0f;
+  --text-danger: #b0233f;
+  --text-info: #4a6078;
+
+  --accent-highlight: #2a2420;
+  --accent-highlight-hover: #3a322b;
+  --accent-highlight-text: #fbf8f3;
+
+  --shadow-sm: 0 1px 3px rgb(var(--shadow-rgb) / 0.06);
+  --shadow-md: 0 4px 16px rgb(var(--shadow-rgb) / 0.1);
+  --shadow-card-elevated: 0 1px 2px rgb(var(--shadow-rgb) / 0.05);
+  --shadow-key: 0 1px 0 #c9bda9, 0 1px 2px rgb(var(--shadow-rgb) / 0.07);
+  --shadow-key-pressed: inset 0 1px 2px rgb(var(--shadow-rgb) / 0.14);
 }
 
 [data-theme='dark'] {
@@ -80,6 +152,9 @@
 
   --text-success: #10b981;
   --text-warning: #f59e0b;
+  --text-danger: #f87171;
+  --text-info: #60a5fa;
+  --shadow-rgb: 0 0 0;
 
   /* Highlight Accent Tokens - Default: Graphite (Dark) */
   --accent-highlight: #f8fafc;
@@ -95,6 +170,50 @@
   --shadow-hero-glow: none;
   --shadow-glow: none;
   --shadow-blue-glow: none;
+}
+
+[data-palette='warm'][data-theme='dark'] {
+  --shadow-rgb: 0 0 0;
+
+  --bg-main: #1a1613;
+  --bg-card: #231e1a;
+  --bg-card-hover: #2d2722;
+  --bg-input: #1f1a16;
+  --bg-elevated: #2d2722;
+  --border-color: #3a322b;
+  --border-subtle: #4a4036;
+  --border-focus: #e07b4f;
+
+  --text-primary: #f3ece2;
+  --text-secondary: #cdbfae;
+  --text-muted: #a39583;
+
+  --accent-blue: #d4693f;
+  --accent-blue-hover: #bf5a33;
+  --accent-emerald: #4a9463;
+  --accent-emerald-hover: #3b7a50;
+  --accent-amber: #bd7f14;
+  --accent-amber-hover: #a86d0e;
+  --accent-rose: #d4574d;
+  --accent-rose-hover: #bd483f;
+  --accent-purple: #8a7c6b;
+  --accent-purple-hover: #a09282;
+  --accent-indigo: #9a78ab;
+
+  --text-success: #6fb585;
+  --text-warning: #e0a43c;
+  --text-danger: #e8776c;
+  --text-info: #7d96b8;
+
+  --accent-highlight: #f3ece2;
+  --accent-highlight-hover: #e6dccd;
+  --accent-highlight-text: #1a1613;
+
+  --shadow-sm: 0 1px 3px rgb(var(--shadow-rgb) / 0.3);
+  --shadow-md: 0 4px 16px rgb(var(--shadow-rgb) / 0.4);
+  --shadow-card-elevated: 0 4px 20px rgb(var(--shadow-rgb) / 0.45);
+  --shadow-key: 0 1px 0 #2d2722, 0 1px 2px rgb(var(--shadow-rgb) / 0.4);
+  --shadow-key-pressed: inset 0 1px 2px rgb(var(--shadow-rgb) / 0.5);
 }
 
 /* ==========================================================================
@@ -199,6 +318,92 @@
   --accent-highlight-hover: #4f46e5;
   --accent-highlight-text: #ffffff;
   --shadow-highlight-glow: none;
+}
+
+/* Warm palette accent overrides (after the classic ones so equal specificity
+   resolves to these; dark variants have higher specificity). */
+[data-palette='warm'][data-accent='charcoal'] {
+  --accent-highlight: #2a2420;
+  --accent-highlight-hover: #3a322b;
+  --accent-highlight-text: #fbf8f3;
+}
+
+[data-palette='warm'][data-accent='emerald'] {
+  --accent-highlight: #3f7a4f;
+  --accent-highlight-hover: #2f6a40;
+  --accent-highlight-text: #ffffff;
+}
+
+[data-palette='warm'][data-accent='blue'] {
+  --accent-highlight: #b4532a;
+  --accent-highlight-hover: #98431f;
+  --accent-highlight-text: #ffffff;
+}
+
+[data-palette='warm'][data-accent='amber'] {
+  --accent-highlight: #a06512;
+  --accent-highlight-hover: #8a550f;
+  --accent-highlight-text: #ffffff;
+}
+
+[data-palette='warm'][data-accent='rose'] {
+  --accent-highlight: #b0233f;
+  --accent-highlight-hover: #8f1c33;
+  --accent-highlight-text: #ffffff;
+}
+
+[data-palette='warm'][data-accent='purple'] {
+  --accent-highlight: #7a5c8a;
+  --accent-highlight-hover: #654a73;
+  --accent-highlight-text: #ffffff;
+}
+
+[data-palette='warm'][data-accent='indigo'] {
+  --accent-highlight: #4a6078;
+  --accent-highlight-hover: #3b4e63;
+  --accent-highlight-text: #ffffff;
+}
+
+[data-palette='warm'][data-theme='dark'][data-accent='charcoal'] {
+  --accent-highlight: #f3ece2;
+  --accent-highlight-hover: #e6dccd;
+  --accent-highlight-text: #1a1613;
+}
+
+[data-palette='warm'][data-theme='dark'][data-accent='emerald'] {
+  --accent-highlight: #4a9463;
+  --accent-highlight-hover: #3b7a50;
+  --accent-highlight-text: #ffffff;
+}
+
+[data-palette='warm'][data-theme='dark'][data-accent='blue'] {
+  --accent-highlight: #d4693f;
+  --accent-highlight-hover: #bf5a33;
+  --accent-highlight-text: #ffffff;
+}
+
+[data-palette='warm'][data-theme='dark'][data-accent='amber'] {
+  --accent-highlight: #bd7f14;
+  --accent-highlight-hover: #a86d0e;
+  --accent-highlight-text: #1a1613;
+}
+
+[data-palette='warm'][data-theme='dark'][data-accent='rose'] {
+  --accent-highlight: #d4574d;
+  --accent-highlight-hover: #bd483f;
+  --accent-highlight-text: #ffffff;
+}
+
+[data-palette='warm'][data-theme='dark'][data-accent='purple'] {
+  --accent-highlight: #9a78ab;
+  --accent-highlight-hover: #85639a;
+  --accent-highlight-text: #ffffff;
+}
+
+[data-palette='warm'][data-theme='dark'][data-accent='indigo'] {
+  --accent-highlight: #7d96b8;
+  --accent-highlight-hover: #6a83a6;
+  --accent-highlight-text: #1a1613;
 }
 
 /* Smooth theme transition */

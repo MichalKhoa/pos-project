@@ -5,11 +5,16 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>VoltFlow POS | Pokladní Systém</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="manifest" href="/manifest.json">
     <meta name="theme-color" content="#1e293b">
+    <script>
+      // Apply the saved theme and palette before React mounts so there is no flash of the other colors.
+      try {
+        var root = document.documentElement;
+        root.setAttribute('data-theme', localStorage.getItem('pos_theme') || 'light');
+        if (localStorage.getItem('pos_palette') === 'warm') root.setAttribute('data-palette', 'warm');
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>
