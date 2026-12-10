@@ -17,6 +17,14 @@
 - **Catalog & Keypad Workflow**: 4x4 numeric keypad with ± Vratka (return) toggle, quick Czech VAT selector (21%, 12%, 0%), product presets with category filtering, and instant barcode/SKU scanner capture.
 - **Thermal Receipt Preview & Auto-Print**: Top-mounted direct print actions, customizable margins, cut commands, and automatic printing on transaction completion.
 - **Multi-Language (i18n)**: Seamless instant switching between **Czech (cs)**, **Vietnamese (vi)**, and **English (en)**.
+- **Change Stays on Screen**: After a cash sale a large change card stays visible until the cashier taps it, adds the next item or switches tab.
+- **Per-PC Look & Size** (Settings > Layout): light, dark and an optional **warm palette** (Source Sans 3; classic Inter stays the default), text size 70–160 % and screen zoom 70–150 %. Fonts are bundled, so the app looks the same offline.
+- **Optional Features Off by Default** (Settings > Layout): stock, Pohoda export, price check (F2) and weighted items (kg/g, scale barcodes) are switches. Switched off, they disappear from the UI and the routes return 404 or sell pieces only.
+
+### 🖨️ Receipt Output
+- **Basic Receipt by Default**: Cashier name and branding lines print only when switched on in Settings.
+- **Printer Calibration** (Settings > Receipt): line spacing, feed after separators and item text size (normal or tall) tune the paper output to the printer in use.
+- **Slips**: Daily summary, cash movement slip and Z report print through the same calibrated path. A print error shows on screen with a safe reprint.
 
 ### 💳 Payments & Hardware Drivers
 - **Cash**: Instant change calculation and automated RJ11 cash drawer solenoid kick pulse via ESC/POS.
@@ -28,6 +36,8 @@
 ### 🇨🇿 Czech EET 2.0 Fiscalization
 - **Cryptographic Signing**: PKCS#12 (`.p12` / `.pfx`) certificate parsing, RSA-SHA256 PKP taxpayer signature computation, and SHA-1 BKP security code hashing.
 - **Resilient SOAP Dispatcher**: WS-Security 1.0 SOAP envelope transmission to Finanční správa ČR with automated background retry daemon for offline resilience.
+- **No Invented Fiscal Codes**: A sale is always saved. Without a valid certificate or answer it waits as "EET: čeká na odeslání" and is resent with the same message. A banner warns before the 48 h deadline.
+- **Certificate Auto-Renewal**: Production certificates renew themselves 21 days before expiry through the CA EET API (switch, last result and "Renew now" in the Technician tab). Playground certificates are static test files and cannot be renewed.
 
 ---
 
@@ -155,7 +165,9 @@ Once installed, use the following shortcuts depending on your setup:
      - **ESC/POS Thermal Printer**: Choose USB (Vendor/Product ID), Serial (COM Port, Baud Rate 9600/115200), or Network TCP/IP (`192.168.x.x:9100`).
      - **Cash Drawer**: Set RJ11 kick pulse pin (Pin 2 / Pin 5).
      - **ČSOB Card Terminal**: Enter Ingenico Move 3500 terminal IP address and port (default `20002`).
-     - **EET 2.0**: Upload `.p12`/`.pfx` certificate file, enter passphrase, and configure VAT ID (DIČ).
+     - **EET 2.0**: Upload `.p12`/`.pfx` certificate file, enter passphrase, and configure VAT ID (DIČ). For production, leave **auto-renew** on in the Technician tab.
+     - **Layout**: Theme, warm palette, text size, screen zoom and the optional feature switches (stock, Pohoda export, price check, weighted items).
+     - **Receipt**: Calibrate line spacing, separator feed and item text size on the real printer.
 
 3. **Customer Display Screen (Dual Monitor / Tablet)**:
    - On a secondary monitor attached to the POS PC, run:
@@ -187,9 +199,8 @@ pos-project-himmel/
 │   ├── components/                # Modular UI components (Cart, Keypad, Modals, Settings)
 │   ├── hooks/                     # Custom hooks (useCart, usePosCatalog, useUnsentSales, useTauri)
 │   ├── i18n/translations.js       # Localization dictionary (cs, vi, en)
+│   ├── styles/tokens.css          # Design tokens: light, dark, warm palette, accents
 │   └── utils/                     # Tax invariants, roundCZK, currency math
-├── backend_cloud/                 # Optional home-server API (staging, analytics, exports)
-├── web/                           # Optional remote owner dashboard (React + Router)
 ├── backend_cloud/                 # Optional home-server API (staging, analytics, exports)
 ├── web/                           # Optional remote owner dashboard (React + Router)
 ├── src-tauri/                     # Tauri v2 Desktop Wrapper
@@ -251,6 +262,8 @@ npm run build
 python -m unittest discover -s backend/tests -p "test_*.py"
 ```
 
+Current baseline: 686 frontend tests (84 files) and 564 backend tests pass; the linter reports no errors. Run the backend tests with the interpreter from `backend/venv` so the dependencies resolve.
+
 ---
 
 ## 📖 Additional Guides & Documentation
@@ -263,3 +276,4 @@ python -m unittest discover -s backend/tests -p "test_*.py"
 - [Database lifecycle and migrations](docs/ARCHITECTURE.md#44-database-lifecycle)
 - [EET 2.0 Legal & Cryptographic Specifications](docs/README.md)
 - [Security audit](docs/guides/SECURITY_AUDIT.md) and [audit findings](docs/audit/FINDINGS.md)
+- [Implementation plans](docs/plans/) (one per batch or feature, e.g. [EET certificate renewal](docs/plans/EET_CERT_RENEWAL_PLAN.md), [warm theme](docs/plans/WARM_THEME_PLAN.md), [feature toggles](docs/plans/FEATURE_TOGGLES_PLAN.md), [receipt calibration](docs/plans/RECEIPT_CALIBRATION_PLAN.md))

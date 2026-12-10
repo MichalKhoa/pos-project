@@ -394,6 +394,10 @@ flowchart TB
 | `src/i18n/` | cs, vi, en dictionary |
 | `src/styles/`, `*.css` | Vanilla CSS with design tokens (no Tailwind) |
 
+**Theming.** `src/styles/tokens.css` holds every token. `data-theme` (`light` or `dark`) and `data-palette="warm"` combine, so warm has its own light and dark values; no `data-palette` means the classic look. `data-accent` picks the highlight colour. `index.html` applies the saved choice (`pos_theme`, `pos_palette`) before React mounts, and `Navbar.jsx` re-applies it. Token names such as `--accent-blue` stay in the warm palette even though the colour differs. Fonts are bundled with `@fontsource-variable` (Inter for classic, Source Sans 3 for warm), so nothing loads from a CDN. Receipt preview, receipt HTML and barcode labels are black and white paper output and ignore the theme. Plan: `docs/plans/WARM_THEME_PLAN.md`.
+
+**Register feedback.** After a cash sale `CheckoutFlashBanner` shows a large change card with no timer. A tap, the next cart item or a tab switch clears it, and it hides while a `.modal-overlay` is open.
+
 ### 6.2 Client-side sale state
 
 A sale made on the register is kept locally until the server accepts it. `saleSync.js` defines the state.
@@ -539,6 +543,8 @@ Reference material for these lives in `docs/eet_docs/`, `docs/csob_docs/` and `d
 
 Printed-receipt calibration lives in `store_config.receipt_line_dots_a` / `receipt_line_dots_b` (ESC 3 n line pitch, defaults 28/21 dots), `receipt_separator_dots` (ESC J n after separators; NULL uses the `receipt_separator_spacing` preset) and `receipt_item_text_size` (normal or tall). Ranges sit in `RECEIPT_CALIBRATION_RANGES` (`escpos_service.py`) and `utils/receiptCalibration.js`; the config POST clamps them. Screen text size and zoom are per-PC localStorage values (`voltflow_text_scale`, `voltflow_screen_zoom`) set in Settings > Layout.
 
+The printed receipt carries the basics only: `store_config.receipt_show_cashier` and `receipt_show_branding` default to off (frontend names `receiptShowCashier` and `receiptShowBranding`; the config GET falls back to off, and both receipt renderers and `escpos_service.py` honour them). The QR block defaults to `none`.
+
 Optional features have `store_config` switches, all off by default and set in Settings > Layout: `inventory_enabled` (stock), `pohoda_export_enabled` (Pohoda button and route), `price_check_enabled` (price check button and F2) and `weighted_items_enabled` (kg/g units, weight entry and 28/29 scale barcodes; off means pieces only, and `utils/weightedItems.js` sells any stored kg preset as one piece). The QR email listener runs only when `BANK_EMAIL_USER` and `BANK_EMAIL_PASS` are set.
 
 ---
@@ -610,7 +616,7 @@ Build scripts live in `scripts/build/` (`build_standalone.*`, `build_windows_rel
 | Frontend tests (Vitest) | `npm run test` |
 | Frontend lint (Oxlint) | `npm run lint` |
 | Production build | `npm run build` |
-| Backend tests (unittest) | `python -m unittest discover -s backend/tests -p "test_*.py"` |
+| Backend tests (unittest) | `python -m unittest discover -s backend/tests -p "test_*.py"` (use `backend/venv`) |
 | Cloud backend tests | `backend_cloud/tests/` |
 
 Sale payload parity between client and server is covered by contract fixtures (`backend/tests/fixtures/sales/`, `test_sale_contract`).
