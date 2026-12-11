@@ -26,6 +26,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from database import engine, Base
 from migrations import run_schema_migrations
 from routers import sales, printer, display, payments, eet, catalog, updater, config, qr, system, cash, stock, reports
+from routers import help as help_router
 
 from paths import LOGS_DIR, get_dist_dir, IS_FROZEN, APP_DIR
 from logging.handlers import RotatingFileHandler
@@ -86,6 +87,17 @@ async def lifespan(app: FastAPI):
                 logger.warning(f"Could not auto-configure Windows printer in database: {e}")
 
         threading.Thread(target=_bg_printer_resolve, daemon=True, name="pos-printer-resolve").start()
+
+    # Help bot log: drop questions older than 90 days (rows marked 'gap' stay)
+    try:
+        from database import SessionLocal
+        from routers.help import purge_old_questions
+        with SessionLocal() as db:
+            purged = purge_old_questions(db)
+        if purged:
+            logger.info(f"Help log: purged {purged} old questions")
+    except Exception as e:
+        logger.warning(f"Help log purge failed: {e}")
 
     # 2. Periodic WAL Checkpoint daemon (every 15 minutes, checks shutdown event)
     def _wal_checkpoint_loop():
@@ -244,6 +256,7 @@ app.include_router(system.router)
 app.include_router(cash.router)
 app.include_router(stock.router)
 app.include_router(reports.router)
+app.include_router(help_router.router)
 
 
 # Single-Process Production Serving: Serve compiled React dist/ static assets dynamically

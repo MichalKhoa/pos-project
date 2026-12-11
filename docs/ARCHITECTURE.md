@@ -184,6 +184,7 @@ All routers sit under `/api/v1/...`.
 | `printer.py` | `/printer` | `GET /devices`, `POST /print`, `POST /open-drawer`, daily summary, label, write-off, inventory and tax report prints |
 | `display.py` | `/` | `WS /ws/customer-display`, `POST /display/broadcast` |
 | `reports.py` | `/reports` | tax statement and VAT overview (JSON and HTML) |
+| `help.py` | `/help` | help bot question log (`help_questions`, text only, 90-day purge at startup, reads need the admin check), shop keywords (`help_keywords`), AI usage count. Plan: `docs/plans/AI_HELPER_PLAN.md` |
 | `system.py` | `/system` | diagnostics, logs, DB vacuum, backup and restore, export bundle, Litestream and cloud-backup control, ARES company lookup, shutdown, staging sync |
 | `updater.py` | `/update` | `GET /status`, `POST /apply` |
 | `qr.py` | `/qr` | offline QR generation |
@@ -390,7 +391,8 @@ flowchart TB
 | `src/api/posApi.js` | Single HTTP client; every backend call goes through it |
 | `src/hooks/` | `useCart` (lines addressed by `lineId`, parked carts, undo toast), `usePosCatalog`, `useUnsentSales`, `useOfflineSync`, `usePosKeyboardShortcuts`, `useAutoLock`, `useTauri`, `useHelp` (guided help context and `useHelpSignals`) |
 | `src/components/` | Cart, keypad, payment panels, receipt, history, inventory, settings sections, modals |
-| `src/components/help/` | Guided help for the register, Vietnamese only: `HelpProvider` (runs lessons, mounted in `main.jsx`), `HelpButton` (navbar), `HelpDrawer` (lesson list), `CoachMark` (dim overlay with a hole, card, `placeCard.js`), `helpLabels.js` |
+| `src/components/help/` | Guided help for the register, Vietnamese only: `HelpProvider` (runs lessons, mounted in `main.jsx`), `HelpButton` (navbar), `HelpDrawer` (search box and lesson list; logs questions through `posApi.logHelpQuestion`), `CoachMark` (dim overlay with a hole, card, `placeCard.js`), `helpLabels.js` |
+| `src/data/helpKeywords.js`, `src/utils/helpSearch.js` | Keyword phrases per lesson and the rule-based matcher (accent-free, typo tolerant): returns a direct start, up to three choices, or nothing. Eval set: `src/__tests__/fixtures/help_eval.json` |
 | `src/data/helpLessons.js` | Lesson data (`vi` shown, `cs` for the owner only). Help text stays out of `translations.js`; `{{key}}` in a step resolves to the `translations.vi` button label. Target anchors are `data-tour="..."` attributes; `App` reports tab, cart and open modal through `useHelpSignals` so steps advance on real events (cart changed, modal open, tab open). 17 lessons in groups sell, closing, problems. `requires` is a config flag or an exact-value object (cash movement needs `registerLayout: 'three_column'`). Safety: a lesson never points at a final-confirm button (`FINAL_CONFIRM_ANCHORS`, scanned in `help_lessons.test.jsx`) and ends by closing the window it opened |
 | `src/utils/` | Money and VAT math (`tax.js`, `money.js`), sale payload (`buildSalePayload.js`), sync state (`saleSync.js`, `refundSync.js`), receipt HTML, barcode, storage wrapper |
 | `src/context/` | `StoreConfigContext` (store config), `ConfirmContext` (confirm dialogs) |
