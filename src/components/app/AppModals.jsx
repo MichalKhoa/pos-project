@@ -18,6 +18,9 @@ import CashDrawerMovementModal from '../cash/CashDrawerMovementModal';
 import ZReportModal from '../cash/ZReportModal';
 import WeightEntryModal from '../presets/WeightEntryModal';
 
+// The receipt after a sale closes itself when nobody touches it
+const RECEIPT_AUTO_CLOSE_MS = 20000;
+
 export default function AppModals({
   // Weight Entry Modal (Váhové zboží)
   weightModalPreset = null,
@@ -204,6 +207,7 @@ export default function AppModals({
           storeConfig={storeConfig}
           onClose={() => setCurrentReceiptData(null)}
           onNewSale={() => setCurrentReceiptData(null)}
+          autoCloseMs={RECEIPT_AUTO_CLOSE_MS}
         />
       )}
 
