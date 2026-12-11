@@ -115,7 +115,7 @@ export default function CashPaymentPanel({
             <span>{t('payment.banknotes') || 'České Bankovky'}</span>
           </div>
 
-          <div className="czech-banknotes-rack">
+          <div data-tour="cash-notes" className="czech-banknotes-rack">
             {CZECH_BANKNOTES.map(note => {
               const isExactMatch = tenderedVal === note.val;
               return (
@@ -227,7 +227,7 @@ export default function CashPaymentPanel({
 
       {/* 🌟 FULL-WIDTH HERO CHANGE DUE DISPLAY BANNER */}
       <div
-        className="payment-change-hero-banner"
+        data-tour="cash-change" className="payment-change-hero-banner"
         style={{
           background: (tenderedVal > 0 && changeDue < 0)
             ? 'rgba(244, 63, 94, 0.08)'

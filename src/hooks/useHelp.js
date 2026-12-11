@@ -40,6 +40,7 @@ export function useHelpSignals({ activeTab, setActiveTab, cartItems, modal, stor
 export function isStepDone(step, baseSig, signals) {
   const on = step.advanceOn;
   if (on === 'cartChanged') return signals.cartSig !== baseSig;
+  if (typeof on === 'string' && on.startsWith('tabOpen:')) return signals.activeTab === on.slice('tabOpen:'.length);
   if (typeof on === 'string' && on.startsWith('modalOpen:')) return signals.modal === on.slice('modalOpen:'.length);
   return false;
 }

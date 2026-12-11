@@ -125,7 +125,7 @@ export default function SalesLedgerTable({
                   const isSelected = selectedSaleId && (sale.id === selectedSaleId || sale.receiptNumber === selectedSaleId);
 
                   return (
-                    <tr
+                    <tr data-tour="history-row"
                       key={sale.id}
                       onClick={() => onSelectSale(normalizeSale(sale))}
                       style={{
@@ -216,6 +216,7 @@ export default function SalesLedgerTable({
                                 whiteSpace: 'nowrap',
                                 fontWeight: '700'
                               }}
+                              data-tour="history-refund"
                               onClick={(e) => {
                                 e.stopPropagation();
                                 onInitiateRefund(sale);

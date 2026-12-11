@@ -288,6 +288,7 @@ function ShiftStatsWidget({
                 {onOpenZReport && (
                   <button
                     type="button"
+                    data-tour="zreport-open"
                     onClick={onOpenZReport}
                     className="key-btn"
                     style={{
@@ -317,6 +318,7 @@ function ShiftStatsWidget({
                 {onPrintDailySummary && (
                   <button
                     type="button"
+                    data-tour="daily-summary-print"
                     onClick={onPrintDailySummary}
                     className="key-btn"
                     style={{
@@ -514,6 +516,7 @@ function ShiftStatsWidget({
               {onOpenZReport && (
                 <button
                   type="button"
+                  data-tour="zreport-open"
                   onClick={onOpenZReport}
                   className="key-btn"
                   style={{
@@ -542,6 +545,7 @@ function ShiftStatsWidget({
               {onPrintDailySummary && (
                 <button
                   type="button"
+                  data-tour="daily-summary-print"
                   onClick={onPrintDailySummary}
                   className="key-btn"
                   style={{

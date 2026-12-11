@@ -230,16 +230,24 @@ export default function App() {
     toggleAdminMode: handleToggleAdminMode
   } = useStoreConfig();
   const [paymentModalMethod, setPaymentModalMethod] = useState(null); // 'cash' | 'card' | 'split' | null
+  const [refundTargetSale, setRefundTargetSale] = useState(null);
   // Tell the guided help what is on screen so lessons advance on real events
   useHelpSignals({
     activeTab,
     setActiveTab,
     cartItems,
     storeConfig,
-    modal: paymentModalMethod ? 'payment' : isCustomItemModalOpen ? 'custom' : null
+    modal: paymentModalMethod ? 'payment'
+      : isCustomItemModalOpen ? 'custom'
+      : isDiscountModalOpen ? 'discount'
+      : refundTargetSale ? 'refund'
+      : isCashMovementModalOpen ? 'cash'
+      : isZReportModalOpen ? 'zreport'
+      : showShutdownModal ? 'shutdown'
+      : isParkedModalOpen ? 'parked'
+      : null
   });
   const [currentReceiptData, setCurrentReceiptData] = useState(null);
-  const [refundTargetSale, setRefundTargetSale] = useState(null);
 
   // Price Check Mode State (Kontrola ceny / Cenovka)
   const [isPriceCheckActive, setIsPriceCheckActive] = useState(false);

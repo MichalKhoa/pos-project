@@ -53,7 +53,7 @@ describe('help engine', () => {
     fireEvent.click(screen.getByText('tile'));
     fireEvent.click(screen.getByText('tile'));
     fireEvent.click(screen.getByText('pay'));
-    expect(text()).toContain('Bài này xong');
+    expect(text()).toContain('chưa thanh toán thật');
     fireEvent.click(screen.getByText('Xong'));
     expect(screen.queryByTestId('help-coach')).toBeNull();
   });
@@ -117,7 +117,8 @@ describe('help engine', () => {
     mount();
     fireEvent.click(screen.getByTestId('help-button'));
     expect(screen.getByText('Bán hàng')).toBeInTheDocument();
-    expect(screen.queryByText('Cuối ngày')).toBeNull(); // no lesson yet: group hidden
+    expect(screen.getByText('Cuối ngày')).toBeInTheDocument();
+    expect(screen.queryByText('Ngăn kéo tiền: thu chi')).toBeNull(); // 3-column only, hidden with the default layout
     fireEvent.click(screen.getByText('Bán một món hàng'));
     expect(screen.queryByTestId('help-drawer')).toBeNull();
     expect(text()).toContain('Chạm vào món hàng khách mua.');

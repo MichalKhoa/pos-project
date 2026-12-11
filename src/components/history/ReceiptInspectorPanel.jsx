@@ -184,6 +184,7 @@ export default function ReceiptInspectorPanel({
             cursor: 'pointer',
             whiteSpace: 'nowrap'
           }}
+          data-tour="receipt-print"
           onClick={handlePrint}
           disabled={isPrinting}
           title={t('history.print_title')}

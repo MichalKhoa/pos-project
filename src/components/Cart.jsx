@@ -195,7 +195,7 @@ function Cart({
           {parkedCartsCount > 0 && (
             <button
               type="button"
-              className="clear-cart-btn btn-restore"
+              data-tour="cart-parked-open" className="clear-cart-btn btn-restore"
               onClick={() => onOpenParkedModal && onOpenParkedModal()}
               title={t('parked_carts.restore_btn_title')}
             >
@@ -210,7 +210,7 @@ function Cart({
               {onParkCart && (
                 <button
                   type="button"
-                  className="clear-cart-btn btn-park is-icon"
+                  data-tour="cart-park" className="clear-cart-btn btn-park is-icon"
                   onClick={() => onParkCart()}
                   title={t('parked_carts.park_btn_title')}
                   aria-label={t('parked_carts.park_btn')}
@@ -222,7 +222,7 @@ function Cart({
               {/* Open Custom Discount Modal for Cart */}
               <button
                 type="button"
-                className={`clear-cart-btn is-icon ${cartDiscountPercent > 0 ? 'btn-active-discount' : ''}`}
+                data-tour="cart-discount" className={`clear-cart-btn is-icon ${cartDiscountPercent > 0 ? 'btn-active-discount' : ''}`}
                 onClick={() => onOpenCustomDiscount && onOpenCustomDiscount(null)}
                 title={t('cart.discount')}
                 aria-label={t('cart.discount')}
@@ -293,7 +293,7 @@ function Cart({
                 title={t('cart.edit_hint')}
               >
                 {/* Row 1 Top: Item Name & Action Buttons (Qty Stepper, Delete) */}
-                <div className="cart-item-row-top">
+                <div data-tour="cart-line" className="cart-item-row-top">
                   <div className="cart-item-name-group" style={{ flexWrap: 'wrap' }}>
                     <span className="cart-item-name-text">
                       {isItemReturn && (
@@ -446,7 +446,7 @@ function Cart({
 
           <button
             type="button"
-            className="pay-btn pay-btn-card"
+            data-tour="pay-card" className="pay-btn pay-btn-card"
             style={isRefundTransaction ? { background: 'var(--accent-rose)', color: '#ffffff' } : undefined}
             disabled={cartItems.length === 0}
             onClick={() => onOpenPayment('card')}
@@ -464,7 +464,7 @@ function Cart({
             {cartItems.length > 0 && (
               <button
                 type="button"
-                className="split-pay-btn"
+                data-tour="pay-split" className="split-pay-btn"
                 onClick={() => onOpenPayment('split')}
               >
                 <Split size={16} style={{ flexShrink: 0 }} />
@@ -475,7 +475,7 @@ function Cart({
             {onOpenCashDrawer && (
               <button
                 type="button"
-                className={`cart-drawer-btn ${cartItems.length > 0 ? 'is-compact' : ''}`}
+                data-tour="cart-drawer" className={`cart-drawer-btn ${cartItems.length > 0 ? 'is-compact' : ''}`}
                 onClick={onOpenCashDrawer}
                 title={t('cart.open_drawer')}
                 aria-label={t('cart.open_drawer')}

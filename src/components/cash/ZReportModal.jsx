@@ -186,6 +186,7 @@ export default function ZReportModal({
 
           <button
             type="button"
+            data-tour="zreport-close"
             className="close-modal-btn"
             onClick={onClose}
             disabled={isSubmitting}
@@ -394,7 +395,7 @@ export default function ZReportModal({
                   {t('z_report.actual_cash_label') || 'Zadaná hotovost v pokladně (Fyzický stav):'}
                 </label>
 
-                <div style={{
+                <div data-tour="zreport-count" style={{
                   background: 'var(--bg-input)',
                   border: '1.5px solid var(--border-focus)',
                   borderRadius: 'var(--radius-md)',
@@ -588,6 +589,7 @@ export default function ZReportModal({
 
               <button
                 type="button"
+                data-tour="zreport-confirm"
                 onClick={handleExecuteCloseShift}
                 disabled={!canClose}
                 style={{

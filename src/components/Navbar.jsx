@@ -303,7 +303,7 @@ function Navbar({
 
           <button type="button"
             ref={el => { tabRefs.current['history'] = el; }}
-            className={`nav-tab ${activeTab === 'history' ? 'active' : ''}`}
+            data-tour="nav-history" className={`nav-tab ${activeTab === 'history' ? 'active' : ''}`}
             onClick={() => setActiveTab('history')}
           >
             <History size={17} />
@@ -351,6 +351,7 @@ function Navbar({
           {/* Open Cash Drawer Button */}
           <button
             type="button"
+            data-tour="nav-drawer"
             className="nav-tool-btn"
             onClick={onOpenCashDrawer}
             title={t('nav.open_drawer') || 'Otevřít peněžní zásuvku'}
@@ -362,7 +363,7 @@ function Navbar({
           {/* Font Size Quick Cycle Button */}
           <button
             type="button"
-            className="nav-tool-btn nav-font-size-btn"
+            data-tour="nav-font-size" className="nav-tool-btn nav-font-size-btn"
             onClick={cycleFontSize}
             title={`${t('nav.font_size_cycle') || 'Velikost písma'}: ${FONT_SIZE_LABELS[fontSize] || 'M'}`}
             aria-label={`${t('nav.font_size_cycle') || 'Velikost písma'}: ${FONT_SIZE_LABELS[fontSize] || 'M'}`}
@@ -375,6 +376,7 @@ function Navbar({
           {onPrintDailySummary && (
             <button
               type="button"
+              data-tour="daily-summary-print"
               className="nav-tool-btn"
               onClick={onPrintDailySummary}
               title={t('nav.print_daily_summary') || 'Vytisknout denní tržbu na tiskárnu a otevřít zásuvku'}
@@ -437,7 +439,7 @@ function Navbar({
           {/* Turn Off / Shutdown Button */}
           <button
             type="button"
-            className="nav-tool-btn btn-power"
+            data-tour="nav-shutdown" className="nav-tool-btn btn-power"
             onClick={onOpenShutdownModal}
             title={t('nav.shutdown') || 'Ukončit směnu a vypnout pokladní systém'}
             aria-label={t('nav.shutdown') || 'Ukončit směnu a vypnout pokladní systém'}

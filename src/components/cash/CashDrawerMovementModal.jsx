@@ -274,7 +274,7 @@ export default function CashDrawerMovementModal({
           </div>
 
           <button
-            type="button"
+            data-tour="cash-close" type="button"
             onClick={onClose}
             disabled={isSubmitting}
             style={{
@@ -299,7 +299,7 @@ export default function CashDrawerMovementModal({
         {/* After a save the form is locked: the movement is recorded, only the slip can be printed again. */}
         <fieldset disabled={!!savedSlip} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
         {/* Movement Type Switcher (3 Pills) */}
-        <div style={{
+        <div data-tour="cash-types" style={{
           display: 'grid',
           gridTemplateColumns: 'repeat(3, 1fr)',
           gap: '0.45rem',
@@ -403,7 +403,7 @@ export default function CashDrawerMovementModal({
         </div>
 
         {/* Amount Big Display */}
-        <div style={{
+        <div data-tour="cash-amount" style={{
           background: 'rgba(0, 0, 0, 0.35)',
           border: `1px solid ${isValid ? activeCfg.color : 'var(--border-color)'}`,
           borderRadius: 'var(--radius-md, 10px)',
@@ -559,6 +559,7 @@ export default function CashDrawerMovementModal({
 
           <button
             type="button"
+            data-tour="cash-submit"
             onClick={savedSlip ? handlePrintAgain : handleSubmit}
             disabled={!isValid || isSubmitting}
             style={{

@@ -87,7 +87,7 @@ export default function ShutdownModal({ pendingCount, onClose }) {
 
         <div className="modal-footer footer-split">
           <button type="button"
-            className="btn btn-secondary"
+            data-tour="shutdown-cancel" className="btn btn-secondary"
             onClick={onClose}
             disabled={isShuttingDown}
             style={{
@@ -105,7 +105,7 @@ export default function ShutdownModal({ pendingCount, onClose }) {
           </button>
 
           <button type="button"
-            className="btn"
+            data-tour="shutdown-confirm" className="btn"
             onClick={handleConfirmShutdown}
             disabled={isShuttingDown}
             style={{

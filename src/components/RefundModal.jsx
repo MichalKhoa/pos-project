@@ -157,7 +157,7 @@ export default function RefundModal({ sale, storeConfig = null, onClose, onConfi
             <RotateCcw size={22} />
             <span>{t('refund.title')}</span>
           </div>
-          <button type="button" className="close-modal-btn" onClick={onClose}>✕</button>
+          <button data-tour="refund-close" type="button" className="close-modal-btn" onClick={onClose}>✕</button>
         </div>
 
         {/* Modal Body */}
@@ -281,7 +281,7 @@ export default function RefundModal({ sale, storeConfig = null, onClose, onConfi
               borderRadius: 'var(--radius-md)',
               background: 'var(--bg-card)'
             }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.85rem' }}>
+              <table data-tour="refund-items" style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.85rem' }}>
                 <thead>
                   <tr style={{ background: 'var(--bg-input)', borderBottom: '1px solid var(--border-color)', textAlign: 'left' }}>
                     <th style={{ padding: '0.6rem 0.8rem' }}>{t('presets.col_name')}</th>
@@ -422,6 +422,7 @@ export default function RefundModal({ sale, storeConfig = null, onClose, onConfi
                 {t('refund.reason')}:
               </label>
               <select
+                data-tour="refund-reason"
                 className="form-input"
                 style={{ width: '100%', height: '42px', marginBottom: selectedReasonPreset === 'Jiné (vlastní popis)' ? '0.5rem' : '0' }}
                 value={selectedReasonPreset}
@@ -447,7 +448,7 @@ export default function RefundModal({ sale, storeConfig = null, onClose, onConfi
               <label className="form-label" style={{ fontWeight: '700', marginBottom: '0.4rem', display: 'block' }}>
                 {t('refund.return_method')}:
               </label>
-              <div style={{ display: 'flex', gap: '0.5rem' }}>
+              <div data-tour="refund-method" style={{ display: 'flex', gap: '0.5rem' }}>
                 <button
                   type="button"
                   className={`btn ${refundPaymentMethod === 'cash' ? 'btn-primary' : 'btn-outline'}`}
@@ -536,6 +537,7 @@ export default function RefundModal({ sale, storeConfig = null, onClose, onConfi
                 borderColor: 'var(--accent-rose)',
                 gap: '0.5rem'
               }}
+              data-tour="refund-confirm"
               onClick={handleConfirm}
               disabled={returnedItems.length === 0 || isFullyRefundedAlready}
             >
