@@ -11,6 +11,7 @@ import { useCart } from './hooks/useCart';
 import { usePosKeyboardShortcuts } from './hooks/usePosKeyboardShortcuts';
 import { useAutoLock } from './hooks/useAutoLock';
 import { useOfflineSync } from './hooks/useOfflineSync';
+import { useExitGuard } from './hooks/useExitGuard';
 import EetDeadlineBanner from './components/EetDeadlineBanner';
 import EetCertBanner from './components/EetCertBanner';
 import { useUnsentSales } from './hooks/useUnsentSales';
@@ -315,14 +316,22 @@ export default function App() {
   // Test Sales Management
 
   const handleDeleteSale = async (saleId) => {
-    if (await askConfirm({ message: t('dialogs.delete_sale'), danger: true, confirmLabel: t('dialogs.delete_button') })) {
+    // A sale the server does not have is lost for good when deleted: say so
+    const isUnsent = unsentSales.some(s => s.id === saleId);
+    if (await askConfirm({ message: t(isUnsent ? 'dialogs.delete_unsent_sale' : 'dialogs.delete_sale'), danger: true, confirmLabel: t('dialogs.delete_button') })) {
       setSalesHistory(prev => prev.filter(s => s.id !== saleId));
       await deleteSaleBackend(saleId);
     }
   };
 
   const handleClearAllTestSales = async () => {
-    if (await askConfirm({ message: t('dialogs.purge_sales'), danger: true, typeWord: t('dialogs.type_word_delete'), confirmLabel: t('dialogs.delete_button') })) {
+    const purgeMessage = unsentSummary.count > 0
+      ? t('dialogs.purge_sales_unsent', {
+        n: unsentSummary.count,
+        amount: unsentSummary.amount.toLocaleString('cs-CZ', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+      })
+      : t('dialogs.purge_sales');
+    if (await askConfirm({ message: purgeMessage, danger: true, typeWord: t('dialogs.type_word_delete'), confirmLabel: t('dialogs.delete_button') })) {
       setSalesHistory([]);
       await purgeAllSalesBackend();
     }
@@ -607,10 +616,10 @@ export default function App() {
     return result;
   };
 
-  // Warn before closing window if cart has active items
+  // Warn before closing window if cart has active items or sales are unsent
   useEffect(() => {
     const handleBeforeUnload = (e) => {
-      if (cartItems && cartItems.length > 0) {
+      if ((cartItems && cartItems.length > 0) || unsentCount > 0) {
         e.preventDefault();
         e.returnValue = '';
       }
@@ -620,7 +629,7 @@ export default function App() {
     return () => {
       window.removeEventListener('beforeunload', handleBeforeUnload);
     };
-  }, [cartItems]);
+  }, [cartItems, unsentCount]);
 
   // Cart operations
   const handleAddToCart = useCallback((item, customQty = null) => {
@@ -984,6 +993,7 @@ export default function App() {
   const handleCloseUnsentModal = useCallback(() => setShowUnsentModal(false), []);
   const handleOpenSyncModal = useCallback(() => setShowSyncModal(true), [setShowSyncModal]);
   const handleOpenShutdownModal = useCallback(() => setShowShutdownModal(true), []);
+  const { confirmShutdown, cancelShutdown } = useExitGuard({ unsentCount, onNeedConfirm: handleOpenShutdownModal });
   const handleOpenCalendarModal = useCallback(() => setIsCalendarModalOpen(true), []);
   // No lock without a PIN to unlock it (Batch G: the lock screen is a switch, off by default).
   const handleLockApp = useCallback(() => {
@@ -1248,6 +1258,9 @@ export default function App() {
         isFlushingUnsent={isFlushingUnsent}
         onSendUnsent={handleSendUnsent}
         onCloseUnsent={handleCloseUnsentModal}
+        onOpenUnsent={handleOpenUnsentModal}
+        onShutdownConfirmed={confirmShutdown}
+        onShutdownCancelled={cancelShutdown}
         showSyncModal={showSyncModal}
         pendingSyncCount={pendingSyncCount}
         isSyncingQueue={isSyncingQueue}

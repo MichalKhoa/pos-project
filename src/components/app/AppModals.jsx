@@ -75,6 +75,9 @@ export default function AppModals({
   isFlushingUnsent = false,
   onSendUnsent = null,
   onCloseUnsent = null,
+  onOpenUnsent = null,
+  onShutdownConfirmed = null,
+  onShutdownCancelled = null,
 
   // Sync Modal
   showSyncModal,
@@ -229,7 +232,17 @@ export default function AppModals({
       {showShutdownModal && (
         <ShutdownModal
           pendingCount={pendingSyncCount}
-          onClose={() => setShowShutdownModal(false)}
+          unsent={unsentSummary}
+          onConfirmed={onShutdownConfirmed}
+          onOpenUnsent={() => {
+            setShowShutdownModal(false);
+            if (onShutdownCancelled) onShutdownCancelled();
+            if (onOpenUnsent) onOpenUnsent();
+          }}
+          onClose={() => {
+            setShowShutdownModal(false);
+            if (onShutdownCancelled) onShutdownCancelled();
+          }}
         />
       )}
 

@@ -3,13 +3,16 @@ import { Power, AlertTriangle, CheckCircle, X, LogOut } from 'lucide-react';
 import { shutdownBackend } from '../api/posApi';
 import { useTranslation } from '../i18n/LanguageContext.jsx';
 
-export default function ShutdownModal({ pendingCount, onClose }) {
+export default function ShutdownModal({ pendingCount, unsent = null, onOpenUnsent, onConfirmed, onClose }) {
   const { t } = useTranslation();
   const [isShuttingDown, setIsShuttingDown] = useState(false);
   const [isDone, setIsDone] = useState(false);
+  const [ackUnsent, setAckUnsent] = useState(false);
+  const hasUnsent = Boolean(unsent) && unsent.count > 0;
 
   const handleConfirmShutdown = () => {
     setIsShuttingDown(true);
+    if (onConfirmed) onConfirmed();
     // Non-blocking fire-and-forget request to backend
     shutdownBackend().catch(err => console.warn('Shutdown dispatched:', err));
 
@@ -32,7 +35,7 @@ export default function ShutdownModal({ pendingCount, onClose }) {
             {t('shutdown.done_title')}
           </h2>
           <p style={{ color: 'var(--text-secondary)', fontSize: '0.95rem', lineHeight: '1.5', margin: 0 }}>
-            {t('shutdown.done_text')}
+            {hasUnsent ? t('shutdown.done_text_unsent') : t('shutdown.done_text')}
           </p>
         </div>
       </div>
@@ -64,6 +67,41 @@ export default function ShutdownModal({ pendingCount, onClose }) {
               {t('shutdown.confirm_before')}<strong>{t('shutdown.confirm_bold')}</strong>{t('shutdown.confirm_after')}
             </p>
           </div>
+
+          {hasUnsent && (
+            <div role="alert" style={{
+              background: 'rgba(239, 68, 68, 0.15)',
+              border: '1px solid var(--accent-red)',
+              borderRadius: 'var(--radius-md)',
+              padding: '0.85rem 1rem',
+              color: 'var(--text-primary)',
+              fontSize: '0.9rem',
+              fontWeight: '700'
+            }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                <AlertTriangle size={20} style={{ flexShrink: 0, color: 'var(--accent-red)' }} />
+                <span>
+                  {t('shutdown.unsent_warning', {
+                    n: unsent.count,
+                    amount: unsent.amount.toLocaleString('cs-CZ', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+                  })}
+                </span>
+              </div>
+              <button type="button" className="btn btn-secondary" onClick={onOpenUnsent}
+                style={{ minHeight: '44px', marginTop: '0.6rem' }}>
+                {t('shutdown.unsent_list')}
+              </button>
+              <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginTop: '0.5rem', minHeight: '44px', cursor: 'pointer' }}>
+                <input
+                  type="checkbox"
+                  checked={ackUnsent}
+                  onChange={(e) => setAckUnsent(e.target.checked)}
+                  style={{ width: '22px', height: '22px' }}
+                />
+                <span>{t('shutdown.unsent_ack')}</span>
+              </label>
+            </div>
+          )}
 
           {pendingCount > 0 && (
             <div style={{
@@ -107,7 +145,7 @@ export default function ShutdownModal({ pendingCount, onClose }) {
           <button type="button"
             data-tour="shutdown-confirm" className="btn"
             onClick={handleConfirmShutdown}
-            disabled={isShuttingDown}
+            disabled={isShuttingDown || (hasUnsent && !ackUnsent)}
             style={{
               flex: 1,
               padding: '0.85rem 1rem',
