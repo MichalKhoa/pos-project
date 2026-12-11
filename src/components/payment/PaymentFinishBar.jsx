@@ -21,7 +21,7 @@ export default function PaymentFinishBar({
       {terminalAction?.enabled && (
         <button
           type="button"
-          className="pay-btn pay-btn-card payment-finish-terminal"
+          data-tour="pay-finish-terminal" className="pay-btn pay-btn-card payment-finish-terminal"
           disabled={terminalAction.loading}
           onClick={terminalAction.onPay}
         >
@@ -32,7 +32,7 @@ export default function PaymentFinishBar({
 
       <button
         type="button"
-        className="pay-btn payment-finish-secondary"
+        data-tour="pay-finish-noprint" className="pay-btn payment-finish-secondary"
         disabled={disabled}
         onClick={() => handleComplete(false)}
         title={t('payment.finish_no_print') || 'Dokončit bez tisku'}
@@ -43,7 +43,7 @@ export default function PaymentFinishBar({
 
       <button
         type="button"
-        className={`pay-btn ${primaryClassName} payment-finish-primary`}
+        data-tour="pay-finish-print" className={`pay-btn ${primaryClassName} payment-finish-primary`}
         disabled={disabled}
         onClick={() => handleComplete(true)}
         title={t('payment.finish_with_print') || 'Dokončit a vytisknout'}

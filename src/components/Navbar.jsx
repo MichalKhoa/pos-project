@@ -6,6 +6,7 @@ import { useStoreConfig } from '../context/StoreConfigContext.jsx';
 import LanguageSelector from './LanguageSelector.jsx';
 import CashDrawerIcon from './CashDrawerIcon';
 import { getApiHost } from '../api/posApi';
+import HelpButton from './help/HelpButton.jsx';
 
 const FONT_SIZE_LABELS = {
   sm: 'S',
@@ -61,6 +62,7 @@ function Navbar({
   // Apply saved theme to html root element (switch lives in Settings > Layout)
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', localStorage.getItem('pos_theme') || 'light');
+    if (localStorage.getItem('pos_palette') === 'warm') document.documentElement.setAttribute('data-palette', 'warm');
   }, []);
 
   // Periodically check backend latency
@@ -178,6 +180,7 @@ function Navbar({
     <header className={`navbar style-${navbarStyle}`}>
       {/* Left Island: Status & System Health */}
       <div className="nav-island-left">
+        <HelpButton />
         <div
           className="nav-status-indicator"
           title={isOnline ? (import.meta.env.DEV ? `Vývojový režim • Backend ${latency !== null ? latency : '--'} ms` : (storeConfig?.eetEnabled ? `EET 2.0 Online • Odezva: ${latency !== null ? latency : '--'} ms` : `Online • Odezva: ${latency !== null ? latency : '--'} ms`)) : (isConnecting ? t('settings.backend_connecting') : t('nav.offline'))}
@@ -204,8 +207,8 @@ function Navbar({
           <button type="button"
             className={`status-badge badge-pending-sync pulse-badge nav-badge-sync deadline-${deadlineLevel}`}
             onClick={onOpenSyncModal}
-            title="Klikněte pro odeslání neodeslaných účtenek na EET"
-            aria-label="Klikněte pro odeslání neodeslaných účtenek na EET"
+            title={t('nav.send_unsent_title')}
+            aria-label={t('nav.send_unsent_title')}
             style={deadlineLevel === 'critical' ? { background: 'var(--accent-red)', color: '#ffffff' } : undefined}
           >
             <AlertTriangle size={14} />
@@ -300,7 +303,7 @@ function Navbar({
 
           <button type="button"
             ref={el => { tabRefs.current['history'] = el; }}
-            className={`nav-tab ${activeTab === 'history' ? 'active' : ''}`}
+            data-tour="nav-history" className={`nav-tab ${activeTab === 'history' ? 'active' : ''}`}
             onClick={() => setActiveTab('history')}
           >
             <History size={17} />
@@ -348,6 +351,7 @@ function Navbar({
           {/* Open Cash Drawer Button */}
           <button
             type="button"
+            data-tour="nav-drawer"
             className="nav-tool-btn"
             onClick={onOpenCashDrawer}
             title={t('nav.open_drawer') || 'Otevřít peněžní zásuvku'}
@@ -359,7 +363,7 @@ function Navbar({
           {/* Font Size Quick Cycle Button */}
           <button
             type="button"
-            className="nav-tool-btn nav-font-size-btn"
+            data-tour="nav-font-size" className="nav-tool-btn nav-font-size-btn"
             onClick={cycleFontSize}
             title={`${t('nav.font_size_cycle') || 'Velikost písma'}: ${FONT_SIZE_LABELS[fontSize] || 'M'}`}
             aria-label={`${t('nav.font_size_cycle') || 'Velikost písma'}: ${FONT_SIZE_LABELS[fontSize] || 'M'}`}
@@ -372,6 +376,7 @@ function Navbar({
           {onPrintDailySummary && (
             <button
               type="button"
+              data-tour="daily-summary-print"
               className="nav-tool-btn"
               onClick={onPrintDailySummary}
               title={t('nav.print_daily_summary') || 'Vytisknout denní tržbu na tiskárnu a otevřít zásuvku'}
@@ -414,8 +419,8 @@ function Navbar({
                 type="button"
                 className="nav-clock-chip"
                 onClick={onOpenCalendarModal}
-                title="Klikněte pro otevření kalendáře a přehledu tržeb"
-                aria-label="Klikněte pro otevření kalendáře a přehledu tržeb"
+                title={t('nav.calendar_title')}
+                aria-label={t('nav.calendar_title')}
               >
                 <Clock size={13} style={{ color: 'var(--accent-emerald)', flexShrink: 0 }} />
                 <span className="nav-clock-time">
@@ -434,7 +439,7 @@ function Navbar({
           {/* Turn Off / Shutdown Button */}
           <button
             type="button"
-            className="nav-tool-btn btn-power"
+            data-tour="nav-shutdown" className="nav-tool-btn btn-power"
             onClick={onOpenShutdownModal}
             title={t('nav.shutdown') || 'Ukončit směnu a vypnout pokladní systém'}
             aria-label={t('nav.shutdown') || 'Ukončit směnu a vypnout pokladní systém'}

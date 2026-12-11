@@ -23,7 +23,10 @@ export const translations = {
       open_drawer: "Otevřít zásuvku",
       print_daily_summary: "Vytisknout denní tržbu a otevřít zásuvku",
       font_size_cycle: "Velikost písma",
-      section_title: "Navigace"
+      section_title: "Navigace",
+      close_notice: "Zavřít oznámení",
+      send_unsent_title: "Klikněte pro odeslání neodeslaných účtenek na EET",
+      calendar_title: "Klikněte pro otevření kalendáře a přehledu tržeb"
     },
     cart: {
       title: "Nákupní košík",
@@ -75,7 +78,8 @@ export const translations = {
       note_placeholder: "Poznámka (např. Stůl 3, Pán v bundě)...",
       save_note: "Uložit",
       cancel: "Zrušit",
-      auto_parked_toast: "Předchozí nákup byl automaticky odložen"
+      auto_parked_toast: "Předchozí nákup byl automaticky odložen",
+      edit_note_title: "Kliknutím upravíte poznámku"
     },
     inspector: {
       title: "Úprava položky",
@@ -105,7 +109,9 @@ export const translations = {
       view_history: "Zobrazit dnešní účtenky",
       print_daily_summary: "Vytisknout denní tržbu",
       print_summary_tooltip: "Vytisknout souhrn dnešních tržeb na pokladní tiskárnu a otevřít zásuvku",
-      print_success: "Denní tržba vytištěna na tiskárně"
+      print_success: "Denní tržba vytištěna na tiskárně",
+      collapse: "Sbalit přehled směny",
+      expand: "Rozbalit přehled směny"
     },
     keypad: {
       backspace_title: "Smazat poslední znak (Backspace)",
@@ -230,7 +236,10 @@ export const translations = {
       manual_card_confirm: "Terminál potvrdil platbu {amount} Kč?",
       manual_card_yes: "Ano, zaplaceno",
       manual_card_no: "Ne",
-      scan_blocked: "Sken během platby ignorován. Částka ani košík se nezměnily."
+      scan_blocked: "Sken během platby ignorován. Částka ani košík se nezměnily.",
+      iban_missing: "Účet (IBAN) nenastaven",
+      iban_hint: "Pro vygenerování platebního QR kódu zadejte IBAN v Nastavení prodejny.",
+      auth_line: "Autorizační kód: {code} | Karta: {card}"
     },
     presets: {
       title: "Katalog položek",
@@ -319,6 +328,8 @@ export const translations = {
       delete_category: "Opravdu chcete smazat kategorii \"{name}\"? Položky v ní obsažené nebudou smazány.",
       delete_sale: "Opravdu chcete smazat tento testovací prodej? Tržby se okamžitě přepočítají.",
       purge_sales: "Opravdu chcete smazat VŠECHNY testovací prodeje? Všechny rozpracované účtenky budou vymazány.",
+      delete_unsent_sale: "Tento prodej není uložený na serveru. Po smazání bude ztracen a tržba zmizí. Opravdu smazat?",
+      purge_sales_unsent: "Pozor: {n} neuložených prodejů ({amount} Kč) není na serveru a smazáním budou ztraceny. Opravdu smazat VŠECHNY prodeje?",
       reset_data: "Opravdu chcete resetovat zálohy a vrátit výchozí nastavení?",
       delete_preset: "Opravdu chcete toto tlačítko smazat z katalogu?",
       delete_preset_named: "Opravdu chcete smazat {name}?",
@@ -536,7 +547,39 @@ export const translations = {
         fri: "Pátek",
         sat: "Sobota",
         sun: "Neděle"
-      }
+      },
+      per_page_option: "{n} účtenek",
+      no_transactions: "Nebyly nalezeny žádné transakce ve vybraném období.",
+      for_receipt: "K účtence: #{n}",
+      reason_line: "Důvod: {reason}",
+      badge_storno: "STORNO",
+      badge_refunded: "VRÁCENO",
+      badge_partial: "ČÁSTEČNĚ (-{amount} Kč)",
+      no_eet: "Bez EET",
+      eet_waiting: "EET Čeká",
+      refund_receipt_title: "Vystavit vratku / storno účtenky",
+      refund_items_title: "Vystavit storno / vratku položek",
+      detail: "Detail",
+      delete_test_title: "Smazat testovací prodej",
+      row_hint: "Kliknutím zobrazíte náhled vlevo",
+      shown_before: "Zobrazeno ",
+      shown_of: " z ",
+      shown_after: " účtenek",
+      page_first: "První stránka",
+      page_prev: "Předchozí stránka",
+      page_next: "Následující stránka",
+      page_last: "Poslední stránka",
+      page_of: "Stránka {page} z {total}",
+      status_valid: "Platná",
+      status_refunded: "Vráceno",
+      open_full: "Otevřít rozšířený náhled",
+      print_title: "Vytisknout účtenku na tiskárně",
+      last_7: "Posledních 7 dní",
+      last_30: "Posledních 30 dní",
+      last_month: "Minulý měsíc",
+      txn_badge: "{n} transakcí",
+      jump_date: "Přejít na přesné datum v kalendáři",
+      pick_date: "Výběr data"
     },
     analytics: {
       title: "Analytika & Přehled tržeb",
@@ -575,7 +618,18 @@ export const translations = {
       printing: "Probíhá tisk...",
       reprint: "Vytisknout účtenku",
       detail: "Rozšířený náhled",
-      title: "Daňový Doklad"
+      title: "Daňový Doklad",
+      printing_short: "Tisknu...",
+      print_invoice_thermo: "⚡ Tisk Faktury (Termo)",
+      print_direct: "⚡ Přímý Tisk Účtenky",
+      print_plain: "Tisk Účtenky",
+      new_sale: "Nový Prodej",
+      print_a4: "🖨️ Tisknout A4 Fakturu / Daňový doklad",
+      debug_title: "Otevřít systémové náhledové okno pro ladění a vývoj",
+      debug_label: "🐞 Náhled pro Vývoj (Debug Window)",
+      refund_doc: "STORNO DOKLAD / DOBROPIS",
+      invoice_no: "Faktura č. {n}",
+      sale_done: "Prodej Dokončen"
     },
     refund: {
       title: "Vratka / Storno Účtenky",
@@ -595,7 +649,16 @@ export const translations = {
       remaining_refundable: "Zbývá k vrácení: {qty} ks",
       return_all: "Vrátit vše",
       already_fully_refunded: "Všechny položky na této účtence již byly kompletně vráceny",
-      original_receipt_info: "Doklad #{receiptNumber} • {date} • Pokladník: {cashier} • Platba: {paymentMethod}"
+      original_receipt_info: "Doklad #{receiptNumber} • {date} • Pokladník: {cashier} • Platba: {paymentMethod}",
+      reason_damaged: "Vada / poškození zboží",
+      reason_gift: "Nevhodný dárkový předmět",
+      reason_pricing: "Chyba při markování",
+      reason_withdrawal: "Odstoupení od smlouvy",
+      reason_other: "Jiné (vlastní popis)",
+      reason_placeholder: "Specific reason...",
+      bought_left: "Zakoupeno / Zbývá",
+      to_refund: "K vrácení",
+      refunded_qty: "(vráceno {qty} ks)"
     },
     settings: {
       title: "Nastavení Pokladny & EET 2.0 Backend",
@@ -910,6 +973,8 @@ export const translations = {
       show_preset_vat_label: "Sazba DPH na tlačítkách sortimentu",
       dark_mode_label: "Tmavý režim",
       dark_mode_desc: "Tmavé pozadí obrazovky pokladny.",
+      warm_palette_label: "Teplé barvy",
+      warm_palette_desc: "Měkké, teplé barvy místo bílé a modrošedé. Platí jen na tomto počítači.",
       sound_label: "Zvuky",
       sound_desc: "Zvukové potvrzení stisku tlačítek a plateb.",
       show_preset_vat_desc: "Zobrazovat procento DPH na dlaždicích produktů. Vypněte pro neplátce DPH nebo pro čistší vzhled tlačítek.",
@@ -1310,7 +1375,9 @@ export const translations = {
       submit_movement: "Zaznamenat pohyb",
       success_movement: "Pohyb hotovosti byl úspěšně zaznamenán",
       current_balance: "Aktuální očekávaný stav",
-      cash_btn: "± Pokladna"
+      cash_btn: "± Pokladna",
+      shift_label: "Směna #{shift}",
+      saving: "Ukládám..."
     },
     lock_screen: {
       server_starting: "Server se spouští, zkouším znovu…",
@@ -1324,7 +1391,10 @@ export const translations = {
       recovery_error: "Záchranný kód se nepodařilo ověřit.",
       recovery_ok: "Hotovo. PIN i zamykání jsou vypnuté, nastavte je znovu v Nastavení.",
       pin_hint: "Zadejte PIN kód (4–8 číslic) pro odemčení",
-      confirm_pin: "Potvrdit ↵"
+      confirm_pin: "Potvrdit ↵",
+      wrong_pin: "Nesprávný PIN kód! ({n}/5 pokusů)",
+      locked: "Pokladna je uzamčena",
+      lockout: "Přístup pozastaven na {s} s z důvodu opakovaných pokusů"
     },
     refund_guard: {
       not_stored: "Prodej ještě není uložen na serveru. Počkejte na odeslání a zkuste storno znovu.",
@@ -1383,7 +1453,14 @@ export const translations = {
       print_only: "Jen vytisknout",
       print_failed: "Z-uzávěrka se nevytiskla",
       print_failed_hint: "Zkontrolujte tiskárnu a stiskněte Vytisknout znovu.",
-      close: "Zavřít"
+      close: "Zavřít",
+      shift_line: "Směna #{shift} (Z-Report #{seq})",
+      closed_printed: "Směna #{shift} byla uzavřena a doklad byl odeslán na tiskárnu.",
+      closed_plain: "Směna #{shift} byla uzavřena.",
+      expected_short: "Očekáváno:",
+      actual_short: "Skutečnost:",
+      diff_short: "Rozdíl:",
+      counted: "Fyzicky spočteno:"
     },
     stock_intake: {
       title: "Příjemka zboží (Příjem na sklad)",
@@ -1493,6 +1570,49 @@ export const translations = {
       dic: "DIČ (volitelné)",
       address: "Sídlo / Adresa odběratele",
       print_a4: "Tisknout A4 Fakturu / Daňový doklad"
+    },
+    shutdown: {
+      title: "Ukončení Směny & Vypnutí",
+      confirm_before: "Opravdu chcete ",
+      confirm_bold: "ukončit dnešní směnu",
+      confirm_after: " a vypnout pokladní systém?",
+      pending_before: "Upozornění: V paměti zůstává ",
+      pending_bold: "{n} neodeslaných tržeb (EET)",
+      pending_after: ". Doporučujeme je před vypnutím odeslat.",
+      keep_selling: "Pokračovat v prodeji",
+      confirm: "Ano, Vypnout Pokladnu",
+      shutting_down: "Vypínám...",
+      done_title: "Směna byla úspěšně ukončena!",
+      unsent_warning: "Pozor: {n} neuložených prodejů ({amount} Kč) není na serveru. Zákazník je již zaplatil.",
+      unsent_list: "Zobrazit seznam",
+      unsent_ack: "Rozumím, vypnout i s neuloženými prodeji",
+      done_text_unsent: "Neuložené prodeje zůstávají v této pokladně a odešlou se po příštím spuštění. Pokladní systém je vypnut.",
+      done_text: "Všechny prodeje byly uloženy. Pokladní systém je bezpečně vypnut. Můžete vypnout monitor."
+    },
+    toast: {
+      added: "Přidáno:",
+      removed: "Smazáno:",
+      undo: "ZPĚT"
+    },
+    pending_sync: {
+      title: "Neodeslané účtenky k evidenci (EET)",
+      heading: "Byla detekována konektivita / Neodeslané tržby",
+      body_before: "V lokální paměti registru zůstává ",
+      body_bold: "{n} neodeslaných účtenek",
+      body_after: " po předchozím výpadku internetu či napájení.",
+      law: "Dle zákona je nutné tržby evidované v offline režimu bezodkladně po obnovení spojení odeslat na Finanční správu ČR.",
+      snooze: "Připomenout za 5 minut",
+      sending: "Odesílám...",
+      sync_now: "Synchronizovat tržby nyní"
+    },
+    drawer: {
+      opening: "Otevírání peněžní zásuvky...",
+      opened: "Peněžní zásuvka byla úspěšně otevřena",
+      simulated: "Signál otevření peněžní zásuvky odeslán (simulace)",
+      failed: "Nepodařilo se uvolnit peněžní zásuvku",
+      error: "Chyba při otevírání zásuvky: {error}",
+      summary_printed: "✓ Denní tržba vytištěna ({amount} Kč)",
+      summary_failed: "Tisk denního přehledu se nezdařil (tiskárna offline)"
     }
   },
   vi: {
@@ -1519,7 +1639,10 @@ export const translations = {
       open_drawer: "Mở ngăn kéo",
       print_daily_summary: "In tổng kết ngày & mở ngăn kéo",
       font_size_cycle: "Cỡ chữ",
-      section_title: "Điều hướng"
+      section_title: "Điều hướng",
+      close_notice: "Đóng thông báo",
+      send_unsent_title: "Chạm để gửi các hóa đơn chưa gửi lên EET",
+      calendar_title: "Chạm để mở lịch và tổng quan doanh thu"
     },
     cart: {
       title: "Giỏ hàng",
@@ -1571,7 +1694,8 @@ export const translations = {
       note_placeholder: "Ghi chú (vd: Bàn 3, Khách áo khoác)...",
       save_note: "Lưu",
       cancel: "Hủy",
-      auto_parked_toast: "Đơn hàng trước đó đã được tự động tạm giữ"
+      auto_parked_toast: "Đơn hàng trước đó đã được tự động tạm giữ",
+      edit_note_title: "Chạm để sửa ghi chú"
     },
     inspector: {
       title: "Chỉnh sửa món",
@@ -1601,7 +1725,9 @@ export const translations = {
       view_history: "Xem hóa đơn hôm nay",
       print_daily_summary: "In tổng kết ngày",
       print_summary_tooltip: "In tổng kết doanh thu hôm nay ra máy in nhiệt và mở ngăn kéo",
-      print_success: "Đã in tổng kết ngày ra máy in nhiệt"
+      print_success: "Đã in tổng kết ngày ra máy in nhiệt",
+      collapse: "Thu gọn tổng quan ca",
+      expand: "Mở rộng tổng quan ca"
     },
     keypad: {
       backspace_title: "Xóa ký tự cuối (Backspace)",
@@ -1726,7 +1852,10 @@ export const translations = {
       manual_card_confirm: "Máy quẹt thẻ đã xác nhận thanh toán {amount} Kč chưa?",
       manual_card_yes: "Có, đã thanh toán",
       manual_card_no: "Không",
-      scan_blocked: "Đã bỏ qua mã quét trong lúc thanh toán. Số tiền và giỏ hàng không thay đổi."
+      scan_blocked: "Đã bỏ qua mã quét trong lúc thanh toán. Số tiền và giỏ hàng không thay đổi.",
+      iban_missing: "Chưa nhập tài khoản (IBAN)",
+      iban_hint: "Muốn tạo mã QR thanh toán, hãy nhập IBAN trong Cài đặt cửa hàng.",
+      auth_line: "Mã xác thực: {code} | Thẻ: {card}"
     },
     presets: {
       title: "Danh mục sản phẩm",
@@ -1815,6 +1944,8 @@ export const translations = {
       delete_category: "Bạn có chắc muốn xóa danh mục \"{name}\"? Các mặt hàng trong đó sẽ không bị xóa.",
       delete_sale: "Bạn có chắc muốn xóa giao dịch thử này? Doanh thu sẽ được tính lại ngay.",
       purge_sales: "Bạn có chắc muốn xóa TẤT CẢ giao dịch thử? Mọi hóa đơn đang dở sẽ bị xóa.",
+      delete_unsent_sale: "Giao dịch này chưa được lưu trên máy chủ. Xóa sẽ mất hẳn và doanh thu biến mất. Bạn có chắc muốn xóa?",
+      purge_sales_unsent: "Chú ý: {n} giao dịch chưa lưu ({amount} Kč) chưa có trên máy chủ và sẽ mất khi xóa. Bạn có chắc muốn xóa TẤT CẢ giao dịch?",
       reset_data: "Bạn có chắc muốn đặt lại bản sao lưu và khôi phục cài đặt mặc định?",
       delete_preset: "Bạn có chắc muốn xóa nút này khỏi danh mục?",
       delete_preset_named: "Bạn có chắc muốn xóa {name}?",
@@ -2032,7 +2163,39 @@ export const translations = {
         fri: "Thứ Sáu",
         sat: "Thứ Bảy",
         sun: "Chủ Nhật"
-      }
+      },
+      per_page_option: "{n} hóa đơn",
+      no_transactions: "Không có giao dịch nào trong khoảng thời gian đã chọn.",
+      for_receipt: "Của hóa đơn #{n}",
+      reason_line: "Lý do: {reason}",
+      badge_storno: "HỦY/TRẢ",
+      badge_refunded: "ĐÃ TRẢ",
+      badge_partial: "MỘT PHẦN (-{amount} Kč)",
+      no_eet: "Không EET",
+      eet_waiting: "EET đang chờ",
+      refund_receipt_title: "Trả hàng / hủy hóa đơn",
+      refund_items_title: "Trả hàng / hủy các món",
+      detail: "Chi tiết",
+      delete_test_title: "Xóa giao dịch thử",
+      row_hint: "Chạm để xem hóa đơn bên trái",
+      shown_before: "Hiển thị ",
+      shown_of: " trên ",
+      shown_after: " hóa đơn",
+      page_first: "Trang đầu",
+      page_prev: "Trang trước",
+      page_next: "Trang sau",
+      page_last: "Trang cuối",
+      page_of: "Trang {page}/{total}",
+      status_valid: "Hợp lệ",
+      status_refunded: "Đã trả",
+      open_full: "Mở xem rộng",
+      print_title: "In hóa đơn ra máy in",
+      last_7: "7 ngày qua",
+      last_30: "30 ngày qua",
+      last_month: "Tháng trước",
+      txn_badge: "{n} giao dịch",
+      jump_date: "Chọn ngày trong lịch",
+      pick_date: "Chọn ngày"
     },
     analytics: {
       title: "Phân tích & Doanh thu",
@@ -2071,7 +2234,18 @@ export const translations = {
       printing: "Đang in...",
       reprint: "In lại hóa đơn",
       detail: "Xem chi tiết",
-      title: "Hóa Đơn Bán Hàng"
+      title: "Hóa Đơn Bán Hàng",
+      printing_short: "Đang in...",
+      print_invoice_thermo: "⚡ In hóa đơn công ty",
+      print_direct: "⚡ In hóa đơn",
+      print_plain: "In hóa đơn",
+      new_sale: "Bán đơn mới",
+      print_a4: "🖨️ In hóa đơn A4",
+      debug_title: "Mở cửa sổ xem thử cho kỹ thuật viên",
+      debug_label: "🐞 Xem thử (kỹ thuật)",
+      refund_doc: "PHIẾU HỦY / TRẢ HÀNG",
+      invoice_no: "Hóa đơn số {n}",
+      sale_done: "Đã bán xong"
     },
     refund: {
       title: "Trả Hàng / Hủy Hóa Đơn",
@@ -2091,7 +2265,16 @@ export const translations = {
       remaining_refundable: "Còn lại có thể trả: {qty} sp",
       return_all: "Trả tất cả",
       already_fully_refunded: "Tất cả sản phẩm trong hóa đơn này đã được hoàn trả",
-      original_receipt_info: "Hóa đơn #{receiptNumber} • {date} • Thu ngân: {cashier} • Thanh toán: {paymentMethod}"
+      original_receipt_info: "Hóa đơn #{receiptNumber} • {date} • Thu ngân: {cashier} • Thanh toán: {paymentMethod}",
+      reason_damaged: "Hàng lỗi / hư hỏng",
+      reason_gift: "Quà tặng không phù hợp",
+      reason_pricing: "Gõ nhầm giá",
+      reason_withdrawal: "Khách đổi ý, trả lại",
+      reason_other: "Khác (tự ghi)",
+      reason_placeholder: "Ghi lý do cụ thể...",
+      bought_left: "Đã mua / Còn lại",
+      to_refund: "Sẽ trả",
+      refunded_qty: "(đã trả {qty} sp)"
     },
     settings: {
       title: "Cài Đặt Máy Bán Hàng & Backend EET 2.0",
@@ -2406,6 +2589,8 @@ export const translations = {
       show_preset_vat_label: "Thuế suất VAT trên phím sản phẩm",
       dark_mode_label: "Chế độ tối",
       dark_mode_desc: "Nền tối cho màn hình thu ngân.",
+      warm_palette_label: "Màu ấm",
+      warm_palette_desc: "Màu ấm, dịu mắt thay cho màu trắng và xám xanh. Chỉ áp dụng trên máy này.",
       sound_label: "Âm thanh",
       sound_desc: "Âm báo khi bấm phím và thanh toán.",
       show_preset_vat_desc: "Hiển thị phần trăm VAT trên ô sản phẩm. Tắt nếu cơ sở không chịu thuế VAT hoặc muốn giao diện gọn gàng hơn.",
@@ -2806,7 +2991,9 @@ export const translations = {
       submit_movement: "Ghi nhận thu chi",
       success_movement: "Đã ghi nhận thu chi tiền mặt thành công",
       current_balance: "Số dư tiền mặt dự kiến",
-      cash_btn: "± Két tiền"
+      cash_btn: "± Két tiền",
+      shift_label: "Ca #{shift}",
+      saving: "Đang lưu..."
     },
     lock_screen: {
       server_starting: "Máy chủ đang khởi động, đang thử lại…",
@@ -2820,7 +3007,10 @@ export const translations = {
       recovery_error: "Không thể kiểm tra mã cứu hộ.",
       recovery_ok: "Xong. PIN và khóa màn hình đã tắt, hãy đặt lại trong Cài đặt.",
       pin_hint: "Nhập mã PIN (4–8 chữ số) để mở khóa",
-      confirm_pin: "Xác nhận ↵"
+      confirm_pin: "Xác nhận ↵",
+      wrong_pin: "Sai mã PIN! (lần {n}/5)",
+      locked: "Màn hình đang khóa",
+      lockout: "Tạm khóa {s} giây vì nhập sai nhiều lần"
     },
     refund_guard: {
       not_stored: "Giao dịch chưa được lưu trên máy chủ. Hãy đợi gửi xong rồi thử hoàn tiền lại.",
@@ -2879,7 +3069,14 @@ export const translations = {
       print_only: "Chỉ in lại",
       print_failed: "Phiếu Z chưa được in",
       print_failed_hint: "Kiểm tra máy in rồi bấm In lại.",
-      close: "Đóng"
+      close: "Đóng",
+      shift_line: "Ca #{shift} (Z-Report #{seq})",
+      closed_printed: "Ca #{shift} đã đóng. Phiếu đã gửi tới máy in.",
+      closed_plain: "Ca #{shift} đã đóng.",
+      expected_short: "Dự kiến:",
+      actual_short: "Thực tế:",
+      diff_short: "Chênh lệch:",
+      counted: "Đã đếm:"
     },
     stock_intake: {
       title: "Phiếu nhập kho hàng",
@@ -2989,6 +3186,49 @@ export const translations = {
       dic: "Mã VAT / DIČ (tùy chọn)",
       address: "Trụ sở / Địa chỉ người mua",
       print_a4: "In hóa đơn A4 / Chứng từ thuế"
+    },
+    shutdown: {
+      title: "Kết thúc ca & Tắt máy",
+      confirm_before: "Bạn có chắc muốn ",
+      confirm_bold: "kết thúc ca hôm nay",
+      confirm_after: " và tắt máy không?",
+      pending_before: "Chú ý: Trong máy còn ",
+      pending_bold: "{n} giao dịch chưa gửi (EET)",
+      pending_after: ". Nên gửi trước khi tắt máy.",
+      keep_selling: "Tiếp tục bán hàng",
+      confirm: "Có, tắt máy",
+      shutting_down: "Đang tắt máy...",
+      done_title: "Đã kết thúc ca thành công!",
+      unsent_warning: "Chú ý: {n} giao dịch chưa lưu ({amount} Kč) chưa có trên máy chủ. Khách đã thanh toán.",
+      unsent_list: "Xem danh sách",
+      unsent_ack: "Tôi hiểu, tắt máy dù còn giao dịch chưa lưu",
+      done_text_unsent: "Các giao dịch chưa lưu vẫn nằm trong máy này và sẽ được gửi khi mở lại. Máy đã tắt.",
+      done_text: "Mọi giao dịch đã được lưu. Máy đã tắt an toàn. Bạn có thể tắt màn hình."
+    },
+    toast: {
+      added: "Đã thêm:",
+      removed: "Đã xóa:",
+      undo: "HOÀN TÁC"
+    },
+    pending_sync: {
+      title: "Hóa đơn chưa gửi lên EET",
+      heading: "Có mạng trở lại / Còn giao dịch chưa gửi",
+      body_before: "Trong máy còn ",
+      body_bold: "{n} hóa đơn chưa gửi",
+      body_after: " sau lần mất mạng hoặc mất điện trước.",
+      law: "Theo luật, doanh thu ghi khi mất mạng phải được gửi ngay lên Cơ quan Tài chính CH Séc khi có mạng lại.",
+      snooze: "Nhắc lại sau 5 phút",
+      sending: "Đang gửi...",
+      sync_now: "Gửi giao dịch ngay"
+    },
+    drawer: {
+      opening: "Đang mở ngăn kéo tiền...",
+      opened: "Đã mở ngăn kéo tiền",
+      simulated: "Đã gửi lệnh mở ngăn kéo (chạy thử)",
+      failed: "Không mở được ngăn kéo tiền",
+      error: "Lỗi khi mở ngăn kéo: {error}",
+      summary_printed: "✓ Đã in tổng kết ngày ({amount} Kč)",
+      summary_failed: "Không in được tổng kết ngày (máy in không kết nối)"
     }
   },
   en: {
@@ -3015,7 +3255,10 @@ export const translations = {
       open_drawer: "Open Drawer",
       print_daily_summary: "Print daily summary & open drawer",
       font_size_cycle: "Font size",
-      section_title: "Navigation"
+      section_title: "Navigation",
+      close_notice: "Close notification",
+      send_unsent_title: "Click to send unsent receipts to EET",
+      calendar_title: "Click to open the calendar and sales overview"
     },
     cart: {
       title: "Shopping Cart",
@@ -3067,7 +3310,8 @@ export const translations = {
       note_placeholder: "Note (e.g. Table 3, Blue jacket)...",
       save_note: "Save",
       cancel: "Cancel",
-      auto_parked_toast: "Previous cart was automatically parked"
+      auto_parked_toast: "Previous cart was automatically parked",
+      edit_note_title: "Click to edit the note"
     },
     inspector: {
       title: "Edit item",
@@ -3097,7 +3341,9 @@ export const translations = {
       view_history: "View today's receipts",
       print_daily_summary: "Print Daily Summary",
       print_summary_tooltip: "Print today's revenue summary on thermal printer and kick drawer",
-      print_success: "Daily summary printed on thermal printer"
+      print_success: "Daily summary printed on thermal printer",
+      collapse: "Collapse shift overview",
+      expand: "Expand shift overview"
     },
     keypad: {
       backspace_title: "Delete last character (Backspace)",
@@ -3222,7 +3468,10 @@ export const translations = {
       manual_card_confirm: "Did the terminal approve the payment of {amount} CZK?",
       manual_card_yes: "Yes, paid",
       manual_card_no: "No",
-      scan_blocked: "Scan ignored during payment. The amount and the cart did not change."
+      scan_blocked: "Scan ignored during payment. The amount and the cart did not change.",
+      iban_missing: "Account (IBAN) not set",
+      iban_hint: "To generate the payment QR code, enter the IBAN in store settings.",
+      auth_line: "Authorization code: {code} | Card: {card}"
     },
     presets: {
       title: "Item Catalog",
@@ -3311,6 +3560,8 @@ export const translations = {
       delete_category: "Delete the category \"{name}\"? The items in it will not be deleted.",
       delete_sale: "Delete this test sale? Takings are recalculated at once.",
       purge_sales: "Delete ALL test sales? All receipts in progress will be removed.",
+      delete_unsent_sale: "This sale is not stored on the server. Deleting it loses it for good and its takings disappear. Delete it?",
+      purge_sales_unsent: "Warning: {n} unsaved sales ({amount} Kč) are not on the server and will be lost. Delete ALL sales?",
       reset_data: "Reset the backups and return to the default settings?",
       delete_preset: "Delete this button from the catalog?",
       delete_preset_named: "Delete {name}?",
@@ -3528,7 +3779,39 @@ export const translations = {
         fri: "Friday",
         sat: "Saturday",
         sun: "Sunday"
-      }
+      },
+      per_page_option: "{n} receipts",
+      no_transactions: "No transactions found in the selected period.",
+      for_receipt: "For receipt #{n}",
+      reason_line: "Reason: {reason}",
+      badge_storno: "REFUND",
+      badge_refunded: "REFUNDED",
+      badge_partial: "PARTIAL (-{amount} Kč)",
+      no_eet: "No EET",
+      eet_waiting: "EET waiting",
+      refund_receipt_title: "Issue a refund / void the receipt",
+      refund_items_title: "Issue a refund / void items",
+      detail: "Detail",
+      delete_test_title: "Delete test sale",
+      row_hint: "Click to preview on the left",
+      shown_before: "Showing ",
+      shown_of: " of ",
+      shown_after: " receipts",
+      page_first: "First page",
+      page_prev: "Previous page",
+      page_next: "Next page",
+      page_last: "Last page",
+      page_of: "Page {page} of {total}",
+      status_valid: "Valid",
+      status_refunded: "Refunded",
+      open_full: "Open expanded preview",
+      print_title: "Print the receipt on the printer",
+      last_7: "Last 7 days",
+      last_30: "Last 30 days",
+      last_month: "Last month",
+      txn_badge: "{n} transactions",
+      jump_date: "Go to an exact date in the calendar",
+      pick_date: "Pick a date"
     },
     analytics: {
       title: "Analytics & Sales Dashboard",
@@ -3567,7 +3850,18 @@ export const translations = {
       printing: "Printing...",
       reprint: "Reprint Receipt",
       detail: "Full Preview",
-      title: "Tax Receipt"
+      title: "Tax Receipt",
+      printing_short: "Printing...",
+      print_invoice_thermo: "⚡ Print invoice (thermal)",
+      print_direct: "⚡ Direct receipt print",
+      print_plain: "Print receipt",
+      new_sale: "New sale",
+      print_a4: "🖨️ Print A4 invoice / tax document",
+      debug_title: "Open the system preview window for debugging",
+      debug_label: "🐞 Developer preview (Debug Window)",
+      refund_doc: "REFUND DOCUMENT / CREDIT NOTE",
+      invoice_no: "Invoice no. {n}",
+      sale_done: "Sale complete"
     },
     refund: {
       title: "Receipt Refund / Cancellation",
@@ -3587,7 +3881,16 @@ export const translations = {
       remaining_refundable: "Remaining refundable: {qty} pcs",
       return_all: "Return all",
       already_fully_refunded: "All items on this receipt have already been fully refunded",
-      original_receipt_info: "Receipt #{receiptNumber} • {date} • Cashier: {cashier} • Payment: {paymentMethod}"
+      original_receipt_info: "Receipt #{receiptNumber} • {date} • Cashier: {cashier} • Payment: {paymentMethod}",
+      reason_damaged: "Defective / damaged goods",
+      reason_gift: "Unsuitable gift",
+      reason_pricing: "Pricing error",
+      reason_withdrawal: "Withdrawal from contract",
+      reason_other: "Other (own description)",
+      reason_placeholder: "Specific reason...",
+      bought_left: "Bought / Remaining",
+      to_refund: "To refund",
+      refunded_qty: "(refunded {qty} pcs)"
     },
     settings: {
       title: "POS Register Settings & EET 2.0 Backend",
@@ -3902,6 +4205,8 @@ export const translations = {
       show_preset_vat_label: "VAT Rate on Preset Tiles",
       dark_mode_label: "Dark mode",
       dark_mode_desc: "Dark background for the till screen.",
+      warm_palette_label: "Warm colors",
+      warm_palette_desc: "Soft, warm colors instead of white and blue-grey. Applies to this PC only.",
       sound_label: "Sounds",
       sound_desc: "Audible confirmation for key presses and payments.",
       show_preset_vat_desc: "Display VAT percentage badge on product tiles. Turn off for non-VAT retailers or a cleaner button look.",
@@ -4302,7 +4607,9 @@ export const translations = {
       submit_movement: "Record Movement",
       success_movement: "Cash movement recorded successfully",
       current_balance: "Current Expected Cash",
-      cash_btn: "± Cash Drawer"
+      cash_btn: "± Cash Drawer",
+      shift_label: "Shift #{shift}",
+      saving: "Saving..."
     },
     lock_screen: {
       server_starting: "The server is starting, trying again…",
@@ -4316,7 +4623,10 @@ export const translations = {
       recovery_error: "Could not check the recovery code.",
       recovery_ok: "Done. The PINs and locks are off; set them again in Settings.",
       pin_hint: "Enter the PIN (4–8 digits) to unlock",
-      confirm_pin: "Confirm ↵"
+      confirm_pin: "Confirm ↵",
+      wrong_pin: "Wrong PIN! ({n}/5 attempts)",
+      locked: "The register is locked",
+      lockout: "Access paused for {s} s after repeated attempts"
     },
     refund_guard: {
       not_stored: "This sale is not stored on the server yet. Wait until it is sent, then refund again.",
@@ -4375,7 +4685,14 @@ export const translations = {
       print_only: "Print Only",
       print_failed: "The Z report did not print",
       print_failed_hint: "Check the printer and press Print again.",
-      close: "Close"
+      close: "Close",
+      shift_line: "Shift #{shift} (Z-Report #{seq})",
+      closed_printed: "Shift #{shift} was closed and the slip was sent to the printer.",
+      closed_plain: "Shift #{shift} was closed.",
+      expected_short: "Expected:",
+      actual_short: "Actual:",
+      diff_short: "Difference:",
+      counted: "Counted:"
     },
     stock_intake: {
       title: "Stock Intake (Goods Receipt)",
@@ -4485,6 +4802,49 @@ export const translations = {
       dic: "VAT ID / DIČ (optional)",
       address: "Registered address",
       print_a4: "Print A4 Tax Invoice"
+    },
+    shutdown: {
+      title: "End shift & shut down",
+      confirm_before: "Do you really want to ",
+      confirm_bold: "end today's shift",
+      confirm_after: " and shut down the register?",
+      pending_before: "Warning: ",
+      pending_bold: "{n} unsent sales (EET) remain in memory",
+      pending_after: ".",
+      keep_selling: "Keep selling",
+      confirm: "Yes, shut down the register",
+      shutting_down: "Shutting down...",
+      done_title: "Shift ended successfully!",
+      unsent_warning: "Warning: {n} unsaved sales ({amount} Kč) are not on the server. The customer has already paid.",
+      unsent_list: "Show list",
+      unsent_ack: "I understand, shut down with unsaved sales",
+      done_text_unsent: "Unsaved sales stay on this register and are sent at the next start. The register is shut down.",
+      done_text: "All sales were saved. The register is safely shut down. You can turn off the monitor."
+    },
+    toast: {
+      added: "Added:",
+      removed: "Removed:",
+      undo: "UNDO"
+    },
+    pending_sync: {
+      title: "Receipts not yet sent to EET",
+      heading: "Connection detected / Unsent sales",
+      body_before: "The register's local memory holds ",
+      body_bold: "{n} unsent receipts",
+      body_after: " after an earlier internet or power outage.",
+      law: "By law, sales recorded offline must be sent to the Czech Financial Administration immediately once the connection is back.",
+      snooze: "Remind me in 5 minutes",
+      sending: "Sending...",
+      sync_now: "Sync sales now"
+    },
+    drawer: {
+      opening: "Opening the cash drawer...",
+      opened: "The cash drawer was opened",
+      simulated: "Drawer open signal sent (simulation)",
+      failed: "The cash drawer could not be released",
+      error: "Error opening the drawer: {error}",
+      summary_printed: "✓ Daily summary printed ({amount} Kč)",
+      summary_failed: "Daily summary print failed (printer offline)"
     }
   }
 };

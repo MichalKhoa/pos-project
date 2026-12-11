@@ -97,7 +97,7 @@ export default function SalesAnalyticsCharts({
             </span>
           </div>
           {refundMetrics.count > 0 && (
-            <div style={{ fontSize: '0.8rem', color: '#ef4444', display: 'flex', alignItems: 'center', gap: '0.3rem', marginTop: '0.2rem' }}>
+            <div style={{ fontSize: '0.8rem', color: 'var(--text-danger)', display: 'flex', alignItems: 'center', gap: '0.3rem', marginTop: '0.2rem' }}>
               <RotateCcw size={12} />
               <span>{refundMetrics.count} {t('history.refunds_only') || 'vratek'} (-{refundMetrics.amount.toFixed(0)} Kč)</span>
             </div>
@@ -117,8 +117,8 @@ export default function SalesAnalyticsCharts({
 
             {hourlySales.peakHour && (
               <div style={{
-                background: 'rgba(245, 158, 11, 0.15)',
-                border: '1px solid rgba(245, 158, 11, 0.4)',
+                background: 'color-mix(in srgb, var(--accent-amber) 15%, transparent)',
+                border: '1px solid color-mix(in srgb, var(--accent-amber) 40%, transparent)',
                 borderRadius: 'var(--radius-sm)',
                 padding: '0.2rem 0.5rem',
                 fontSize: '0.8rem',
@@ -165,10 +165,10 @@ export default function SalesAnalyticsCharts({
                           width: '100%',
                           maxWidth: '22px',
                           height: `${heightPercent}%`,
-                          background: isPeak ? '#d97706' : h.revenue > 0 ? '#2563eb' : 'var(--bg-input)',
+                          background: isPeak ? 'var(--accent-amber)' : h.revenue > 0 ? 'var(--accent-blue)' : 'var(--bg-input)',
                           borderRadius: '3px 3px 0 0',
                           transition: 'height 0.3s ease',
-                          boxShadow: isPeak ? '0 0 8px rgba(245, 158, 11, 0.5)' : 'none'
+                          boxShadow: isPeak ? '0 0 8px color-mix(in srgb, var(--accent-amber) 50%, transparent)' : 'none'
                         }}
                       />
                     </div>
@@ -215,9 +215,9 @@ export default function SalesAnalyticsCharts({
                 <tbody>
                   {topProducts.map(p => {
                     const rankBadgeBg =
-                      p.rank === 1 ? '#d97706' :
-                      p.rank === 2 ? '#64748b' :
-                      p.rank === 3 ? '#78350f' :
+                      p.rank === 1 ? 'var(--accent-amber)' :
+                      p.rank === 2 ? 'var(--accent-purple)' :
+                      p.rank === 3 ? 'color-mix(in srgb, var(--accent-amber) 55%, #000000)' :
                       'var(--bg-input)';
                     const rankTextColor = p.rank <= 3 ? '#ffffff' : 'var(--text-muted)';
 

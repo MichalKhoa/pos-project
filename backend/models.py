@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, Float, Boolean, JSON, Numeric, DateTime, ForeignKey, Index, Text
+from sqlalchemy import Column, Integer, String, Float, Boolean, JSON, Numeric, DateTime, ForeignKey, Index, Text, UniqueConstraint
 from sqlalchemy.orm import relationship
 from datetime import datetime
 from database import Base
@@ -488,3 +488,39 @@ class AppliedSyncEventModel(Base):
     entity_id = Column(String(64), nullable=False)
     applied_at = Column(DateTime, default=datetime.utcnow, nullable=False)
 
+
+
+class HelpQuestionModel(Base):
+    """Log of questions typed into the help bot (docs/plans/AI_HELPER_PLAN.md). Text only, kept 90 days."""
+    __tablename__ = "help_questions"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    ts = Column(DateTime, default=datetime.utcnow, nullable=False, index=True)
+    text = Column(String, nullable=False)                 # as typed, cut to 200 characters
+    norm_text = Column(String, nullable=False, index=True)  # helpSearch.normalize(): no accents, lowercase
+    source = Column(String, nullable=False, default="typed")
+    screen = Column(String, nullable=True)
+    outcome = Column(String, nullable=False)
+    lesson_id = Column(String, nullable=True)
+    local_score = Column(Float, nullable=True)
+    local_gap = Column(Float, nullable=True)
+    ai_called = Column(Boolean, nullable=False, default=False)
+    ai_model = Column(String, nullable=True)
+    note = Column(String, nullable=True)
+    review_status = Column(String, nullable=True)         # NULL, 'approved', 'skipped', 'gap'
+    reviewed_at = Column(DateTime, nullable=True)
+
+
+class HelpKeywordModel(Base):
+    """Keywords the owner approved for a lesson. source_question_id has no foreign key on purpose:
+    log rows are purged and foreign keys are enforced."""
+    __tablename__ = "help_keywords"
+    __table_args__ = (UniqueConstraint("lesson_id", "phrase", name="uq_help_keyword"),)
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    lesson_id = Column(String, nullable=False, index=True)
+    phrase = Column(String, nullable=False)
+    source = Column(String, nullable=False)               # 'review', 'ai_confirmed', 'manual'
+    source_question_id = Column(Integer, nullable=True)
+    added_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+    active = Column(Boolean, nullable=False, default=True)

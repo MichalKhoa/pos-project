@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { CheckCircle } from 'lucide-react';
 import { printReceiptBackend } from '../api/posApi';
+import { useTranslation } from '../i18n/LanguageContext.jsx';
 import ReceiptPreviewPaper from './receipt/ReceiptPreviewPaper';
 import ReceiptActionButtons from './receipt/ReceiptActionButtons';
 import { generateReceiptHtml } from '../utils/receiptHtmlGenerator';
@@ -28,9 +29,30 @@ function parseSaleItems(saleData) {
   }));
 }
 
-export default function ReceiptModal({ saleData, storeConfig, onClose, onNewSale, disableAutoPrint = false }) {
+// autoCloseMs: 0 = stay open. Any touch or key press inside the modal restarts the countdown.
+export default function ReceiptModal({ saleData, storeConfig, onClose, onNewSale, disableAutoPrint = false, autoCloseMs = 0 }) {
+  const { t } = useTranslation();
   const [isPrinting, setIsPrinting] = useState(false);
+  const [activityTick, setActivityTick] = useState(0);
   const autoPrintTriggeredRef = useRef(false);
+  const isPrintingRef = useRef(false);
+  isPrintingRef.current = isPrinting;
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+
+  useEffect(() => {
+    if (!autoCloseMs || !saleData) return undefined;
+    const timer = setTimeout(() => {
+      if (isPrintingRef.current) {
+        setActivityTick(n => n + 1); // still printing: wait another full period
+      } else {
+        onCloseRef.current?.();
+      }
+    }, autoCloseMs);
+    return () => clearTimeout(timer);
+  }, [autoCloseMs, saleData, activityTick]);
+
+  const restartAutoClose = autoCloseMs ? () => setActivityTick(n => n + 1) : undefined;
 
   const resolvedItems = parseSaleItems(saleData);
   const safeConfig = storeConfig || {};
@@ -93,15 +115,20 @@ export default function ReceiptModal({ saleData, storeConfig, onClose, onNewSale
   const isInvoice = Boolean(saleData.is_invoice || saleData.isInvoice || invNum);
 
   return (
-    <div className="modal-overlay">
+    <div
+      className="modal-overlay"
+      onClick={e => { if (e.target === e.currentTarget && !isPrinting) onClose?.(); }}
+      onPointerDown={restartAutoClose}
+      onKeyDown={restartAutoClose}
+    >
       <div className="modal-card" style={{ maxWidth: isA4 ? '680px' : (is58mm ? '360px' : '440px') }}>
         <div className="modal-header" style={{ background: (saleData.isRefund || saleData.is_refund) ? '#dc2626' : 'var(--bg-input)' }}>
           <div className="modal-title">
             <CheckCircle size={20} style={{ color: (saleData.isRefund || saleData.is_refund) ? '#fff' : 'var(--accent-emerald)' }} />
             <span>
               {(saleData.isRefund || saleData.is_refund)
-                ? 'STORNO DOKLAD / DOBROPIS'
-                : (isInvoice && invNum ? `Faktura č. ${invNum}` : 'Prodej Dokončen')}
+                ? t('receipt.refund_doc')
+                : (isInvoice && invNum ? t('receipt.invoice_no', { n: invNum }) : t('receipt.sale_done'))}
             </span>
           </div>
           <button type="button" className="close-modal-btn" onClick={onClose}>✕</button>

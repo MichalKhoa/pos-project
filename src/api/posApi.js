@@ -1779,3 +1779,35 @@ export async function createRecoveryCodeBackend(pin) {
     return { status: 'ERROR', message: err.message };
   }
 }
+
+/**
+ * Help bot log (docs/plans/AI_HELPER_PLAN.md). Typed question text only. Never throws: a log
+ * failure must not get in the way of the help drawer. Returns the row id, or null.
+ */
+export async function logHelpQuestion(payload) {
+  try {
+    const res = await fetch(`${API_BASE_URL}/help/log`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    if (!res.ok) return null;
+    return (await res.json()).id ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** The parent tapped a lesson after the drawer showed choices. Never throws. */
+export async function updateHelpQuestion(id, payload) {
+  try {
+    // PUT, not PATCH: the backend's CORS list has no PATCH, so a browser would block it
+    await fetch(`${API_BASE_URL}/help/log/${id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+  } catch {
+    // the log is best effort
+  }
+}

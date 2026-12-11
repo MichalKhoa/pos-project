@@ -244,7 +244,7 @@ export default function SplitPaymentPanel({
           </div>
           {termResult.auth_code && (
             <div style={{ fontFamily: 'var(--font-mono)', fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
-              Autorizační kód: {termResult.auth_code} | Karta: {termResult.card_mask}
+              {t('payment.auth_line', { code: termResult.auth_code, card: termResult.card_mask })}
             </div>
           )}
         </div>

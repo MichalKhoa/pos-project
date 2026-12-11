@@ -184,6 +184,7 @@ All routers sit under `/api/v1/...`.
 | `printer.py` | `/printer` | `GET /devices`, `POST /print`, `POST /open-drawer`, daily summary, label, write-off, inventory and tax report prints |
 | `display.py` | `/` | `WS /ws/customer-display`, `POST /display/broadcast` |
 | `reports.py` | `/reports` | tax statement and VAT overview (JSON and HTML) |
+| `help.py` | `/help` | help bot question log (`help_questions`, text only, 90-day purge at startup, reads need the admin check), shop keywords (`help_keywords`), AI usage count. Plan: `docs/plans/AI_HELPER_PLAN.md` |
 | `system.py` | `/system` | diagnostics, logs, DB vacuum, backup and restore, export bundle, Litestream and cloud-backup control, ARES company lookup, shutdown, staging sync |
 | `updater.py` | `/update` | `GET /status`, `POST /apply` |
 | `qr.py` | `/qr` | offline QR generation |
@@ -375,6 +376,7 @@ flowchart TB
         H5[usePosKeyboardShortcuts]
         H6[useAutoLock]
         H7[useTauri]
+        H8[useHelp]
     end
     Hooks --> Api["api/posApi.js<br/>(~85 exported calls)"]
     Hooks --> Utils["utils/<br/>tax, money, buildSalePayload,<br/>saleSync, refundSync, storage"]
@@ -387,12 +389,19 @@ flowchart TB
 | :-- | :-- |
 | `src/App.jsx` | State container, tab router, customer-display mode switch (`#/customer-display`) |
 | `src/api/posApi.js` | Single HTTP client; every backend call goes through it |
-| `src/hooks/` | `useCart` (lines addressed by `lineId`, parked carts, undo toast), `usePosCatalog`, `useUnsentSales`, `useOfflineSync`, `usePosKeyboardShortcuts`, `useAutoLock`, `useTauri` |
+| `src/hooks/` | `useCart` (lines addressed by `lineId`, parked carts, undo toast), `usePosCatalog`, `useUnsentSales`, `useOfflineSync`, `usePosKeyboardShortcuts`, `useAutoLock`, `useTauri`, `useHelp` (guided help context and `useHelpSignals`) |
 | `src/components/` | Cart, keypad, payment panels, receipt, history, inventory, settings sections, modals |
+| `src/components/help/` | Guided help for the register, Vietnamese only: `HelpProvider` (runs lessons, mounted in `main.jsx`), `HelpButton` (navbar), `HelpDrawer` (search box and lesson list; logs questions through `posApi.logHelpQuestion`), `CoachMark` (dim overlay with a hole, card, `placeCard.js`), `helpLabels.js` |
+| `src/data/helpKeywords.js`, `src/utils/helpSearch.js` | Keyword phrases per lesson and the rule-based matcher (accent-free, typo tolerant): returns a direct start, up to three choices, or nothing. Eval set: `src/__tests__/fixtures/help_eval.json` |
+| `src/data/helpLessons.js` | Lesson data (`vi` shown, `cs` for the owner only). Help text stays out of `translations.js`; `{{key}}` in a step resolves to the `translations.vi` button label. Target anchors are `data-tour="..."` attributes; `App` reports tab, cart and open modal through `useHelpSignals` so steps advance on real events (cart changed, modal open, tab open). 17 lessons in groups sell, closing, problems. `requires` is a config flag or an exact-value object (cash movement needs `registerLayout: 'three_column'`). Safety: a lesson never points at a final-confirm button (`FINAL_CONFIRM_ANCHORS`, scanned in `help_lessons.test.jsx`) and ends by closing the window it opened |
 | `src/utils/` | Money and VAT math (`tax.js`, `money.js`), sale payload (`buildSalePayload.js`), sync state (`saleSync.js`, `refundSync.js`), receipt HTML, barcode, storage wrapper |
 | `src/context/` | `StoreConfigContext` (store config), `ConfirmContext` (confirm dialogs) |
 | `src/i18n/` | cs, vi, en dictionary |
 | `src/styles/`, `*.css` | Vanilla CSS with design tokens (no Tailwind) |
+
+**Theming.** `src/styles/tokens.css` holds every token. `data-theme` (`light` or `dark`) and `data-palette="warm"` combine, so warm has its own light and dark values; no `data-palette` means the classic look. `data-accent` picks the highlight colour. `index.html` applies the saved choice (`pos_theme`, `pos_palette`) before React mounts, and `Navbar.jsx` re-applies it. Token names such as `--accent-blue` stay in the warm palette even though the colour differs. Fonts are bundled with `@fontsource-variable` (Inter for classic, Source Sans 3 for warm), so nothing loads from a CDN. Receipt preview, receipt HTML and barcode labels are black and white paper output and ignore the theme. Plan: `docs/plans/WARM_THEME_PLAN.md`.
+
+**Register feedback.** After a cash sale `CheckoutFlashBanner` shows a large change card with no timer. A tap, the next cart item or a tab switch clears it, and it hides while a `.modal-overlay` is open.
 
 ### 6.2 Client-side sale state
 
@@ -539,6 +548,8 @@ Reference material for these lives in `docs/eet_docs/`, `docs/csob_docs/` and `d
 
 Printed-receipt calibration lives in `store_config.receipt_line_dots_a` / `receipt_line_dots_b` (ESC 3 n line pitch, defaults 28/21 dots), `receipt_separator_dots` (ESC J n after separators; NULL uses the `receipt_separator_spacing` preset) and `receipt_item_text_size` (normal or tall). Ranges sit in `RECEIPT_CALIBRATION_RANGES` (`escpos_service.py`) and `utils/receiptCalibration.js`; the config POST clamps them. Screen text size and zoom are per-PC localStorage values (`voltflow_text_scale`, `voltflow_screen_zoom`) set in Settings > Layout.
 
+The printed receipt carries the basics only: `store_config.receipt_show_cashier` and `receipt_show_branding` default to off (frontend names `receiptShowCashier` and `receiptShowBranding`; the config GET falls back to off, and both receipt renderers and `escpos_service.py` honour them). The QR block defaults to `none`.
+
 Optional features have `store_config` switches, all off by default and set in Settings > Layout: `inventory_enabled` (stock), `pohoda_export_enabled` (Pohoda button and route), `price_check_enabled` (price check button and F2) and `weighted_items_enabled` (kg/g units, weight entry and 28/29 scale barcodes; off means pieces only, and `utils/weightedItems.js` sells any stored kg preset as one piece). The QR email listener runs only when `BANK_EMAIL_USER` and `BANK_EMAIL_PASS` are set.
 
 ---
@@ -610,7 +621,7 @@ Build scripts live in `scripts/build/` (`build_standalone.*`, `build_windows_rel
 | Frontend tests (Vitest) | `npm run test` |
 | Frontend lint (Oxlint) | `npm run lint` |
 | Production build | `npm run build` |
-| Backend tests (unittest) | `python -m unittest discover -s backend/tests -p "test_*.py"` |
+| Backend tests (unittest) | `python -m unittest discover -s backend/tests -p "test_*.py"` (use `backend/venv`) |
 | Cloud backend tests | `backend_cloud/tests/` |
 
 Sale payload parity between client and server is covered by contract fixtures (`backend/tests/fixtures/sales/`, `test_sale_contract`).

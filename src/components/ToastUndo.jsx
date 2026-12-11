@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { RotateCcw, X, PlusCircle, Trash2 } from 'lucide-react';
+import { useTranslation } from '../i18n/LanguageContext.jsx';
 
 export default function ToastUndo({ undoToast, onUndo, onDismiss }) {
+  const { t } = useTranslation();
   const [progress, setProgress] = useState(100);
 
   useEffect(() => {
@@ -37,17 +39,17 @@ export default function ToastUndo({ undoToast, onUndo, onDismiss }) {
 
         <div className="toast-content">
           <span className="toast-action-label">
-            {isAdd ? 'Přidáno:' : 'Smazáno:'}
+            {isAdd ? t('toast.added') : t('toast.removed')}
           </span>
           <span className="toast-item-name">{undoToast.itemName}</span>
         </div>
 
         <button type="button" className="toast-undo-btn" onClick={onUndo}>
           <RotateCcw size={15} />
-          <span>ZPĚT</span>
+          <span>{t('toast.undo')}</span>
         </button>
 
-        <button type="button" className="toast-dismiss-btn" onClick={onDismiss} title="Zavřít">
+        <button type="button" className="toast-dismiss-btn" onClick={onDismiss} title={t('common.close')}>
           <X size={16} />
         </button>
 

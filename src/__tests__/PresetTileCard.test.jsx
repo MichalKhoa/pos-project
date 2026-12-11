@@ -222,14 +222,16 @@ describe('PresetTileCard Component', () => {
     expect(container.querySelector('.preset-price-chip:not(.is-open)')).toBeNull();
   });
 
-  it('says "Zadat cenu" in the dashed price slot of open-price tiles', () => {
+  it('shows a tag icon labelled "Zadat cenu" in the dashed price slot of open-price tiles', () => {
     const { container } = renderWithLang(
       <PresetTileCard {...baseProps} preset={{ ...defaultPreset, isOpenPrice: true }} />
     );
     const slot = container.querySelector('.preset-price-tag .preset-price-chip.is-open');
     expect(slot).toBeTruthy();
     expect(slot.textContent).not.toMatch(/3\.5/);
-    expect(slot.textContent).toBe('Zadat cenu');
+    expect(slot.textContent).toBe('');
+    expect(slot.getAttribute('aria-label')).toBe('Zadat cenu');
+    expect(slot.querySelector('svg')).toBeTruthy();
   });
 
   it('shows no per-tile multiplier badge', () => {

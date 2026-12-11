@@ -197,7 +197,7 @@ export default function ParkedCartsDrawer({
                           <button
                             type="button"
                             className="key-btn"
-                            onClick={() => handleRestore(holdItem.id)}
+                            data-tour="parked-restore" onClick={() => handleRestore(holdItem.id)}
                             style={{
                               height: '36px',
                               padding: '0 0.85rem',
@@ -349,7 +349,7 @@ export default function ParkedCartsDrawer({
                             cursor: 'pointer'
                           }}
                           onClick={() => handleStartEditNote(holdItem)}
-                          title="Kliknutím upravíte poznámku"
+                          title={t('parked_carts.edit_note_title')}
                         >
                           <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.82rem', color: 'var(--accent-amber)', fontWeight: '700' }}>
                             <Tag size={13} />
@@ -654,7 +654,7 @@ export default function ParkedCartsDrawer({
                           <div style={{ display: 'flex', gap: '0.45rem', alignItems: 'center', flexShrink: 0 }}>
                             <button
                               type="button"
-                              onClick={() => handleRestore(holdItem.id)}
+                              data-tour="parked-restore" onClick={() => handleRestore(holdItem.id)}
                               style={{
                                 width: 'auto',
                                 height: '42px',

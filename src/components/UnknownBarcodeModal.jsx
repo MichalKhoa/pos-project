@@ -64,7 +64,7 @@ export default function UnknownBarcodeModal({
       vat: parseInt(vat, 10),
       category: category || 'all',
       barcode: scannedBarcode,
-      color: '#0284c7',
+      color: 'var(--accent-blue)',
       trackStock: false,
       stockQuantity: 0
     };
@@ -78,7 +78,7 @@ export default function UnknownBarcodeModal({
       style={{
         position: 'fixed',
         inset: 0,
-        backgroundColor: 'rgba(15, 23, 42, 0.75)',
+        backgroundColor: 'rgb(var(--shadow-rgb) / 0.75)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
@@ -89,11 +89,11 @@ export default function UnknownBarcodeModal({
     >
       <div
         style={{
-          backgroundColor: 'var(--surface-color, #1e293b)',
-          color: 'var(--text-color, #f8fafc)',
+          backgroundColor: 'var(--bg-card)',
+          color: 'var(--text-primary)',
           borderRadius: '12px',
-          border: '1px solid var(--border-color, #334155)',
-          boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.5)',
+          border: '1px solid var(--border-color)',
+          boxShadow: '0 25px 50px -12px rgb(var(--shadow-rgb) / 0.5)',
           width: '100%',
           maxWidth: '480px',
           maxHeight: '90dvh',
@@ -107,11 +107,11 @@ export default function UnknownBarcodeModal({
         <div
           style={{
             padding: '1.25rem 1.5rem',
-            borderBottom: '1px solid var(--border-color, #334155)',
+            borderBottom: '1px solid var(--border-color)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            backgroundColor: 'rgba(2, 132, 199, 0.1)',
+            backgroundColor: 'color-mix(in srgb, var(--accent-blue) 10%, transparent)',
             flexShrink: 0
           }}
         >
@@ -121,8 +121,8 @@ export default function UnknownBarcodeModal({
                 width: '40px',
                 height: '40px',
                 borderRadius: '6px',
-                backgroundColor: 'rgba(2, 132, 199, 0.2)',
-                color: '#38bdf8',
+                backgroundColor: 'color-mix(in srgb, var(--accent-blue) 20%, transparent)',
+                color: 'var(--accent-blue)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center'
@@ -134,7 +134,7 @@ export default function UnknownBarcodeModal({
               <h2 style={{ fontSize: '1.15rem', fontWeight: '700', margin: 0, lineHeight: 1.2 }}>
                 {t('scanner.unknown_barcode_title') || 'Neznámý čárový kód'}
               </h2>
-              <p style={{ fontSize: '0.8rem', color: 'var(--text-muted, #94a3b8)', margin: '0.2rem 0 0 0' }}>
+              <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', margin: '0.2rem 0 0 0' }}>
                 {t('scanner.unknown_barcode_subtitle') || 'Zadejte název a cenu pro okamžité uložení a prodej'}
               </p>
             </div>
@@ -145,7 +145,7 @@ export default function UnknownBarcodeModal({
             style={{
               background: 'transparent',
               border: 'none',
-              color: 'var(--text-muted, #94a3b8)',
+              color: 'var(--text-muted)',
               cursor: 'pointer',
               padding: '0.5rem',
               borderRadius: '0.375rem',
@@ -168,13 +168,13 @@ export default function UnknownBarcodeModal({
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
-              backgroundColor: 'rgba(15, 23, 42, 0.6)',
+              backgroundColor: 'rgb(var(--shadow-rgb) / 0.6)',
               padding: '0.75rem 1rem',
               borderRadius: '6px',
-              border: '1px dashed var(--border-color, #475569)'
+              border: '1px dashed var(--border-color)'
             }}
           >
-            <span style={{ fontSize: '0.85rem', color: 'var(--text-muted, #94a3b8)' }}>
+            <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>
               {t('scanner.scanned_code') || 'Naskenovaný kód'}:
             </span>
             <span
@@ -183,8 +183,8 @@ export default function UnknownBarcodeModal({
                 fontSize: '1.1rem',
                 fontWeight: '700',
                 letterSpacing: '1px',
-                color: '#38bdf8',
-                backgroundColor: 'rgba(2, 132, 199, 0.15)',
+                color: 'var(--accent-blue)',
+                backgroundColor: 'color-mix(in srgb, var(--accent-blue) 15%, transparent)',
                 padding: '0.2rem 0.6rem',
                 borderRadius: '0.25rem'
               }}
@@ -196,9 +196,9 @@ export default function UnknownBarcodeModal({
           {errorMsg && (
             <div
               style={{
-                backgroundColor: 'rgba(239, 68, 68, 0.15)',
-                border: '1px solid rgba(239, 68, 68, 0.4)',
-                color: '#f87171',
+                backgroundColor: 'color-mix(in srgb, var(--accent-rose) 15%, transparent)',
+                border: '1px solid color-mix(in srgb, var(--accent-rose) 40%, transparent)',
+                color: 'var(--text-danger)',
                 padding: '0.6rem 0.8rem',
                 borderRadius: '6px',
                 fontSize: '0.85rem',
@@ -211,7 +211,7 @@ export default function UnknownBarcodeModal({
 
           {/* Product Name Input */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
-            <label style={{ fontSize: '0.85rem', fontWeight: '600', color: 'var(--text-color, #f8fafc)' }}>
+            <label style={{ fontSize: '0.85rem', fontWeight: '600', color: 'var(--text-primary)' }}>
               {t('scanner.item_name') || 'Název zboží'} *
             </label>
             <input
@@ -224,9 +224,9 @@ export default function UnknownBarcodeModal({
               style={{
                 padding: '0.75rem 1rem',
                 borderRadius: '6px',
-                border: '1px solid var(--border-color, #334155)',
-                backgroundColor: 'var(--bg-color, #0f172a)',
-                color: 'var(--text-color, #f8fafc)',
+                border: '1px solid var(--border-color)',
+                backgroundColor: 'var(--bg-input)',
+                color: 'var(--text-primary)',
                 fontSize: '1rem',
                 minHeight: '44px',
                 outline: 'none'
@@ -236,7 +236,7 @@ export default function UnknownBarcodeModal({
 
           {/* Selling Price Input */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
-            <label style={{ fontSize: '0.85rem', fontWeight: '600', color: 'var(--text-color, #f8fafc)' }}>
+            <label style={{ fontSize: '0.85rem', fontWeight: '600', color: 'var(--text-primary)' }}>
               {t('scanner.item_price') || 'Prodejní cena (Kč)'} *
             </label>
             <input
@@ -249,9 +249,9 @@ export default function UnknownBarcodeModal({
               style={{
                 padding: '0.75rem 1rem',
                 borderRadius: '6px',
-                border: '1px solid var(--border-color, #334155)',
-                backgroundColor: 'var(--bg-color, #0f172a)',
-                color: 'var(--text-color, #f8fafc)',
+                border: '1px solid var(--border-color)',
+                backgroundColor: 'var(--bg-input)',
+                color: 'var(--text-primary)',
                 fontSize: '1.25rem',
                 fontWeight: '700',
                 minHeight: '44px',
@@ -262,7 +262,7 @@ export default function UnknownBarcodeModal({
 
           {/* VAT Selector */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
-            <label style={{ fontSize: '0.85rem', fontWeight: '600', color: 'var(--text-color, #f8fafc)', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+            <label style={{ fontSize: '0.85rem', fontWeight: '600', color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
               <Percent size={14} /> {t('scanner.vat_rate') || 'Sazba DPH'}
             </label>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.5rem' }}>
@@ -274,9 +274,9 @@ export default function UnknownBarcodeModal({
                   style={{
                     padding: '0.6rem',
                     borderRadius: '6px',
-                    border: vat === rate ? '2px solid #0284c7' : '1px solid var(--border-color, #334155)',
-                    backgroundColor: vat === rate ? 'rgba(2, 132, 199, 0.2)' : 'rgba(15, 23, 42, 0.5)',
-                    color: vat === rate ? '#38bdf8' : 'var(--text-color, #f8fafc)',
+                    border: vat === rate ? '2px solid var(--accent-blue)' : '1px solid var(--border-color)',
+                    backgroundColor: vat === rate ? 'color-mix(in srgb, var(--accent-blue) 20%, transparent)' : 'rgb(var(--shadow-rgb) / 0.5)',
+                    color: vat === rate ? 'var(--accent-blue)' : 'var(--text-primary)',
                     fontWeight: '700',
                     fontSize: '0.95rem',
                     cursor: 'pointer',
@@ -293,7 +293,7 @@ export default function UnknownBarcodeModal({
           {/* Category Dropdown */}
           {categories.filter(c => c.id !== 'all').length > 0 && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
-              <label style={{ fontSize: '0.85rem', fontWeight: '600', color: 'var(--text-color, #f8fafc)', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+              <label style={{ fontSize: '0.85rem', fontWeight: '600', color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
                 <Tag size={14} /> {t('scanner.category') || 'Kategorie'}
               </label>
               <select
@@ -302,9 +302,9 @@ export default function UnknownBarcodeModal({
                 style={{
                   padding: '0.75rem 1rem',
                   borderRadius: '6px',
-                  border: '1px solid var(--border-color, #334155)',
-                  backgroundColor: 'var(--bg-color, #0f172a)',
-                  color: 'var(--text-color, #f8fafc)',
+                  border: '1px solid var(--border-color)',
+                  backgroundColor: 'var(--bg-input)',
+                  color: 'var(--text-primary)',
                   fontSize: '0.95rem',
                   minHeight: '44px',
                   outline: 'none'
@@ -326,7 +326,7 @@ export default function UnknownBarcodeModal({
               gap: '0.75rem',
               marginTop: '0.5rem',
               paddingTop: '1rem',
-              borderTop: '1px solid var(--border-color, #334155)'
+              borderTop: '1px solid var(--border-color)'
             }}
           >
             <button
@@ -336,9 +336,9 @@ export default function UnknownBarcodeModal({
                 flex: 1,
                 padding: '0.75rem',
                 borderRadius: '6px',
-                border: '1px solid var(--border-color, #475569)',
+                border: '1px solid var(--border-color)',
                 backgroundColor: 'transparent',
-                color: 'var(--text-color, #f8fafc)',
+                color: 'var(--text-primary)',
                 fontWeight: '600',
                 cursor: 'pointer',
                 minHeight: '44px',
@@ -354,7 +354,7 @@ export default function UnknownBarcodeModal({
                 padding: '0.75rem',
                 borderRadius: '6px',
                 border: 'none',
-                backgroundColor: '#0284c7',
+                backgroundColor: 'var(--accent-blue)',
                 color: '#ffffff',
                 fontWeight: '700',
                 cursor: 'pointer',
@@ -364,7 +364,7 @@ export default function UnknownBarcodeModal({
                 justifyContent: 'center',
                 gap: '0.5rem',
                 whiteSpace: 'nowrap',
-                boxShadow: '0 4px 12px rgba(2, 132, 199, 0.4)'
+                boxShadow: '0 4px 12px color-mix(in srgb, var(--accent-blue) 40%, transparent)'
               }}
             >
               <Check size={18} />

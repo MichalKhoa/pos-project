@@ -306,7 +306,7 @@ export default function ManualKeypad({
         >
           <button
             type="button"
-            className="key-btn"
+            data-tour="cash-movement-btn" className="key-btn"
             onClick={() => {
               soundFx.playKeypadClick();
               onOpenCashMovement?.();

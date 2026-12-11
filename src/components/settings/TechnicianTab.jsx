@@ -376,7 +376,7 @@ export default function TechnicianTab() {
       {/* 🚀 TOP ACTION BAR: REFRESH TELEMETRY & NOTICES */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.75rem', background: 'var(--bg-card)', padding: '0.75rem 1rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-color)' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
-          <div style={{ background: 'rgba(59, 130, 246, 0.15)', color: 'var(--accent-blue)', padding: '0.4rem', borderRadius: 'var(--radius-md)', display: 'flex' }}>
+          <div style={{ background: 'color-mix(in srgb, var(--accent-blue) 15%, transparent)', color: 'var(--accent-blue)', padding: '0.4rem', borderRadius: 'var(--radius-md)', display: 'flex' }}>
             <Layers size={20} />
           </div>
           <div>
@@ -405,7 +405,7 @@ export default function TechnicianTab() {
       </div>
 
       {diagError && (
-        <div style={{ padding: '0.75rem 1rem', background: 'rgba(239, 68, 68, 0.15)', color: 'var(--accent-red)', border: '1px solid rgba(239, 68, 68, 0.3)', borderRadius: 'var(--radius-md)', fontSize: '0.85rem', fontWeight: '700', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+        <div style={{ padding: '0.75rem 1rem', background: 'color-mix(in srgb, var(--accent-rose) 15%, transparent)', color: 'var(--accent-red)', border: '1px solid color-mix(in srgb, var(--accent-rose) 30%, transparent)', borderRadius: 'var(--radius-md)', fontSize: '0.85rem', fontWeight: '700', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
           <AlertTriangle size={17} />
           <span>{diagError}</span>
         </div>
@@ -438,7 +438,7 @@ export default function TechnicianTab() {
                   padding: '2px 8px',
                   borderRadius: '12px',
                   fontSize: '0.8rem',
-                  background: db?.integrity === 'ok' ? 'rgba(16, 185, 129, 0.15)' : 'rgba(239, 68, 68, 0.15)',
+                  background: db?.integrity === 'ok' ? 'color-mix(in srgb, var(--accent-emerald) 15%, transparent)' : 'color-mix(in srgb, var(--accent-rose) 15%, transparent)',
                   color: db?.integrity === 'ok' ? 'var(--accent-emerald)' : 'var(--accent-red)'
                 }}
                 data-testid="db-integrity-badge"
@@ -498,9 +498,9 @@ export default function TechnicianTab() {
                   borderRadius: 'var(--radius-sm)',
                   fontSize: '0.8rem',
                   fontWeight: '700',
-                  background: vacuumResult.type === 'success' ? 'rgba(16, 185, 129, 0.15)' : 'rgba(239, 68, 68, 0.15)',
+                  background: vacuumResult.type === 'success' ? 'color-mix(in srgb, var(--accent-emerald) 15%, transparent)' : 'color-mix(in srgb, var(--accent-rose) 15%, transparent)',
                   color: vacuumResult.type === 'success' ? 'var(--accent-emerald)' : 'var(--accent-red)',
-                  border: `1px solid ${vacuumResult.type === 'success' ? 'rgba(16, 185, 129, 0.3)' : 'rgba(239, 68, 68, 0.3)'}`
+                  border: `1px solid ${vacuumResult.type === 'success' ? 'color-mix(in srgb, var(--accent-emerald) 30%, transparent)' : 'color-mix(in srgb, var(--accent-rose) 30%, transparent)'}`
                 }}
                 data-testid="vacuum-result-banner"
               >
@@ -600,10 +600,10 @@ export default function TechnicianTab() {
                   fontWeight: '700',
                   background:
                     restartResult.type === 'success'
-                      ? 'rgba(16, 185, 129, 0.15)'
+                      ? 'color-mix(in srgb, var(--accent-emerald) 15%, transparent)'
                       : restartResult.type === 'reconnecting'
-                      ? 'rgba(59, 130, 246, 0.15)'
-                      : 'rgba(239, 68, 68, 0.15)',
+                      ? 'color-mix(in srgb, var(--accent-blue) 15%, transparent)'
+                      : 'color-mix(in srgb, var(--accent-rose) 15%, transparent)',
                   color:
                     restartResult.type === 'success'
                       ? 'var(--accent-emerald)'
@@ -612,10 +612,10 @@ export default function TechnicianTab() {
                       : 'var(--accent-red)',
                   border: `1px solid ${
                     restartResult.type === 'success'
-                      ? 'rgba(16, 185, 129, 0.3)'
+                      ? 'color-mix(in srgb, var(--accent-emerald) 30%, transparent)'
                       : restartResult.type === 'reconnecting'
-                      ? 'rgba(59, 130, 246, 0.3)'
-                      : 'rgba(239, 68, 68, 0.3)'
+                      ? 'color-mix(in srgb, var(--accent-blue) 30%, transparent)'
+                      : 'color-mix(in srgb, var(--accent-rose) 30%, transparent)'
                   }`,
                   display: 'flex',
                   alignItems: 'center',
@@ -658,7 +658,7 @@ export default function TechnicianTab() {
                   borderRadius: '12px',
                   fontSize: '0.8rem',
                   background: eet?.loaded
-                    ? (eet.is_expired ? 'rgba(239, 68, 68, 0.15)' : 'rgba(16, 185, 129, 0.15)')
+                    ? (eet.is_expired ? 'color-mix(in srgb, var(--accent-rose) 15%, transparent)' : 'color-mix(in srgb, var(--accent-emerald) 15%, transparent)')
                     : 'rgba(156, 163, 175, 0.15)',
                   color: eet?.loaded
                     ? (eet.is_expired ? 'var(--accent-red)' : 'var(--accent-emerald)')
@@ -849,7 +849,7 @@ export default function TechnicianTab() {
                     borderRadius: 'var(--radius-sm)',
                     border: '1px solid',
                     borderColor: isActive ? 'var(--accent-blue)' : 'var(--border-color)',
-                    background: isActive ? 'rgba(59, 130, 246, 0.15)' : 'var(--bg-card)',
+                    background: isActive ? 'color-mix(in srgb, var(--accent-blue) 15%, transparent)' : 'var(--bg-card)',
                     color: isActive ? 'var(--accent-blue)' : 'var(--text-secondary)',
                     cursor: 'pointer',
                     whiteSpace: 'nowrap'
@@ -1015,9 +1015,9 @@ export default function TechnicianTab() {
                   borderRadius: 'var(--radius-sm)',
                   fontSize: '0.82rem',
                   fontWeight: '700',
-                  background: restoreResult.type === 'success' ? 'rgba(16, 185, 129, 0.15)' : 'rgba(239, 68, 68, 0.15)',
+                  background: restoreResult.type === 'success' ? 'color-mix(in srgb, var(--accent-emerald) 15%, transparent)' : 'color-mix(in srgb, var(--accent-rose) 15%, transparent)',
                   color: restoreResult.type === 'success' ? 'var(--accent-emerald)' : 'var(--accent-red)',
-                  border: `1px solid ${restoreResult.type === 'success' ? 'rgba(16, 185, 129, 0.3)' : 'rgba(239, 68, 68, 0.3)'}`
+                  border: `1px solid ${restoreResult.type === 'success' ? 'color-mix(in srgb, var(--accent-emerald) 30%, transparent)' : 'color-mix(in srgb, var(--accent-rose) 30%, transparent)'}`
                 }}
                 data-testid="restore-result-banner"
               >
@@ -1064,9 +1064,9 @@ export default function TechnicianTab() {
                   borderRadius: 'var(--radius-sm)',
                   fontSize: '0.8rem',
                   fontWeight: '700',
-                  background: bundleResult.type === 'success' ? 'rgba(16, 185, 129, 0.15)' : 'rgba(239, 68, 68, 0.15)',
+                  background: bundleResult.type === 'success' ? 'color-mix(in srgb, var(--accent-emerald) 15%, transparent)' : 'color-mix(in srgb, var(--accent-rose) 15%, transparent)',
                   color: bundleResult.type === 'success' ? 'var(--accent-emerald)' : 'var(--accent-red)',
-                  border: `1px solid ${bundleResult.type === 'success' ? 'rgba(16, 185, 129, 0.3)' : 'rgba(239, 68, 68, 0.3)'}`
+                  border: `1px solid ${bundleResult.type === 'success' ? 'color-mix(in srgb, var(--accent-emerald) 30%, transparent)' : 'color-mix(in srgb, var(--accent-rose) 30%, transparent)'}`
                 }}
               >
                 {bundleResult.message}
@@ -1082,7 +1082,7 @@ export default function TechnicianTab() {
           style={{
             position: 'fixed',
             inset: 0,
-            background: 'rgba(0, 0, 0, 0.7)',
+            background: 'rgb(var(--shadow-rgb) / 0.7)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -1106,7 +1106,7 @@ export default function TechnicianTab() {
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
-              <div style={{ background: 'rgba(245, 158, 11, 0.15)', color: 'var(--accent-amber)', padding: '0.5rem', borderRadius: 'var(--radius-md)' }}>
+              <div style={{ background: 'color-mix(in srgb, var(--accent-amber) 15%, transparent)', color: 'var(--accent-amber)', padding: '0.5rem', borderRadius: 'var(--radius-md)' }}>
                 <AlertTriangle size={24} />
               </div>
               <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: '700' }}>

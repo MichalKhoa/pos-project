@@ -18,6 +18,9 @@ import CashDrawerMovementModal from '../cash/CashDrawerMovementModal';
 import ZReportModal from '../cash/ZReportModal';
 import WeightEntryModal from '../presets/WeightEntryModal';
 
+// The receipt after a sale closes itself when nobody touches it
+const RECEIPT_AUTO_CLOSE_MS = 20000;
+
 export default function AppModals({
   // Weight Entry Modal (Váhové zboží)
   weightModalPreset = null,
@@ -75,6 +78,9 @@ export default function AppModals({
   isFlushingUnsent = false,
   onSendUnsent = null,
   onCloseUnsent = null,
+  onOpenUnsent = null,
+  onShutdownConfirmed = null,
+  onShutdownCancelled = null,
 
   // Sync Modal
   showSyncModal,
@@ -201,6 +207,7 @@ export default function AppModals({
           storeConfig={storeConfig}
           onClose={() => setCurrentReceiptData(null)}
           onNewSale={() => setCurrentReceiptData(null)}
+          autoCloseMs={RECEIPT_AUTO_CLOSE_MS}
         />
       )}
 
@@ -229,7 +236,17 @@ export default function AppModals({
       {showShutdownModal && (
         <ShutdownModal
           pendingCount={pendingSyncCount}
-          onClose={() => setShowShutdownModal(false)}
+          unsent={unsentSummary}
+          onConfirmed={onShutdownConfirmed}
+          onOpenUnsent={() => {
+            setShowShutdownModal(false);
+            if (onShutdownCancelled) onShutdownCancelled();
+            if (onOpenUnsent) onOpenUnsent();
+          }}
+          onClose={() => {
+            setShowShutdownModal(false);
+            if (onShutdownCancelled) onShutdownCancelled();
+          }}
         />
       )}
 

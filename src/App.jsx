@@ -11,6 +11,7 @@ import { useCart } from './hooks/useCart';
 import { usePosKeyboardShortcuts } from './hooks/usePosKeyboardShortcuts';
 import { useAutoLock } from './hooks/useAutoLock';
 import { useOfflineSync } from './hooks/useOfflineSync';
+import { useExitGuard } from './hooks/useExitGuard';
 import EetDeadlineBanner from './components/EetDeadlineBanner';
 import EetCertBanner from './components/EetCertBanner';
 import { useUnsentSales } from './hooks/useUnsentSales';
@@ -48,6 +49,7 @@ import PresetsCatalogView from './components/PresetsCatalogView';
 import InventoryView from './components/InventoryView';
 import SettingsView from './components/SettingsView';
 import CustomerDisplayView from './components/CustomerDisplayView';
+import { useHelpSignals } from './hooks/useHelp.js';
 
 export default function App() {
   const { t } = useTranslation();
@@ -229,8 +231,24 @@ export default function App() {
     toggleAdminMode: handleToggleAdminMode
   } = useStoreConfig();
   const [paymentModalMethod, setPaymentModalMethod] = useState(null); // 'cash' | 'card' | 'split' | null
-  const [currentReceiptData, setCurrentReceiptData] = useState(null);
   const [refundTargetSale, setRefundTargetSale] = useState(null);
+  // Tell the guided help what is on screen so lessons advance on real events
+  useHelpSignals({
+    activeTab,
+    setActiveTab,
+    cartItems,
+    storeConfig,
+    modal: paymentModalMethod ? 'payment'
+      : isCustomItemModalOpen ? 'custom'
+      : isDiscountModalOpen ? 'discount'
+      : refundTargetSale ? 'refund'
+      : isCashMovementModalOpen ? 'cash'
+      : isZReportModalOpen ? 'zreport'
+      : showShutdownModal ? 'shutdown'
+      : isParkedModalOpen ? 'parked'
+      : null
+  });
+  const [currentReceiptData, setCurrentReceiptData] = useState(null);
 
   // Price Check Mode State (Kontrola ceny / Cenovka)
   const [isPriceCheckActive, setIsPriceCheckActive] = useState(false);
@@ -271,41 +289,49 @@ export default function App() {
     soundFx.playCashChime();
     setFlashBanner({
       type: 'info',
-      message: 'Otevírání peněžní zásuvky...'
+      message: t('drawer.opening')
     });
     try {
       const res = await openCashDrawerBackend(storeConfig);
       if (res && res.success) {
         setFlashBanner({
           type: 'success',
-          message: res.physical ? 'Peněžní zásuvka byla úspěšně otevřena' : 'Signál otevření peněžní zásuvky odeslán (simulace)'
+          message: res.physical ? t('drawer.opened') : t('drawer.simulated')
         });
       } else {
         setFlashBanner({
           type: 'warning',
-          message: 'Nepodařilo se uvolnit peněžní zásuvku'
+          message: t('drawer.failed')
         });
       }
     } catch (err) {
       setFlashBanner({
         type: 'error',
-        message: `Chyba při otevírání zásuvky: ${err.message}`
+        message: t('drawer.error', { error: err.message })
       });
     }
     setTimeout(() => setFlashBanner(null), 3000);
-  }, [storeConfig]);
+  }, [storeConfig, t]);
 
   // Test Sales Management
 
   const handleDeleteSale = async (saleId) => {
-    if (await askConfirm({ message: t('dialogs.delete_sale'), danger: true, confirmLabel: t('dialogs.delete_button') })) {
+    // A sale the server does not have is lost for good when deleted: say so
+    const isUnsent = unsentSales.some(s => s.id === saleId);
+    if (await askConfirm({ message: t(isUnsent ? 'dialogs.delete_unsent_sale' : 'dialogs.delete_sale'), danger: true, confirmLabel: t('dialogs.delete_button') })) {
       setSalesHistory(prev => prev.filter(s => s.id !== saleId));
       await deleteSaleBackend(saleId);
     }
   };
 
   const handleClearAllTestSales = async () => {
-    if (await askConfirm({ message: t('dialogs.purge_sales'), danger: true, typeWord: t('dialogs.type_word_delete'), confirmLabel: t('dialogs.delete_button') })) {
+    const purgeMessage = unsentSummary.count > 0
+      ? t('dialogs.purge_sales_unsent', {
+        n: unsentSummary.count,
+        amount: unsentSummary.amount.toLocaleString('cs-CZ', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+      })
+      : t('dialogs.purge_sales');
+    if (await askConfirm({ message: purgeMessage, danger: true, typeWord: t('dialogs.type_word_delete'), confirmLabel: t('dialogs.delete_button') })) {
       setSalesHistory([]);
       await purgeAllSalesBackend();
     }
@@ -590,10 +616,10 @@ export default function App() {
     return result;
   };
 
-  // Warn before closing window if cart has active items
+  // Warn before closing window if cart has active items or sales are unsent
   useEffect(() => {
     const handleBeforeUnload = (e) => {
-      if (cartItems && cartItems.length > 0) {
+      if ((cartItems && cartItems.length > 0) || unsentCount > 0) {
         e.preventDefault();
         e.returnValue = '';
       }
@@ -603,7 +629,7 @@ export default function App() {
     return () => {
       window.removeEventListener('beforeunload', handleBeforeUnload);
     };
-  }, [cartItems]);
+  }, [cartItems, unsentCount]);
 
   // Cart operations
   const handleAddToCart = useCallback((item, customQty = null) => {
@@ -783,17 +809,17 @@ export default function App() {
     if (res && res.success) {
       soundFx.playSuccessChime();
       setFlashBanner({
-        message: `✓ Denní tržba vytištěna (${revenue.toFixed(0)} Kč)`,
+        message: t('drawer.summary_printed', { amount: revenue.toFixed(0) }),
         type: 'success'
       });
     } else {
       soundFx.playErrorChime();
       setFlashBanner({
-        message: 'Tisk denního přehledu se nezdařil (tiskárna offline)',
+        message: t('drawer.summary_failed'),
         type: 'error'
       });
     }
-  }, [salesHistory, storeConfig]);
+  }, [salesHistory, storeConfig, t]);
 
   // The next customer's first item, or leaving the register, clears the last change notice.
   useEffect(() => {
@@ -967,6 +993,7 @@ export default function App() {
   const handleCloseUnsentModal = useCallback(() => setShowUnsentModal(false), []);
   const handleOpenSyncModal = useCallback(() => setShowSyncModal(true), [setShowSyncModal]);
   const handleOpenShutdownModal = useCallback(() => setShowShutdownModal(true), []);
+  const { confirmShutdown, cancelShutdown } = useExitGuard({ unsentCount, onNeedConfirm: handleOpenShutdownModal });
   const handleOpenCalendarModal = useCallback(() => setIsCalendarModalOpen(true), []);
   // No lock without a PIN to unlock it (Batch G: the lock screen is a switch, off by default).
   const handleLockApp = useCallback(() => {
@@ -1231,6 +1258,9 @@ export default function App() {
         isFlushingUnsent={isFlushingUnsent}
         onSendUnsent={handleSendUnsent}
         onCloseUnsent={handleCloseUnsentModal}
+        onOpenUnsent={handleOpenUnsentModal}
+        onShutdownConfirmed={confirmShutdown}
+        onShutdownCancelled={cancelShutdown}
         showSyncModal={showSyncModal}
         pendingSyncCount={pendingSyncCount}
         isSyncingQueue={isSyncingQueue}

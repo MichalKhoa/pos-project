@@ -243,7 +243,7 @@ export default function CartItemInspector({
           </div>
 
           {/* Section 2: Item Discount */}
-          <div className="inspector-section">
+          <div data-tour="inspector-discount" className="inspector-section">
             <span className="inspector-section-label">
               <Percent size={13} />
               <span>{t('inspector.discount') || 'Sleva na položku'}</span>

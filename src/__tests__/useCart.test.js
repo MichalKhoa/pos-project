@@ -305,4 +305,17 @@ describe('useCart', () => {
       expect(restored[0].lineId).not.toBe(restored[1].lineId);
     });
   });
+
+  it('ignores a non-text note (a click event) when parking', () => {
+    const { result } = renderHook(() => useCart());
+    act(() => { result.current.addToCart({ id: 'a', name: 'A', price: 10, vat: 21 }, 1); });
+    act(() => { result.current.parkCurrentCart({ _reactName: 'onClick' }); });
+    expect(result.current.parkedCarts[0].note).toBe('');
+  });
+
+  it('resets a non-text note in saved parked carts on load', () => {
+    localStorage.setItem('voltflow_pos_parked_carts', JSON.stringify([{ id: 'h1', note: { _reactName: 'onClick' }, items: [], totalAmount: 0, itemCount: 0 }]));
+    const { result } = renderHook(() => useCart());
+    expect(result.current.parkedCarts[0].note).toBe('');
+  });
 });
