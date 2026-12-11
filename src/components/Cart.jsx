@@ -211,7 +211,7 @@ function Cart({
                 <button
                   type="button"
                   className="clear-cart-btn btn-park is-icon"
-                  onClick={onParkCart}
+                  onClick={() => onParkCart()}
                   title={t('parked_carts.park_btn_title')}
                   aria-label={t('parked_carts.park_btn')}
                 >
