@@ -328,6 +328,8 @@ export const translations = {
       delete_category: "Opravdu chcete smazat kategorii \"{name}\"? Položky v ní obsažené nebudou smazány.",
       delete_sale: "Opravdu chcete smazat tento testovací prodej? Tržby se okamžitě přepočítají.",
       purge_sales: "Opravdu chcete smazat VŠECHNY testovací prodeje? Všechny rozpracované účtenky budou vymazány.",
+      delete_unsent_sale: "Tento prodej není uložený na serveru. Po smazání bude ztracen a tržba zmizí. Opravdu smazat?",
+      purge_sales_unsent: "Pozor: {n} neuložených prodejů ({amount} Kč) není na serveru a smazáním budou ztraceny. Opravdu smazat VŠECHNY prodeje?",
       reset_data: "Opravdu chcete resetovat zálohy a vrátit výchozí nastavení?",
       delete_preset: "Opravdu chcete toto tlačítko smazat z katalogu?",
       delete_preset_named: "Opravdu chcete smazat {name}?",
@@ -1581,6 +1583,10 @@ export const translations = {
       confirm: "Ano, Vypnout Pokladnu",
       shutting_down: "Vypínám...",
       done_title: "Směna byla úspěšně ukončena!",
+      unsent_warning: "Pozor: {n} neuložených prodejů ({amount} Kč) není na serveru. Zákazník je již zaplatil.",
+      unsent_list: "Zobrazit seznam",
+      unsent_ack: "Rozumím, vypnout i s neuloženými prodeji",
+      done_text_unsent: "Neuložené prodeje zůstávají v této pokladně a odešlou se po příštím spuštění. Pokladní systém je vypnut.",
       done_text: "Všechny prodeje byly uloženy. Pokladní systém je bezpečně vypnut. Můžete vypnout monitor."
     },
     toast: {
@@ -1938,6 +1944,8 @@ export const translations = {
       delete_category: "Bạn có chắc muốn xóa danh mục \"{name}\"? Các mặt hàng trong đó sẽ không bị xóa.",
       delete_sale: "Bạn có chắc muốn xóa giao dịch thử này? Doanh thu sẽ được tính lại ngay.",
       purge_sales: "Bạn có chắc muốn xóa TẤT CẢ giao dịch thử? Mọi hóa đơn đang dở sẽ bị xóa.",
+      delete_unsent_sale: "Giao dịch này chưa được lưu trên máy chủ. Xóa sẽ mất hẳn và doanh thu biến mất. Bạn có chắc muốn xóa?",
+      purge_sales_unsent: "Chú ý: {n} giao dịch chưa lưu ({amount} Kč) chưa có trên máy chủ và sẽ mất khi xóa. Bạn có chắc muốn xóa TẤT CẢ giao dịch?",
       reset_data: "Bạn có chắc muốn đặt lại bản sao lưu và khôi phục cài đặt mặc định?",
       delete_preset: "Bạn có chắc muốn xóa nút này khỏi danh mục?",
       delete_preset_named: "Bạn có chắc muốn xóa {name}?",
@@ -3191,6 +3199,10 @@ export const translations = {
       confirm: "Có, tắt máy",
       shutting_down: "Đang tắt máy...",
       done_title: "Đã kết thúc ca thành công!",
+      unsent_warning: "Chú ý: {n} giao dịch chưa lưu ({amount} Kč) chưa có trên máy chủ. Khách đã thanh toán.",
+      unsent_list: "Xem danh sách",
+      unsent_ack: "Tôi hiểu, tắt máy dù còn giao dịch chưa lưu",
+      done_text_unsent: "Các giao dịch chưa lưu vẫn nằm trong máy này và sẽ được gửi khi mở lại. Máy đã tắt.",
       done_text: "Mọi giao dịch đã được lưu. Máy đã tắt an toàn. Bạn có thể tắt màn hình."
     },
     toast: {
@@ -3548,6 +3560,8 @@ export const translations = {
       delete_category: "Delete the category \"{name}\"? The items in it will not be deleted.",
       delete_sale: "Delete this test sale? Takings are recalculated at once.",
       purge_sales: "Delete ALL test sales? All receipts in progress will be removed.",
+      delete_unsent_sale: "This sale is not stored on the server. Deleting it loses it for good and its takings disappear. Delete it?",
+      purge_sales_unsent: "Warning: {n} unsaved sales ({amount} Kč) are not on the server and will be lost. Delete ALL sales?",
       reset_data: "Reset the backups and return to the default settings?",
       delete_preset: "Delete this button from the catalog?",
       delete_preset_named: "Delete {name}?",
@@ -4801,6 +4815,10 @@ export const translations = {
       confirm: "Yes, shut down the register",
       shutting_down: "Shutting down...",
       done_title: "Shift ended successfully!",
+      unsent_warning: "Warning: {n} unsaved sales ({amount} Kč) are not on the server. The customer has already paid.",
+      unsent_list: "Show list",
+      unsent_ack: "I understand, shut down with unsaved sales",
+      done_text_unsent: "Unsaved sales stay on this register and are sent at the next start. The register is shut down.",
       done_text: "All sales were saved. The register is safely shut down. You can turn off the monitor."
     },
     toast: {

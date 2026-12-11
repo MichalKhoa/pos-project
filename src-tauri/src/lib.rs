@@ -1,4 +1,5 @@
 use std::net::{SocketAddr, TcpStream};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 use tauri::menu::{Menu, MenuItem};
@@ -6,6 +7,9 @@ use tauri::tray::{TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Emitter, Manager, State};
 use tauri_plugin_shell::process::CommandChild;
 use tauri_plugin_shell::ShellExt;
+
+/// Set by the frontend when it answers a tray "exit" request.
+static EXIT_REQUEST_ACKED: AtomicBool = AtomicBool::new(false);
 
 #[derive(Clone, Default)]
 pub struct AppState {
@@ -94,6 +98,18 @@ fn restart_backend(app: AppHandle, state: State<'_, AppState>) -> Result<String,
     do_restart_backend(&app, &state)
 }
 
+/// Frontend answers a `request-exit` event: it is alive and decides (warning or exit).
+#[tauri::command]
+fn ack_exit_request() {
+    EXIT_REQUEST_ACKED.store(true, Ordering::SeqCst);
+}
+
+#[tauri::command]
+fn exit_app(app: AppHandle, state: State<'_, AppState>) {
+    kill_sidecar(&state);
+    app.exit(0);
+}
+
 #[tauri::command]
 fn open_customer_display(app: AppHandle) -> Result<(), String> {
     if let Some(window) = app.get_webview_window("customer-display") {
@@ -166,8 +182,24 @@ pub fn run() {
                         let _ = do_restart_backend(&tray_handle, &state_for_tray);
                     }
                     "exit" => {
-                        kill_sidecar(&state_for_tray);
-                        std::process::exit(0);
+                        // The frontend may hold unsent sales: let it warn first. If it does not
+                        // answer within 3 s (not loaded, crashed), exit as before.
+                        EXIT_REQUEST_ACKED.store(false, Ordering::SeqCst);
+                        if let Some(window) = tray_handle.get_webview_window("main") {
+                            let _ = window.unminimize();
+                            let _ = window.show();
+                            let _ = window.set_focus();
+                            let _ = window.emit("request-exit", ());
+                        }
+                        let exit_state = state_for_tray.clone();
+                        let exit_handle = tray_handle.clone();
+                        std::thread::spawn(move || {
+                            std::thread::sleep(Duration::from_secs(3));
+                            if !EXIT_REQUEST_ACKED.load(Ordering::SeqCst) {
+                                kill_sidecar(&exit_state);
+                                exit_handle.exit(0);
+                            }
+                        });
                     }
                     _ => {}
                 })
@@ -207,6 +239,8 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             restart_backend,
+            ack_exit_request,
+            exit_app,
             open_customer_display
         ])
         .build(tauri::generate_context!())
