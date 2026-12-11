@@ -138,8 +138,19 @@ pub fn run() {
     let state_for_tray = app_state.clone();
     let state_for_exit = app_state.clone();
 
+    let state_for_window = app_state.clone();
+
     tauri::Builder::default()
         .manage(app_state.clone())
+        // The customer display is a second window, so closing the main one would not end the app.
+        .on_window_event(move |window, event| {
+            if window.label() == "main" {
+                if let tauri::WindowEvent::Destroyed = event {
+                    kill_sidecar(&state_for_window);
+                    window.app_handle().exit(0);
+                }
+            }
+        })
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_process::init())
         .plugin(tauri_plugin_updater::Builder::new().build())

@@ -4,15 +4,14 @@ import { useCallback, useEffect, useRef } from 'react';
  * Warns before the desktop app closes while sales are unsent (not stored on the server).
  * Window X: the close is cancelled and `onNeedConfirm` opens the shutdown modal.
  * Tray "Exit": the shell sends `request-exit`; with unsent sales the modal opens, else the app exits.
- * `confirmShutdown()` is called by the modal after the cashier confirmed; it lets the close through.
- * `cancelShutdown()` is called when the modal is closed without confirming.
+ * `confirmShutdown()` is called by the modal after the cashier confirmed; it lets the close through
+ * and ends the app, whichever way the modal was opened (window X, tray Exit or the Shutdown button).
  * Outside Tauri this does nothing (the browser `beforeunload` in App covers it).
  */
 export function useExitGuard({ unsentCount, onNeedConfirm }) {
   const countRef = useRef(unsentCount);
   const needConfirmRef = useRef(onNeedConfirm);
   const confirmedRef = useRef(false);
-  const fromTrayRef = useRef(false);
 
   useEffect(() => {
     countRef.current = unsentCount;
@@ -41,7 +40,6 @@ export function useExitGuard({ unsentCount, onNeedConfirm }) {
         keep(await listen('request-exit', async () => {
           await invoke('ack_exit_request').catch(() => {});
           if (countRef.current > 0 && !confirmedRef.current) {
-            fromTrayRef.current = true;
             needConfirmRef.current?.();
           } else {
             invoke('exit_app').catch(() => {});
@@ -60,8 +58,9 @@ export function useExitGuard({ unsentCount, onNeedConfirm }) {
 
   const confirmShutdown = useCallback(() => {
     confirmedRef.current = true;
-    if (fromTrayRef.current && typeof window !== 'undefined' && window.__TAURI_INTERNALS__) {
-      // Give the backend shutdown request time to leave, then end the app
+    if (typeof window !== 'undefined' && window.__TAURI_INTERNALS__) {
+      // window.close() does nothing in a Tauri webview: end the app from the shell.
+      // Give the backend shutdown request time to leave first.
       setTimeout(async () => {
         const { invoke } = await import('@tauri-apps/api/core');
         invoke('exit_app').catch(() => {});
@@ -69,8 +68,5 @@ export function useExitGuard({ unsentCount, onNeedConfirm }) {
     }
   }, []);
 
-  // The cashier backed out of the modal: a later shutdown is no longer a tray exit
-  const cancelShutdown = useCallback(() => { fromTrayRef.current = false; }, []);
-
-  return { confirmShutdown, cancelShutdown };
+  return { confirmShutdown };
 }

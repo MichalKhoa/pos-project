@@ -73,14 +73,12 @@ describe('useExitGuard (Tauri)', () => {
     expect(invoke).toHaveBeenCalledWith('exit_app');
   });
 
-  it('cancelling the modal after a tray exit stops a later shutdown from exiting the app', async () => {
+  it('confirming the shutdown ends the app even when the modal was opened by the Shutdown button', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
-    await mount(1);
-    await act(async () => { await handlers['request-exit'](); });
-    act(() => api.cancelShutdown());
+    await mount(0);
     act(() => api.confirmShutdown());
     await act(async () => { await vi.advanceTimersByTimeAsync(1000); });
     vi.useRealTimers();
-    expect(invoke).not.toHaveBeenCalledWith('exit_app');
+    expect(invoke).toHaveBeenCalledWith('exit_app');
   });
 });

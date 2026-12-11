@@ -18,7 +18,7 @@ from pydantic import BaseModel
 from sqlalchemy.orm import Session
 from sqlalchemy import text
 
-from database import DB_PATH, engine, get_db
+from database import DB_PATH, engine, get_db, run_wal_checkpoint
 from paths import LOGS_DIR, IS_FROZEN
 from models import StoreConfigModel
 
@@ -810,6 +810,9 @@ def shutdown_system(request: Request):
         resend_pending_offline_sales()
     except Exception as e:
         logger.warning(f"Error processing pending sales during shutdown: {e}")
+
+    # os._exit below skips the FastAPI lifespan cleanup, so checkpoint the WAL here.
+    run_wal_checkpoint()
 
     def terminate():
         try:
