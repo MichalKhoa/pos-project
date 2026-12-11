@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useMemo, useLayoutEffect } from 'react';
 
 export function usePresetDragDrop({ presets, filteredPresets, activeCategory, isEditMode, onReorderPresets }) {
   const [draggedIndex, setDraggedIndex] = useState(null);
@@ -103,15 +103,23 @@ export function usePresetDragDrop({ presets, filteredPresets, activeCategory, is
     }
   };
 
+  // Tiles are memoized and ignore handler changes, so they must get handlers that never change
+  // identity yet always run the latest ones (they read draggedIndex / filteredPresets).
+  const latest = useRef(null);
+  useLayoutEffect(() => {
+    latest.current = { handleDragStart, handleDragOver, handleDragLeave, handleDrop, handleDragEnd, handleMovePosition };
+  });
+  const stable = useMemo(() => {
+    const out = {};
+    ['handleDragStart', 'handleDragOver', 'handleDragLeave', 'handleDrop', 'handleDragEnd', 'handleMovePosition']
+      .forEach((name) => { out[name] = (...args) => latest.current[name](...args); });
+    return out;
+  }, []);
+
   return {
     draggedIndex,
     dragOverIndex,
     isDraggingRef,
-    handleDragStart,
-    handleDragOver,
-    handleDragLeave,
-    handleDrop,
-    handleDragEnd,
-    handleMovePosition
+    ...stable
   };
 }

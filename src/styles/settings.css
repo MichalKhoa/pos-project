@@ -189,10 +189,10 @@
 .settings-content-scroll {
   flex: 1;
   overflow-y: auto;
-  padding: 1.35rem 1.5rem 2rem 1.5rem;
+  padding: 0.9rem 1.25rem 1.25rem 1.25rem;
   display: flex;
   flex-direction: column;
-  gap: 1.25rem;
+  gap: 0.75rem;
 }
 
 /* --------------------------------------------------------------------------
@@ -202,10 +202,10 @@
   background: var(--bg-main);
   border: 1px solid var(--border-color);
   border-radius: var(--radius-lg);
-  padding: 1.35rem 1.5rem;
+  padding: 0.9rem 1.15rem;
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: 0.65rem;
   box-shadow: 0 1px 3px rgb(var(--shadow-rgb) / 0.03);
 }
 
@@ -215,8 +215,8 @@
   justify-content: space-between;
   gap: 0.75rem;
   border-bottom: 1px solid var(--border-color);
-  padding-bottom: 0.75rem;
-  margin-bottom: 0.25rem;
+  padding-bottom: 0.5rem;
+  margin-bottom: 0;
 }
 
 .settings-section-title {
@@ -241,7 +241,7 @@
 .settings-form-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 1rem;
+  gap: 0.65rem;
 }
 
 .settings-field {
@@ -422,7 +422,8 @@
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  padding: 0.75rem 0;
+  padding: 0.4rem 0;
+  min-height: 44px;
 }
 
 .settings-toggle-label-wrap {
@@ -508,7 +509,7 @@
 .settings-grid-layout {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1.25rem;
+  gap: 0.75rem;
   width: 100%;
   max-width: 1350px;
   box-sizing: border-box;
@@ -518,7 +519,7 @@
 .settings-grid-col {
   display: flex;
   flex-direction: column;
-  gap: 1.25rem;
+  gap: 0.75rem;
   min-width: 0;
 }
 

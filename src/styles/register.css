@@ -1085,22 +1085,22 @@ select.input-field:focus {
 }
 
 .key-btn.key-action {
-  background: color-mix(in srgb, var(--accent-rose) 7%, transparent);
+  background: color-mix(in srgb, var(--accent-rose) 16%, var(--bg-card));
   color: var(--accent-rose);
-  border-color: color-mix(in srgb, var(--accent-rose) 25%, transparent);
-  box-shadow: 0 3px 0 color-mix(in srgb, var(--accent-rose) 25%, transparent), 0 2px 4px rgb(var(--shadow-rgb) / 0.04);
+  border-color: color-mix(in srgb, var(--accent-rose) 55%, transparent);
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--accent-rose) 45%, transparent), 0 2px 4px rgb(var(--shadow-rgb) / 0.04);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .key-btn.key-action:hover {
-    background: color-mix(in srgb, var(--accent-rose) 14%, transparent);
+    background: color-mix(in srgb, var(--accent-rose) 24%, var(--bg-card));
     border-color: var(--accent-rose);
   }
 }
 
 .key-btn.key-action:active,
 .key-btn.key-action.active-press {
-  background: color-mix(in srgb, var(--accent-rose) 20%, transparent) !important;
+  background: color-mix(in srgb, var(--accent-rose) 30%, var(--bg-card)) !important;
   filter: brightness(0.92) !important;
 }
 
@@ -1110,30 +1110,56 @@ select.input-field:focus {
   box-shadow: 0 1px 0 color-mix(in srgb, var(--accent-rose) 30%, transparent) !important;
 }
 
-/* Stepper: -1 blue, +1 green (rose and amber already mean return and multiplier) */
+/* Stepper: solid fills. -1 blue, +1 green (rose and amber already mean clear/return and multiplier) */
+.key-btn.key-step-down,
+.key-btn.key-step-up {
+  color: #ffffff;
+  border-color: transparent;
+}
+
 .key-btn.key-step-down {
-  color: var(--accent-blue);
-  background: color-mix(in srgb, var(--accent-blue) 10%, transparent);
-  border-color: color-mix(in srgb, var(--accent-blue) 35%, transparent);
-  box-shadow: 0 3px 0 color-mix(in srgb, var(--accent-blue) 30%, transparent);
+  background: var(--accent-blue);
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--accent-blue) 65%, #000000);
 }
 
 .key-btn.key-step-up {
-  color: var(--accent-emerald);
-  background: color-mix(in srgb, var(--accent-emerald) 10%, transparent);
-  border-color: color-mix(in srgb, var(--accent-emerald) 35%, transparent);
-  box-shadow: 0 3px 0 color-mix(in srgb, var(--accent-emerald) 30%, transparent);
+  background: var(--accent-emerald);
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--accent-emerald) 65%, #000000);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .key-btn.key-step-down:hover {
-    background: color-mix(in srgb, var(--accent-blue) 20%, transparent);
-    border-color: var(--accent-blue);
+    background: var(--accent-blue-hover);
+    border-color: transparent;
   }
   .key-btn.key-step-up:hover {
-    background: color-mix(in srgb, var(--accent-emerald) 20%, transparent);
-    border-color: var(--accent-emerald);
+    background: var(--accent-emerald-hover);
+    border-color: transparent;
   }
+}
+
+/* C clears everything: solid rose so it stands apart from the backspace tint */
+.key-btn.key-clear {
+  background: var(--accent-rose);
+  color: #ffffff;
+  border-color: transparent;
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--accent-rose) 65%, #000000);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .key-btn.key-clear:hover { background: var(--accent-rose-hover); border-color: transparent; }
+}
+
+.key-btn.key-clear:active,
+.key-btn.key-clear.active-press {
+  background: var(--accent-rose-hover) !important;
+}
+
+/* x multiplier: amber, solid while a quantity is set (inline style) */
+.key-btn.key-multiply {
+  background: color-mix(in srgb, var(--accent-amber) 20%, var(--bg-card));
+  border-color: color-mix(in srgb, var(--accent-amber) 60%, transparent);
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--accent-amber) 45%, transparent), 0 2px 4px rgb(var(--shadow-rgb) / 0.04);
 }
 
 .key-btn.key-enter {
@@ -1343,8 +1369,9 @@ select.input-field:focus {
   box-shadow: 0 1px 3px rgb(var(--shadow-rgb) / 0.04);
 }
 
+/* Keep the slide-in in the list: swapping the animation name would replay it when the flash ends (flicker). */
 .cart-item-card.is-flash {
-  animation: cartItemFlash 0.6s ease-out;
+  animation: cartItemSlideIn 0.16s ease-out, cartItemFlash 0.6s ease-out;
 }
 
 @keyframes cartItemFlash {

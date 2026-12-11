@@ -1,8 +1,10 @@
 /* Guided help. rem units so the owner's text size setting scales it. */
 .help-fab {
-  min-width: 2.5rem; min-height: 2.5rem; flex-shrink: 0; border-radius: 999px; border: 2px solid var(--accent-blue);
-  background: var(--bg-card); color: var(--accent-blue); font-size: 1.5rem; font-weight: 800; cursor: pointer;
+  min-width: 2.75rem; min-height: 2.75rem; flex-shrink: 0; border-radius: 999px; border: 1px solid var(--border-color);
+  background: transparent; color: var(--text-secondary); font-size: 1rem; font-weight: 600; cursor: pointer;
+  opacity: 0.8; transition: opacity 0.15s ease, color 0.15s ease, border-color 0.15s ease;
 }
+.help-fab:hover, .help-fab:focus-visible { opacity: 1; color: var(--accent-blue); border-color: var(--accent-blue); }
 .help-layer { position: fixed; inset: 0; z-index: 3000; pointer-events: none; }
 .help-dim { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.5); }
 .help-hole {

@@ -67,7 +67,7 @@ export default function KeypadNumberGrid({
       ))}
       <button
         type="button"
-        className={`key-btn key-action ${activeKey === 'CLEAR' ? 'active-press' : ''}`}
+        className={`key-btn key-action key-clear ${activeKey === 'CLEAR' ? 'active-press' : ''}`}
         onClick={() => onKeyPress('CLEAR')}
         title={t('keypad.clear_title')}
       >
@@ -129,7 +129,7 @@ export default function KeypadNumberGrid({
       {/* × multiplier */}
       <button
         type="button"
-        className={`key-btn key-action ${itemMultiplier > 1 ? 'active-multiplier' : ''} ${activeKey === 'MULTIPLY' ? 'active-press' : ''} ${rejectKey ? 'key-reject' : ''}`}
+        className={`key-btn key-action key-multiply ${itemMultiplier > 1 ? 'active-multiplier' : ''} ${activeKey === 'MULTIPLY' ? 'active-press' : ''} ${rejectKey ? 'key-reject' : ''}`}
         onClick={onMultiply}
         style={{
           color: itemMultiplier > 1 ? '#fff' : 'var(--accent-amber)',

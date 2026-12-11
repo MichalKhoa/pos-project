@@ -1,6 +1,6 @@
 /* eslint-disable react-refresh/only-export-components */
 import React from 'react';
-import { Edit3 } from 'lucide-react';
+import { Edit3, Tag } from 'lucide-react';
 import PresetTileArt from './PresetTileArt';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { normalizePresetStyle, readableTextOn } from '../../utils/presetTileStyle';
@@ -101,8 +101,8 @@ function PresetTileCard({
             <span className="preset-price">{`${preset.price} Kč`}</span>
           </span>
         ) : (
-          <span className="preset-price-chip is-open">
-            <span className="preset-price">{t('presets.tile_enter_price')}</span>
+          <span className="preset-price-chip is-open" role="img" title={t('presets.tile_enter_price')} aria-label={t('presets.tile_enter_price')}>
+            <Tag size={14} aria-hidden="true" />
           </span>
         )}
 
