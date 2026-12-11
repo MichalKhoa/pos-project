@@ -1,0 +1,143 @@
+import React, { useState } from 'react';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { render, screen, fireEvent, act } from '@testing-library/react';
+import HelpProvider from '../components/help/HelpProvider';
+import HelpButton from '../components/help/HelpButton';
+import { useHelp, useHelpSignals } from '../hooks/useHelp';
+import { placeCard } from '../components/help/placeCard';
+
+// Fake register: one tile, a pay button, and the signals App would send.
+let api;
+function Register({ storeConfig = {} }) {
+  const [cartItems, setCart] = useState([]);
+  const [modal, setModal] = useState(null);
+  const [activeTab, setActiveTab] = useState('register');
+  const help = useHelp();
+  api = { help, setCart, setModal, setActiveTab };
+  useHelpSignals({ activeTab, setActiveTab, cartItems, modal, storeConfig });
+  return (
+    <div>
+      <HelpButton />
+      <button data-tour="preset-tile" onClick={() => setCart([{ id: 1, quantity: cartItems.length + 1 }])}>tile</button>
+      <button data-tour="pay-cash" onClick={() => setModal('payment')}>pay</button>
+    </div>
+  );
+}
+
+const mount = (props) => render(<HelpProvider><Register {...props} /></HelpProvider>);
+const text = () => screen.getByTestId('help-coach').textContent;
+
+beforeEach(() => {
+  // jsdom has no layout: give every element a box so targets count as "on screen"
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(() => ({
+    top: 100, left: 100, width: 80, height: 40, right: 180, bottom: 140, x: 100, y: 100, toJSON() {}
+  }));
+});
+
+afterEach(() => vi.restoreAllMocks());
+
+describe('help engine', () => {
+  it('advances when the cart changes, not before', () => {
+    mount();
+    act(() => { api.help.startLesson('sell-from-tile'); });
+    expect(text()).toContain('Chạm vào món hàng khách mua.');
+    fireEvent.click(screen.getByText('tile'));
+    expect(text()).toContain('thêm một lần');
+    fireEvent.click(screen.getByText('tile'));
+    expect(text()).toContain('Tiền mặt');
+  });
+
+  it('advances on a modal opening and ends with a Xong step', () => {
+    mount();
+    act(() => { api.help.startLesson('sell-from-tile'); });
+    fireEvent.click(screen.getByText('tile'));
+    fireEvent.click(screen.getByText('tile'));
+    fireEvent.click(screen.getByText('pay'));
+    expect(text()).toContain('chưa thanh toán thật');
+    fireEvent.click(screen.getByText('Xong'));
+    expect(screen.queryByTestId('help-coach')).toBeNull();
+  });
+
+  it('skips a step that is already true (cart not empty)', () => {
+    mount();
+    fireEvent.click(screen.getByText('tile'));
+    act(() => { api.help.startLesson('fix-cart'); });
+    expect(text()).toContain('dấu +'); // skipped "cart is empty" step
+  });
+
+  it('missing target shows the sentence in a centred card with Tiếp, and never blocks', () => {
+    mount();
+    act(() => { api.help.startLesson('fix-cart'); }); // cart-qty-plus is not in this fake register
+    fireEvent.click(screen.getByText('tile'));
+    expect(text()).toContain('dấu +');
+    const card = screen.getByRole('status');
+    expect(card.className).toContain('side-center');
+    expect(screen.getByTestId('help-coach').querySelector('.help-hole')).toBeNull();
+    fireEvent.click(screen.getByText('Tiếp'));
+    expect(text()).toContain('dấu −');
+  });
+
+  it('Dừng stops the lesson', () => {
+    mount();
+    act(() => { api.help.startLesson('sell-from-tile'); });
+    fireEvent.click(screen.getByText('Dừng'));
+    expect(screen.queryByTestId('help-coach')).toBeNull();
+  });
+
+  it('currentContext reports tab, modal and lesson', () => {
+    mount();
+    act(() => { api.help.startLesson('sell-from-tile'); });
+    fireEvent.click(screen.getByText('pay'));
+    expect(api.help.currentContext()).toEqual({ activeTab: 'register', modal: 'payment', lessonId: 'sell-from-tile', stepIndex: 0 });
+  });
+
+  it('leaving the register tab ends the lesson', () => {
+    mount();
+    act(() => { api.help.startLesson('sell-from-tile'); });
+    act(() => { api.setActiveTab('history'); });
+    expect(screen.queryByTestId('help-coach')).toBeNull();
+  });
+
+  it('starting a lesson from another tab switches to the lesson tab and keeps it running', () => {
+    mount();
+    act(() => { api.setActiveTab('history'); });
+    act(() => { api.help.startLesson('sell-from-tile'); });
+    expect(api.help.currentContext().activeTab).toBe('register');
+    expect(text()).toContain('Chạm vào món hàng khách mua.');
+  });
+
+  it('the overlay never takes touches; only the card does', () => {
+    mount();
+    act(() => { api.help.startLesson('sell-from-tile'); });
+    // css is not loaded in jsdom, so check the class contract the stylesheet relies on
+    expect(screen.getByTestId('help-coach').className).toBe('help-layer');
+  });
+
+  it('drawer lists lessons and starts one', () => {
+    mount();
+    fireEvent.click(screen.getByTestId('help-button'));
+    expect(screen.getByText('Bán hàng')).toBeInTheDocument();
+    expect(screen.getByText('Cuối ngày')).toBeInTheDocument();
+    expect(screen.queryByText('Ngăn kéo tiền: thu chi')).toBeNull(); // 3-column only, hidden with the default layout
+    fireEvent.click(screen.getByText('Bán một món hàng'));
+    expect(screen.queryByTestId('help-drawer')).toBeNull();
+    expect(text()).toContain('Chạm vào món hàng khách mua.');
+  });
+
+  it('startLesson returns false for an unknown lesson', () => {
+    mount();
+    expect(api.help.startLesson('nope')).toBe(false);
+  });
+});
+
+describe('placeCard', () => {
+  const vp = { width: 1000, height: 800 };
+  const card = { width: 300, height: 120 };
+  it('sits below when it fits, above when not', () => {
+    expect(placeCard({ top: 100, bottom: 140, left: 400, right: 500, width: 100, height: 40 }, card, vp).side).toBe('below');
+    expect(placeCard({ top: 650, bottom: 690, left: 400, right: 500, width: 100, height: 40 }, card, vp).side).toBe('above');
+  });
+  it('centres with no target', () => {
+    expect(placeCard(null, card, vp).side).toBe('center');
+  });
+});

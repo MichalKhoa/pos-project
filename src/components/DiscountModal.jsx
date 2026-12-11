@@ -86,7 +86,7 @@ export default function DiscountModal({
             <Percent size={22} style={{ color: 'var(--text-secondary)' }} />
             <span>{t('discount.title')}</span>
           </div>
-          <button type="button" className="close-modal-btn" onClick={onClose}>✕</button>
+          <button data-tour="discount-close" type="button" className="close-modal-btn" onClick={onClose}>✕</button>
         </div>
 
         <div className="modal-body" style={{ gap: '0.9rem' }}>
@@ -176,7 +176,7 @@ export default function DiscountModal({
             </div>
           </div>
 
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem' }}>
+          <div data-tour="discount-presets" style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem' }}>
             {discountType === 'percent' ? (
               PCT_PRESETS.map(pct => (
                 <button

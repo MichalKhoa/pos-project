@@ -178,7 +178,7 @@ export default function ZReportModal({
               </h2>
               {shiftData && (
                 <div style={{ fontSize: '0.80rem', color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>
-                  Směna #{shiftData.shift_number} (Z-Report #{shiftData.z_seq})
+                  {t('z_report.shift_line', { shift: shiftData.shift_number, seq: shiftData.z_seq })}
                 </div>
               )}
             </div>
@@ -186,6 +186,7 @@ export default function ZReportModal({
 
           <button
             type="button"
+            data-tour="zreport-close"
             className="close-modal-btn"
             onClick={onClose}
             disabled={isSubmitting}
@@ -218,7 +219,7 @@ export default function ZReportModal({
                   {t('z_report.closed_success') || 'Z-Uzávěrka byla úspěšně provedena.'}
                 </h3>
                 <p style={{ fontSize: '0.88rem', color: 'var(--text-muted)', margin: 0 }}>
-                  Směna #{closedReport.shift_number} byla uzavřena{printError ? '.' : ' a doklad byl odeslán na tiskárnu.'}
+                  {t(printError ? 'z_report.closed_plain' : 'z_report.closed_printed', { shift: closedReport.shift_number })}
                 </p>
               </div>
 
@@ -235,19 +236,19 @@ export default function ZReportModal({
                 fontFamily: 'var(--font-mono)'
               }}>
                 <div>
-                  <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Očekáváno:</div>
+                  <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>{t('z_report.expected_short')}</div>
                   <div style={{ fontSize: '0.98rem', fontWeight: '700', color: 'var(--text-primary)' }}>
                     {closedReport.shift.expected_cash.toLocaleString('cs-CZ')} Kč
                   </div>
                 </div>
                 <div>
-                  <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Skutečnost:</div>
+                  <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>{t('z_report.actual_short')}</div>
                   <div style={{ fontSize: '0.98rem', fontWeight: '700', color: 'var(--text-primary)' }}>
                     {closedReport.shift.actual_cash.toLocaleString('cs-CZ')} Kč
                   </div>
                 </div>
                 <div>
-                  <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Rozdíl:</div>
+                  <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>{t('z_report.diff_short')}</div>
                   <div style={{
                     fontSize: '0.98rem',
                     fontWeight: '700',
@@ -394,7 +395,7 @@ export default function ZReportModal({
                   {t('z_report.actual_cash_label') || 'Zadaná hotovost v pokladně (Fyzický stav):'}
                 </label>
 
-                <div style={{
+                <div data-tour="zreport-count" style={{
                   background: 'var(--bg-input)',
                   border: '1.5px solid var(--border-focus)',
                   borderRadius: 'var(--radius-md)',
@@ -406,7 +407,7 @@ export default function ZReportModal({
                   boxShadow: 'var(--shadow-sm)'
                 }}>
                   <span style={{ color: 'var(--text-muted)', fontSize: '0.88rem', fontWeight: '600' }}>
-                    Fyzicky spočteno:
+                    {t('z_report.counted')}
                   </span>
                   <span style={{
                     fontSize: '1.65rem',
@@ -588,6 +589,7 @@ export default function ZReportModal({
 
               <button
                 type="button"
+                data-tour="zreport-confirm"
                 onClick={handleExecuteCloseShift}
                 disabled={!canClose}
                 style={{

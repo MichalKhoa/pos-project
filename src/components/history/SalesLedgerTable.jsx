@@ -33,7 +33,7 @@ export default function SalesLedgerTable({
       <div style={{ padding: '0.45rem 0.75rem', borderBottom: '1px solid var(--border-color)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
         <div style={{ fontSize: '0.95rem', fontWeight: '700', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
           <Receipt size={17} style={{ color: 'var(--accent-blue)' }} />
-          <span>Seznam Vystavených Účtenek ({totalItems})</span>
+          <span>{t('history.receipt_list')} ({totalItems})</span>
         </div>
 
         <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'center', flexWrap: 'wrap' }}>
@@ -90,10 +90,10 @@ export default function SalesLedgerTable({
                 cursor: 'pointer'
               }}
             >
-              <option value={15} style={{ background: 'var(--bg-card)', color: 'var(--text-primary)' }}>15 účtenek</option>
-              <option value={25} style={{ background: 'var(--bg-card)', color: 'var(--text-primary)' }}>25 účtenek</option>
-              <option value={50} style={{ background: 'var(--bg-card)', color: 'var(--text-primary)' }}>50 účtenek</option>
-              <option value={100} style={{ background: 'var(--bg-card)', color: 'var(--text-primary)' }}>100 účtenek</option>
+              <option value={15} style={{ background: 'var(--bg-card)', color: 'var(--text-primary)' }}>{t('history.per_page_option', { n: 15 })}</option>
+              <option value={25} style={{ background: 'var(--bg-card)', color: 'var(--text-primary)' }}>{t('history.per_page_option', { n: 25 })}</option>
+              <option value={50} style={{ background: 'var(--bg-card)', color: 'var(--text-primary)' }}>{t('history.per_page_option', { n: 50 })}</option>
+              <option value={100} style={{ background: 'var(--bg-card)', color: 'var(--text-primary)' }}>{t('history.per_page_option', { n: 100 })}</option>
             </select>
           </div>
         </div>
@@ -101,7 +101,7 @@ export default function SalesLedgerTable({
 
       {searchFilteredSales.length === 0 ? (
         <div style={{ padding: '3rem', textAlign: 'center', color: 'var(--text-muted)' }}>
-          Nebyly nalezeny žádné transakce ve vybraném období.
+          {t('history.no_transactions')}
         </div>
       ) : (
         <>
@@ -111,7 +111,7 @@ export default function SalesLedgerTable({
                 <tr>
                   <th style={{ width: '130px', whiteSpace: 'nowrap' }}>{t('history.col_receipt')}</th>
                   <th style={{ width: '130px', whiteSpace: 'nowrap' }}>{t('history.col_date')}</th>
-                  <th>Položky</th>
+                  <th>{t('history.items')}</th>
                   <th style={{ width: '150px' }}>{t('history.col_method')}</th>
                   <th style={{ width: '110px', textAlign: 'right', whiteSpace: 'nowrap' }}>{t('history.col_total')}</th>
                   <th style={{ width: '190px', textAlign: 'right' }}>{t('history.col_actions')}</th>
@@ -125,7 +125,7 @@ export default function SalesLedgerTable({
                   const isSelected = selectedSaleId && (sale.id === selectedSaleId || sale.receiptNumber === selectedSaleId);
 
                   return (
-                    <tr
+                    <tr data-tour="history-row"
                       key={sale.id}
                       onClick={() => onSelectSale(normalizeSale(sale))}
                       style={{
@@ -138,13 +138,13 @@ export default function SalesLedgerTable({
                         boxShadow: isSelected ? 'inset 3px 0 0 var(--accent-blue)' : 'none',
                         transition: 'background 0.15s ease'
                       }}
-                      title="Kliknutím zobrazíte náhled vlevo"
+                      title={t('history.row_hint')}
                     >
                       <td style={{ fontFamily: 'var(--font-mono)', fontWeight: '700', whiteSpace: 'nowrap' }}>
                         <div>#{sale.receiptNumber}</div>
                         {isRefund && sale.originalReceiptNumber && (
                           <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', fontWeight: 'normal' }}>
-                            K účtence: #{sale.originalReceiptNumber}
+                            {t('history.for_receipt', { n: sale.originalReceiptNumber })}
                           </div>
                         )}
                       </td>
@@ -159,7 +159,7 @@ export default function SalesLedgerTable({
                         </span>
                         {isRefund && sale.refundReason && (
                           <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', fontStyle: 'italic', marginTop: '2px' }}>
-                            Důvod: {sale.refundReason}
+                            {t('history.reason_line', { reason: sale.refundReason })}
                           </div>
                         )}
                       </td>
@@ -167,15 +167,15 @@ export default function SalesLedgerTable({
                         <div style={{ display: 'flex', gap: '0.3rem', flexWrap: 'wrap', alignItems: 'center' }}>
                           {isRefund ? (
                             <span className="status-badge" style={{ background: 'rgba(239, 68, 68, 0.15)', color: '#ef4444', borderColor: 'rgba(239, 68, 68, 0.4)' }}>
-                              STORNO
+                              {t('history.badge_storno')}
                             </span>
                           ) : isFullyRefunded ? (
                             <span className="status-badge" style={{ background: 'rgba(239, 68, 68, 0.15)', color: '#ef4444', borderColor: 'rgba(239, 68, 68, 0.4)' }}>
-                              VRÁCENO
+                              {t('history.badge_refunded')}
                             </span>
                           ) : isPartiallyRefunded ? (
                             <span className="status-badge" style={{ background: 'rgba(245, 158, 11, 0.15)', color: 'var(--accent-amber)', borderColor: 'rgba(245, 158, 11, 0.4)' }}>
-                              ČÁSTEČNĚ (-{(sale.refundedAmount || 0).toFixed(0)} Kč)
+                              {t('history.badge_partial', { amount: (sale.refundedAmount || 0).toFixed(0) })}
                             </span>
                           ) : null}
 
@@ -184,17 +184,17 @@ export default function SalesLedgerTable({
                             color: sale.paymentMethod === 'cash' ? 'var(--accent-emerald)' : 'var(--accent-blue)',
                             borderColor: sale.paymentMethod === 'cash' ? 'rgba(16, 185, 129, 0.3)' : 'rgba(59, 130, 246, 0.3)'
                           }}>
-                            {sale.paymentMethod === 'cash' ? 'Hotovost' : sale.paymentMethod === 'card' ? 'Karta' : 'QR'}
+                            {sale.paymentMethod === 'cash' ? t('payment.cash') : sale.paymentMethod === 'card' ? t('payment.card') : 'QR'}
                           </span>
 
                           {sale.eet_status === 'DISABLED' && (
                             <span className="status-badge" style={{ background: 'rgba(148, 163, 184, 0.15)', color: 'var(--text-secondary)', borderColor: 'rgba(148, 163, 184, 0.3)' }}>
-                              Bez EET
+                              {t('history.no_eet')}
                             </span>
                           )}
                           {sale.eet_status === 'OFFLINE_PENDING' && (
                             <span className="status-badge" style={{ background: 'rgba(245, 158, 11, 0.15)', color: 'var(--accent-amber)', borderColor: 'rgba(245, 158, 11, 0.3)' }}>
-                              EET Čeká
+                              {t('history.eet_waiting')}
                             </span>
                           )}
                         </div>
@@ -216,15 +216,16 @@ export default function SalesLedgerTable({
                                 whiteSpace: 'nowrap',
                                 fontWeight: '700'
                               }}
+                              data-tour="history-refund"
                               onClick={(e) => {
                                 e.stopPropagation();
                                 onInitiateRefund(sale);
                               }}
                               disabled={!canRefund(sale)}
-                              title={canRefund(sale) ? 'Vystavit vratku / storno účtenky' : t('refund_guard.not_stored')}
+                              title={canRefund(sale) ? t('history.refund_receipt_title') : t('refund_guard.not_stored')}
                             >
                               <RotateCcw size={13} />
-                              <span>Storno</span>
+                              <span>{t('history.refund_short')}</span>
                             </button>
                           )}
 
@@ -242,7 +243,7 @@ export default function SalesLedgerTable({
                             }}
                           >
                             <Eye size={13} />
-                            <span>Detail</span>
+                            <span>{t('history.detail')}</span>
                           </button>
 
                           {isAdminMode && (
@@ -252,7 +253,7 @@ export default function SalesLedgerTable({
                                 e.stopPropagation();
                                 onDeleteSale(sale.id);
                               }}
-                              title="Smazat testovací prodej"
+                              title={t('history.delete_test_title')}
                               style={{ padding: '0.22rem 0.4rem', whiteSpace: 'nowrap' }}
                             >
                               <Trash2 size={14} />
@@ -279,7 +280,7 @@ export default function SalesLedgerTable({
             background: 'var(--bg-main)'
           }}>
             <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-              Zobrazeno <strong>{startIndex + 1}–{endIndex}</strong> z <strong>{totalItems}</strong> účtenek
+              {t('history.shown_before')}<strong>{startIndex + 1}–{endIndex}</strong>{t('history.shown_of')}<strong>{totalItems}</strong>{t('history.shown_after')}
             </div>
 
             <div style={{ display: 'flex', gap: '0.3rem', alignItems: 'center' }}>
@@ -288,7 +289,7 @@ export default function SalesLedgerTable({
                 style={{ padding: '0.2rem 0.45rem' }}
                 disabled={validCurrentPage === 1}
                 onClick={() => setCurrentPage(1)}
-                title="První stránka"
+                title={t('history.page_first')}
               >
                 <ChevronsLeft size={14} />
               </button>
@@ -298,13 +299,13 @@ export default function SalesLedgerTable({
                 style={{ padding: '0.2rem 0.45rem' }}
                 disabled={validCurrentPage === 1}
                 onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
-                title="Předchozí stránka"
+                title={t('history.page_prev')}
               >
                 <ChevronLeft size={14} />
               </button>
 
               <span style={{ fontSize: '0.8rem', fontWeight: '700', padding: '0 0.4rem' }}>
-                Stránka {validCurrentPage} z {totalPages}
+                {t('history.page_of', { page: validCurrentPage, total: totalPages })}
               </span>
 
               <button type="button"
@@ -312,7 +313,7 @@ export default function SalesLedgerTable({
                 style={{ padding: '0.2rem 0.45rem' }}
                 disabled={validCurrentPage === totalPages}
                 onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
-                title="Následující stránka"
+                title={t('history.page_next')}
               >
                 <ChevronRight size={14} />
               </button>
@@ -322,7 +323,7 @@ export default function SalesLedgerTable({
                 style={{ padding: '0.2rem 0.45rem' }}
                 disabled={validCurrentPage === totalPages}
                 onClick={() => setCurrentPage(totalPages)}
-                title="Poslední stránka"
+                title={t('history.page_last')}
               >
                 <ChevronsRight size={14} />
               </button>

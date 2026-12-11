@@ -107,7 +107,7 @@ export default function SalesPeriodBar({
             <div
               style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', padding: '0 0.35rem', cursor: 'pointer' }}
               onClick={() => onOpenCalendar('reference')}
-              title="Přejít na přesné datum v kalendáři"
+              title={t('history.jump_date')}
             >
               <Calendar size={14} style={{ color: 'var(--accent-emerald)' }} />
               <span style={{ fontWeight: '700', fontSize: '0.82rem', color: 'var(--text-primary)', textTransform: 'capitalize' }}>
@@ -224,7 +224,7 @@ export default function SalesPeriodBar({
                 setToDate(formatLocalDate(today));
               }}
             >
-              Posledních 7 dní
+              {t('history.last_7')}
             </button>
 
             <button type="button"
@@ -237,7 +237,7 @@ export default function SalesPeriodBar({
                 setToDate(formatLocalDate(today));
               }}
             >
-              Posledních 30 dní
+              {t('history.last_30')}
             </button>
 
             <button type="button"
@@ -251,12 +251,12 @@ export default function SalesPeriodBar({
                 setToDate(formatLocalDate(lastOfLastMonth));
               }}
             >
-              Minulý měsíc
+              {t('history.last_month')}
             </button>
           </div>
 
           <span className="status-badge" style={{ padding: '0.45rem 0.85rem', fontSize: '0.82rem', fontWeight: '700', background: 'rgba(59, 130, 246, 0.15)', color: 'var(--accent-blue)', borderColor: 'rgba(59, 130, 246, 0.3)' }}>
-            {totalMatchingSales} transakcí
+            {t('history.txn_badge', { n: totalMatchingSales })}
           </span>
         </div>
       )}

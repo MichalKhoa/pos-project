@@ -52,6 +52,7 @@ function PresetTileCard({
     <button
       key={preset.id}
       type="button"
+      data-tour={!preset.isOpenPrice && preset.price > 0 ? 'preset-tile' : 'preset-tile-open'}
       draggable={isEditMode}
       onDragStart={(e) => onDragStart(e, index)}
       onDragOver={(e) => onDragOver(e, index)}

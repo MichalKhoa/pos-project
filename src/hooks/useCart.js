@@ -27,7 +27,10 @@ export function useCart() {
     try {
       const saved = getStorageItem('parked_carts');
       const parsed = saved ? JSON.parse(saved) : null;
-      return Array.isArray(parsed) ? parsed : [];
+      // A saved note that is not text (an old click event) would crash the drawer
+      return Array.isArray(parsed)
+        ? parsed.map((c) => (c && typeof c.note !== 'string' ? { ...c, note: '' } : c))
+        : [];
     } catch {
       return [];
     }
@@ -255,7 +258,7 @@ export function useCart() {
     const newHold = {
       id: `hold-${Date.now()}`,
       timeStr,
-      note: customNote || '',
+      note: typeof customNote === 'string' ? customNote : '',
       items: cartItems,
       cartDiscountPercent,
       itemMultiplier,

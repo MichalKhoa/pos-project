@@ -403,6 +403,7 @@ describe('Keypad, Presets & Cart Interaction Tests', () => {
 
       fireEvent.click(parkBtn);
       expect(onParkCart).toHaveBeenCalledTimes(1);
+      expect(onParkCart).toHaveBeenCalledWith();
     });
 
     it('formats integer and decimal quantities cleanly and steps weighed items by 0.1', () => {

@@ -85,7 +85,7 @@ function ShiftStatsWidget({
             gap: '0.65rem',
             minHeight: '36px'
           }}
-          title={isExpanded ? 'Sbalit přehled směny' : 'Rozbalit přehled směny'}
+          title={isExpanded ? t('shift_stats.collapse') : t('shift_stats.expand')}
         >
           {/* Left: Title & Receipts Count */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexShrink: 0 }}>
@@ -288,6 +288,7 @@ function ShiftStatsWidget({
                 {onOpenZReport && (
                   <button
                     type="button"
+                    data-tour="zreport-open"
                     onClick={onOpenZReport}
                     className="key-btn"
                     style={{
@@ -317,6 +318,7 @@ function ShiftStatsWidget({
                 {onPrintDailySummary && (
                   <button
                     type="button"
+                    data-tour="daily-summary-print"
                     onClick={onPrintDailySummary}
                     className="key-btn"
                     style={{
@@ -379,7 +381,7 @@ function ShiftStatsWidget({
           userSelect: 'none',
           touchAction: 'manipulation'
         }}
-        title={isExpanded ? 'Sbalit přehled směny' : 'Rozbalit přehled směny'}
+        title={isExpanded ? t('shift_stats.collapse') : t('shift_stats.expand')}
       >
         <div style={{
           fontSize: '0.82rem',
@@ -514,6 +516,7 @@ function ShiftStatsWidget({
               {onOpenZReport && (
                 <button
                   type="button"
+                  data-tour="zreport-open"
                   onClick={onOpenZReport}
                   className="key-btn"
                   style={{
@@ -542,6 +545,7 @@ function ShiftStatsWidget({
               {onPrintDailySummary && (
                 <button
                   type="button"
+                  data-tour="daily-summary-print"
                   onClick={onPrintDailySummary}
                   className="key-btn"
                   style={{

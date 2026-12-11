@@ -307,7 +307,7 @@ export default function SalesHistoryView({
         setToDate={setToDate}
         onOpenCalendar={(field) => {
           const iso = computedDateRange.start.toISOString().slice(0, 10);
-          setCalendarModal({ isOpen: true, field, initialDate: field === 'from' ? fromDate : field === 'to' ? toDate : iso, title: 'Výběr data' });
+          setCalendarModal({ isOpen: true, field, initialDate: field === 'from' ? fromDate : field === 'to' ? toDate : iso, title: t('history.pick_date') });
         }}
         onOpenRangeModal={() => setIsRangeModalOpen(true)}
         totalMatchingSales={searchFilteredSales.length}

@@ -1,16 +1,18 @@
 import React from 'react';
 import { RefreshCw, Wifi, Clock, AlertTriangle, X } from 'lucide-react';
+import { useTranslation } from '../i18n/LanguageContext.jsx';
 
 export default function PendingSyncModal({ pendingCount, isLoading, onSync, onSnooze }) {
+  const { t } = useTranslation();
   return (
     <div className="modal-overlay" onClick={onSnooze}>
       <div className="modal-card pending-sync-modal" onClick={e => e.stopPropagation()} style={{ maxWidth: '520px' }}>
         <div className="modal-header header-warning">
           <div className="modal-header-title">
             <AlertTriangle className="icon-warning" size={24} />
-            <h2>Neodeslané účtenky k evidenci (EET)</h2>
+            <h2>{t('pending_sync.title')}</h2>
           </div>
-          <button type="button" className="close-modal-btn" onClick={onSnooze} disabled={isLoading} title="Zavřít">
+          <button type="button" className="close-modal-btn" onClick={onSnooze} disabled={isLoading} title={t('common.close')}>
             <X size={18} />
           </button>
         </div>
@@ -21,16 +23,16 @@ export default function PendingSyncModal({ pendingCount, isLoading, onSync, onSn
               <Wifi size={32} className="text-accent" />
             </div>
             <div className="sync-status-info">
-              <h3>Byla detekována konektivita / Neodeslané tržby</h3>
+              <h3>{t('pending_sync.heading')}</h3>
               <p>
-                V lokální paměti registru zůstává <strong>{pendingCount} neodeslaných účtenek</strong> po předchozím výpadku internetu či napájení.
+                {t('pending_sync.body_before')}<strong>{t('pending_sync.body_bold', { n: pendingCount })}</strong>{t('pending_sync.body_after')}
               </p>
             </div>
           </div>
 
           <div className="sync-notice-box">
             <p style={{ margin: 0 }}>
-              Dle zákona je nutné tržby evidované v offline režimu bezodkladně po obnovení spojení odeslat na Finanční správu ČR.
+              {t('pending_sync.law')}
             </p>
           </div>
         </div>
@@ -56,7 +58,7 @@ export default function PendingSyncModal({ pendingCount, isLoading, onSync, onSn
             }}
           >
             <Clock size={18} />
-            <span>Připomenout za 5 minut</span>
+            <span>{t('pending_sync.snooze')}</span>
           </button>
 
           <button type="button"
@@ -79,7 +81,7 @@ export default function PendingSyncModal({ pendingCount, isLoading, onSync, onSn
             }}
           >
             <RefreshCw size={18} className={isLoading ? 'spin-icon' : ''} />
-            <span>{isLoading ? 'Odesílám...' : 'Synchronizovat tržby nyní'}</span>
+            <span>{isLoading ? t('pending_sync.sending') : t('pending_sync.sync_now')}</span>
           </button>
         </div>
       </div>

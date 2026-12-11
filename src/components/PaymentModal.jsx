@@ -394,7 +394,7 @@ export default function PaymentModal({
                 <span>{t('cart.open_drawer') || 'Otevřít zásuvku'}</span>
               </button>
             )}
-            <button type="button" className="close-modal-btn" disabled={isBusy} onClick={onClose}>✕</button>
+            <button data-tour="payment-close" type="button" className="close-modal-btn" disabled={isBusy} onClick={onClose}>✕</button>
           </div>
         </div>
 
@@ -416,7 +416,7 @@ export default function PaymentModal({
 
         {/* Top Horizontal Segmented Tender Bar */}
         <div className="payment-top-bar">
-          <div className="payment-method-nav">
+          <div data-tour="pay-methods" className="payment-method-nav">
             <button
               type="button"
               className={`payment-nav-tab ${activeMethod === 'cash' ? 'active-cash' : ''}`}

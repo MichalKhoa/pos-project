@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { CheckCircle } from 'lucide-react';
 import { printReceiptBackend } from '../api/posApi';
+import { useTranslation } from '../i18n/LanguageContext.jsx';
 import ReceiptPreviewPaper from './receipt/ReceiptPreviewPaper';
 import ReceiptActionButtons from './receipt/ReceiptActionButtons';
 import { generateReceiptHtml } from '../utils/receiptHtmlGenerator';
@@ -29,6 +30,7 @@ function parseSaleItems(saleData) {
 }
 
 export default function ReceiptModal({ saleData, storeConfig, onClose, onNewSale, disableAutoPrint = false }) {
+  const { t } = useTranslation();
   const [isPrinting, setIsPrinting] = useState(false);
   const autoPrintTriggeredRef = useRef(false);
 
@@ -100,8 +102,8 @@ export default function ReceiptModal({ saleData, storeConfig, onClose, onNewSale
             <CheckCircle size={20} style={{ color: (saleData.isRefund || saleData.is_refund) ? '#fff' : 'var(--accent-emerald)' }} />
             <span>
               {(saleData.isRefund || saleData.is_refund)
-                ? 'STORNO DOKLAD / DOBROPIS'
-                : (isInvoice && invNum ? `Faktura č. ${invNum}` : 'Prodej Dokončen')}
+                ? t('receipt.refund_doc')
+                : (isInvoice && invNum ? t('receipt.invoice_no', { n: invNum }) : t('receipt.sale_done'))}
             </span>
           </div>
           <button type="button" className="close-modal-btn" onClick={onClose}>✕</button>

@@ -9,6 +9,7 @@ import ErrorBoundary from './components/ErrorBoundary.jsx'
 import { LanguageProvider } from './i18n/LanguageContext.jsx'
 import { StoreConfigProvider } from './context/StoreConfigContext.jsx'
 import { ConfirmProvider } from './context/ConfirmContext.jsx'
+import HelpProvider from './components/help/HelpProvider.jsx'
 
 try {
   const rootElement = document.getElementById('root');
@@ -22,7 +23,9 @@ try {
         <LanguageProvider>
           <StoreConfigProvider>
             <ConfirmProvider>
-              <App />
+              <HelpProvider>
+                <App />
+              </HelpProvider>
             </ConfirmProvider>
           </StoreConfigProvider>
         </LanguageProvider>

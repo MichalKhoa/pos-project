@@ -112,10 +112,16 @@ The application uses standard `localStorage` keys to persist client state across
 
 | Key | Description | Default Fallback |
 | :--- | :--- | :--- |
-| `himmel_pos_categories` | Array of product categories | `DEFAULT_CATEGORIES` in [`initialData.js`](./data/initialData.js) |
-| `himmel_pos_presets` | Array of quick-preset products | `DEFAULT_PRESETS` in [`initialData.js`](./data/initialData.js) |
-| `himmel_pos_config` | Store & hardware configuration | `DEFAULT_STORE_CONFIG` in [`initialData.js`](./data/initialData.js) |
-| `himmel_pos_sales` | Sales history ledger array | Initial sample transaction |
+| `voltflow_pos_categories` | Array of product categories | `DEFAULT_CATEGORIES` in [`initialData.js`](./data/initialData.js) |
+| `voltflow_pos_presets` | Array of quick-preset products | `DEFAULT_PRESETS` in [`initialData.js`](./data/initialData.js) |
+| `voltflow_pos_config` | Store & hardware configuration | `DEFAULT_STORE_CONFIG` in [`initialData.js`](./data/initialData.js) |
+| `voltflow_pos_sales` | Sales history ledger array | Initial sample transaction |
+| `pos_theme` | `light` or `dark` | `light` |
+| `pos_palette` | `warm` or `classic` | `classic` |
+| `voltflow_text_scale` | Text size, 70–160 % (root font × `--text-scale`) | 100 % |
+| `voltflow_screen_zoom` | Screen zoom, 70–150 % (Tauri webview zoom, CSS zoom in a browser) | 100 % |
+
+Theme, palette, text size and zoom are per PC. Older `himmel_pos_*` keys are still read as a fallback.
 
 ---
 
@@ -133,22 +139,25 @@ The API service abstracts communicate with the Python FastAPI backend running at
 
 ---
 
-## 🎨 Design System & CSS Variables ([`index.css`](./index.css))
+## 🎨 Design System & CSS Variables ([`styles/tokens.css`](./styles/tokens.css))
 
-The UI relies on vanilla CSS custom properties (variables) defining dark glassmorphism styling and vibrant color accents:
+The UI uses vanilla CSS custom properties. Four token sets exist: light (default), dark, warm light and warm dark. `data-theme` and `data-palette="warm"` on `<html>` select them; `data-accent` selects the highlight colour. Switches live in Settings > Layout.
 
 ```css
-:root {
-  --bg-dark: #0f172a;
-  --bg-card: #1e293b;
-  --accent-primary: #6366f1;
-  --accent-success: #10b981;
-  --accent-warning: #f59e0b;
-  --accent-danger: #ef4444;
-  --text-main: #f8fafc;
-  --text-muted: #94a3b8;
+:root, [data-theme='light'] {
+  --bg-main: #f5f3ef;
+  --bg-card: #ffffff;
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --accent-blue: #2563eb;
+  --accent-emerald: #059669;
+  --accent-amber: #d97706;
+  --accent-rose: #e11d48;
+  --text-danger: #b91c1c;   /* text-safe shades: 4.5:1 on the card colour */
 }
 ```
+
+Use tokens, not hard-coded colours, so the warm palette and dark mode keep working. Fonts (Inter, Source Sans 3) are bundled through `@fontsource-variable` in `main.jsx`.
 
 ---
 
