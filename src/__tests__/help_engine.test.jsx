@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, act } from '@testing-library/react';
+import { render, screen, fireEvent, act, within } from '@testing-library/react';
+import { isKeyboardOwned } from '../utils/keyboardOwner';
 import HelpProvider from '../components/help/HelpProvider';
 import HelpButton from '../components/help/HelpButton';
 import { useHelp, useHelpSignals } from '../hooks/useHelp';
@@ -122,6 +123,45 @@ describe('help engine', () => {
     fireEvent.click(screen.getByText('Bán một món hàng'));
     expect(screen.queryByTestId('help-drawer')).toBeNull();
     expect(text()).toContain('Chạm vào món hàng khách mua.');
+  });
+
+  it('drawer search: a strong match starts its lesson on Enter', () => {
+    mount();
+    fireEvent.click(screen.getByTestId('help-button'));
+    const box = screen.getByTestId('help-search');
+    fireEvent.change(box, { target: { value: 'tam giu don' } });
+    expect(screen.getByTestId('help-results')).toBeInTheDocument();
+    fireEvent.submit(box.closest('form'));
+    expect(screen.queryByTestId('help-drawer')).toBeNull();
+    expect(api.help.currentContext().lessonId).toBe('park-cart');
+  });
+
+  it('drawer search: a vague question shows choices and starts nothing on Enter', () => {
+    mount();
+    fireEvent.click(screen.getByTestId('help-button'));
+    const box = screen.getByTestId('help-search');
+    fireEvent.change(box, { target: { value: 'hóa đơn' } });
+    fireEvent.submit(box.closest('form'));
+    expect(screen.getByTestId('help-drawer')).toBeInTheDocument();
+    expect(api.help.currentContext().lessonId).toBeNull();
+    fireEvent.click(within(screen.getByTestId('help-results')).getByText('In lại hóa đơn cũ'));
+    expect(api.help.currentContext().lessonId).toBe('receipt-reprint');
+  });
+
+  it('drawer search: an unknown question says so and keeps the lesson list', () => {
+    mount();
+    fireEvent.click(screen.getByTestId('help-button'));
+    fireEvent.change(screen.getByTestId('help-search'), { target: { value: 'xin chào' } });
+    expect(screen.getByTestId('help-not-found')).toBeInTheDocument();
+    expect(screen.getByText('Bán hàng')).toBeInTheDocument();
+  });
+
+  it('drawer search takes the keyboard away from the register shortcuts while open', () => {
+    mount();
+    fireEvent.click(screen.getByTestId('help-button'));
+    expect(isKeyboardOwned()).toBe(true);
+    fireEvent.click(screen.getByText('Đóng'));
+    expect(isKeyboardOwned()).toBe(false);
   });
 
   it('startLesson returns false for an unknown lesson', () => {

@@ -1,10 +1,21 @@
-import React from 'react';
-import { HELP_GROUPS, lessonsForGroup } from '../../data/helpLessons.js';
+import React, { useMemo, useState } from 'react';
+import { HELP_GROUPS, lessonsForGroup, getLesson } from '../../data/helpLessons.js';
+import { makeSearcher } from '../../utils/helpSearch.js';
+import { useOwnKeyboard } from '../../utils/keyboardOwner.js';
 import { HELP_LABELS } from './helpLabels.js';
 import './help.css';
 
 /** Lesson list by group. A group with no lesson to show stays hidden. */
 export default function HelpDrawer({ storeConfig, onPick, onClose }) {
+  // The drawer is mounted only while open; typing here must not reach the register shortcuts
+  useOwnKeyboard(true);
+  const [query, setQuery] = useState('');
+  const ask = useMemo(() => makeSearcher(storeConfig), [storeConfig]);
+  const result = query.trim() ? ask(query) : null;
+  const submit = (e) => {
+    e.preventDefault();
+    if (result?.decision === 'direct') onPick(result.top);
+  };
   const groups = HELP_GROUPS
     .map((g) => ({ ...g, lessons: lessonsForGroup(g.id, storeConfig) }))
     .filter((g) => g.lessons.length > 0);
@@ -16,6 +27,28 @@ export default function HelpDrawer({ storeConfig, onPick, onClose }) {
           <h2>{HELP_LABELS.drawerTitle}</h2>
           <button type="button" className="help-btn help-btn-stop" onClick={onClose}>{HELP_LABELS.close}</button>
         </header>
+        <form className="help-search" onSubmit={submit} role="search">
+          <input
+            type="text" className="help-search-input" data-testid="help-search"
+            value={query} onChange={(e) => setQuery(e.target.value)}
+            placeholder={HELP_LABELS.searchPlaceholder} aria-label={HELP_LABELS.searchLabel}
+            maxLength={200} autoComplete="off" enterKeyHint="search"
+          />
+          <button type="submit" className="help-btn help-btn-next">{HELP_LABELS.searchButton}</button>
+        </form>
+        {result && result.candidates.length > 0 && (
+          <section className="help-results" data-testid="help-results">
+            <h3>{HELP_LABELS.didYouMean}</h3>
+            {result.candidates.map((id) => (
+              <button key={id} type="button" className="help-lesson-btn help-result-btn" onClick={() => onPick(id)}>
+                {getLesson(id).title.vi}
+              </button>
+            ))}
+          </section>
+        )}
+        {result && result.candidates.length === 0 && (
+          <p className="help-not-found" data-testid="help-not-found">{HELP_LABELS.notFound}</p>
+        )}
         <p className="help-drawer-hint">{HELP_LABELS.drawerHint}</p>
         {groups.map((g) => (
           <section key={g.id} className="help-group">

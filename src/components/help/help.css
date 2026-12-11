@@ -44,3 +44,12 @@
   font-size: 1.1rem; font-weight: 600; border-radius: 0.75rem; border: 2px solid var(--border-color);
   background: var(--bg-card); color: var(--text-primary); cursor: pointer;
 }
+
+.help-search { display: flex; gap: 0.5rem; margin: 0.75rem 0; }
+.help-search-input {
+  flex: 1; min-width: 0; min-height: 3.5rem; padding: 0.5rem 0.9rem; font-size: 1.1rem;
+  border-radius: 0.75rem; border: 2px solid var(--border-color); background: var(--bg-card); color: var(--text-primary);
+}
+.help-results h3 { margin: 0.5rem 0 0.4rem; font-size: 1.05rem; opacity: 0.8; }
+.help-result-btn { border-color: var(--accent-primary, var(--border-color)); }
+.help-not-found { font-weight: 600; }
