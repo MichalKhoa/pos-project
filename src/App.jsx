@@ -993,7 +993,7 @@ export default function App() {
   const handleCloseUnsentModal = useCallback(() => setShowUnsentModal(false), []);
   const handleOpenSyncModal = useCallback(() => setShowSyncModal(true), [setShowSyncModal]);
   const handleOpenShutdownModal = useCallback(() => setShowShutdownModal(true), []);
-  const { confirmShutdown, cancelShutdown } = useExitGuard({ unsentCount, onNeedConfirm: handleOpenShutdownModal });
+  const { confirmShutdown } = useExitGuard({ unsentCount, onNeedConfirm: handleOpenShutdownModal });
   const handleOpenCalendarModal = useCallback(() => setIsCalendarModalOpen(true), []);
   // No lock without a PIN to unlock it (Batch G: the lock screen is a switch, off by default).
   const handleLockApp = useCallback(() => {
@@ -1260,7 +1260,6 @@ export default function App() {
         onCloseUnsent={handleCloseUnsentModal}
         onOpenUnsent={handleOpenUnsentModal}
         onShutdownConfirmed={confirmShutdown}
-        onShutdownCancelled={cancelShutdown}
         showSyncModal={showSyncModal}
         pendingSyncCount={pendingSyncCount}
         isSyncingQueue={isSyncingQueue}

@@ -80,7 +80,6 @@ export default function AppModals({
   onCloseUnsent = null,
   onOpenUnsent = null,
   onShutdownConfirmed = null,
-  onShutdownCancelled = null,
 
   // Sync Modal
   showSyncModal,
@@ -240,13 +239,9 @@ export default function AppModals({
           onConfirmed={onShutdownConfirmed}
           onOpenUnsent={() => {
             setShowShutdownModal(false);
-            if (onShutdownCancelled) onShutdownCancelled();
             if (onOpenUnsent) onOpenUnsent();
           }}
-          onClose={() => {
-            setShowShutdownModal(false);
-            if (onShutdownCancelled) onShutdownCancelled();
-          }}
+          onClose={() => setShowShutdownModal(false)}
         />
       )}
 

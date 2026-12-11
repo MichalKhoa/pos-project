@@ -23,7 +23,7 @@ _load_env_file()
 
 from fastapi import FastAPI, Request, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
-from database import engine, Base
+from database import engine, Base, run_wal_checkpoint
 from migrations import run_schema_migrations
 from routers import sales, printer, display, payments, eet, catalog, updater, config, qr, system, cash, stock, reports
 from routers import help as help_router
