@@ -207,8 +207,8 @@ function Navbar({
           <button type="button"
             className={`status-badge badge-pending-sync pulse-badge nav-badge-sync deadline-${deadlineLevel}`}
             onClick={onOpenSyncModal}
-            title="Klikněte pro odeslání neodeslaných účtenek na EET"
-            aria-label="Klikněte pro odeslání neodeslaných účtenek na EET"
+            title={t('nav.send_unsent_title')}
+            aria-label={t('nav.send_unsent_title')}
             style={deadlineLevel === 'critical' ? { background: 'var(--accent-red)', color: '#ffffff' } : undefined}
           >
             <AlertTriangle size={14} />
@@ -417,8 +417,8 @@ function Navbar({
                 type="button"
                 className="nav-clock-chip"
                 onClick={onOpenCalendarModal}
-                title="Klikněte pro otevření kalendáře a přehledu tržeb"
-                aria-label="Klikněte pro otevření kalendáře a přehledu tržeb"
+                title={t('nav.calendar_title')}
+                aria-label={t('nav.calendar_title')}
               >
                 <Clock size={13} style={{ color: 'var(--accent-emerald)', flexShrink: 0 }} />
                 <span className="nav-clock-time">

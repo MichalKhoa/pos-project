@@ -4,12 +4,13 @@ import { RotateCcw, Banknote, CreditCard, Minus, Plus, Calendar, User, AlertTria
 import { useTranslation } from '../i18n/LanguageContext.jsx';
 import { useConfirm } from '../context/useConfirm.js';
 
+// Stored value stays Czech (it goes on the refund record); only the label is translated
 const REASON_PRESETS = [
-  'Vada / poškození zboží',
-  'Nevhodný dárkový předmět',
-  'Chyba při markování',
-  'Odstoupení od smlouvy',
-  'Jiné (vlastní popis)'
+  { value: 'Vada / poškození zboží', labelKey: 'refund.reason_damaged' },
+  { value: 'Nevhodný dárkový předmět', labelKey: 'refund.reason_gift' },
+  { value: 'Chyba při markování', labelKey: 'refund.reason_pricing' },
+  { value: 'Odstoupení od smlouvy', labelKey: 'refund.reason_withdrawal' },
+  { value: 'Jiné (vlastní popis)', labelKey: 'refund.reason_other' }
 ];
 
 export default function RefundModal({ sale, storeConfig = null, onClose, onConfirmRefund }) {
@@ -36,7 +37,7 @@ export default function RefundModal({ sale, storeConfig = null, onClose, onConfi
   });
 
   const [refundMode, setRefundMode] = useState('full');
-  const [selectedReasonPreset, setSelectedReasonPreset] = useState(REASON_PRESETS[0]);
+  const [selectedReasonPreset, setSelectedReasonPreset] = useState(REASON_PRESETS[0].value);
   const [customReasonText, setCustomReasonText] = useState('');
   const [refundPaymentMethod, setRefundPaymentMethod] = useState(sale?.paymentMethod || sale?.payment_method || 'cash');
   const [isDamagedWaste, setIsDamagedWaste] = useState(false);
@@ -284,8 +285,8 @@ export default function RefundModal({ sale, storeConfig = null, onClose, onConfi
                 <thead>
                   <tr style={{ background: 'var(--bg-input)', borderBottom: '1px solid var(--border-color)', textAlign: 'left' }}>
                     <th style={{ padding: '0.6rem 0.8rem' }}>{t('presets.col_name')}</th>
-                    <th style={{ padding: '0.6rem 0.8rem', textAlign: 'center' }}>Zakoupeno / Zbývá</th>
-                    <th style={{ padding: '0.6rem 0.8rem', textAlign: 'center' }}>K vrácení</th>
+                    <th style={{ padding: '0.6rem 0.8rem', textAlign: 'center' }}>{t('refund.bought_left')}</th>
+                    <th style={{ padding: '0.6rem 0.8rem', textAlign: 'center' }}>{t('refund.to_refund')}</th>
                     <th style={{ padding: '0.6rem 0.8rem', textAlign: 'right' }}>Celkem</th>
                   </tr>
                 </thead>
@@ -310,7 +311,7 @@ export default function RefundModal({ sale, storeConfig = null, onClose, onConfi
                             {unitPrice.toFixed(0)} Kč / ks {disc > 0 ? `(-${disc}%)` : ''} • DPH {item.vat}%
                             {refundedQty > 0 && (
                               <span style={{ marginLeft: '0.4rem', color: 'var(--accent-rose)', fontWeight: '600' }}>
-                                (vráceno {refundedQty} ks)
+                                {t('refund.refunded_qty', { qty: refundedQty })}
                               </span>
                             )}
                           </div>
@@ -426,15 +427,15 @@ export default function RefundModal({ sale, storeConfig = null, onClose, onConfi
                 value={selectedReasonPreset}
                 onChange={e => setSelectedReasonPreset(e.target.value)}
               >
-                {REASON_PRESETS.map((p, i) => (
-                  <option key={i} value={p}>{p}</option>
+                {REASON_PRESETS.map((p) => (
+                  <option key={p.value} value={p.value}>{t(p.labelKey)}</option>
                 ))}
               </select>
               {selectedReasonPreset === 'Jiné (vlastní popis)' && (
                 <input
                   type="text"
                   className="form-input"
-                  placeholder="Specific reason..."
+                  placeholder={t('refund.reason_placeholder')}
                   value={customReasonText}
                   onChange={e => setCustomReasonText(e.target.value)}
                   style={{ width: '100%', height: '42px' }}

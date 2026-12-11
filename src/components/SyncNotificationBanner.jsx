@@ -1,7 +1,9 @@
 import React from 'react';
 import { CheckCircle2, AlertCircle, Info, X } from 'lucide-react';
+import { useTranslation } from '../i18n/LanguageContext.jsx';
 
 export default function SyncNotificationBanner({ type = 'success', message, onClose }) {
+  const { t } = useTranslation();
   if (!message) return null;
 
   const getIcon = () => {
@@ -21,7 +23,7 @@ export default function SyncNotificationBanner({ type = 'success', message, onCl
         {getIcon()}
         <span className="banner-message">{message}</span>
       </div>
-      <button type="button" className="banner-close-btn" onClick={onClose} title="Zavřít oznámení">
+      <button type="button" className="banner-close-btn" onClick={onClose} title={t('nav.close_notice')}>
         <X size={18} />
       </button>
     </div>

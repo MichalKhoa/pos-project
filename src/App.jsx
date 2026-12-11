@@ -280,29 +280,29 @@ export default function App() {
     soundFx.playCashChime();
     setFlashBanner({
       type: 'info',
-      message: 'Otevírání peněžní zásuvky...'
+      message: t('drawer.opening')
     });
     try {
       const res = await openCashDrawerBackend(storeConfig);
       if (res && res.success) {
         setFlashBanner({
           type: 'success',
-          message: res.physical ? 'Peněžní zásuvka byla úspěšně otevřena' : 'Signál otevření peněžní zásuvky odeslán (simulace)'
+          message: res.physical ? t('drawer.opened') : t('drawer.simulated')
         });
       } else {
         setFlashBanner({
           type: 'warning',
-          message: 'Nepodařilo se uvolnit peněžní zásuvku'
+          message: t('drawer.failed')
         });
       }
     } catch (err) {
       setFlashBanner({
         type: 'error',
-        message: `Chyba při otevírání zásuvky: ${err.message}`
+        message: t('drawer.error', { error: err.message })
       });
     }
     setTimeout(() => setFlashBanner(null), 3000);
-  }, [storeConfig]);
+  }, [storeConfig, t]);
 
   // Test Sales Management
 
@@ -792,17 +792,17 @@ export default function App() {
     if (res && res.success) {
       soundFx.playSuccessChime();
       setFlashBanner({
-        message: `✓ Denní tržba vytištěna (${revenue.toFixed(0)} Kč)`,
+        message: t('drawer.summary_printed', { amount: revenue.toFixed(0) }),
         type: 'success'
       });
     } else {
       soundFx.playErrorChime();
       setFlashBanner({
-        message: 'Tisk denního přehledu se nezdařil (tiskárna offline)',
+        message: t('drawer.summary_failed'),
         type: 'error'
       });
     }
-  }, [salesHistory, storeConfig]);
+  }, [salesHistory, storeConfig, t]);
 
   // The next customer's first item, or leaving the register, clears the last change notice.
   useEffect(() => {

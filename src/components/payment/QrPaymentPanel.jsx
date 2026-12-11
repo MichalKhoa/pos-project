@@ -60,10 +60,10 @@ export default function QrPaymentPanel({
             <div style={{ padding: '1rem', textAlign: 'center' }}>
               <AlertTriangle size={36} style={{ color: 'var(--accent-amber)', margin: '0 auto 0.5rem', display: 'block' }} />
               <div style={{ fontWeight: '700', fontSize: '0.85rem', color: 'var(--accent-rose)' }}>
-                Účet (IBAN) nenastaven
+                {t('payment.iban_missing')}
               </div>
               <div style={{ fontSize: '0.8rem', color: '#64748b', marginTop: '0.35rem', lineHeight: '1.3' }}>
-                Pro vygenerování platebního QR kódu zadejte IBAN v Nastavení prodejny.
+                {t('payment.iban_hint')}
               </div>
             </div>
           )}

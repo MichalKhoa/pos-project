@@ -125,7 +125,7 @@ export default function LockScreenModal({ storeConfig, onUnlock, onRecovered }) 
       if (penalty > 0) {
         setLockoutSeconds(penalty);
       } else if (!isQuiet) {
-        setErrorMsg(`Nesprávný PIN kód! (${newFailed}/5 pokusů)`);
+        setErrorMsg(t('lock_screen.wrong_pin', { n: newFailed }));
       }
 
       setIsShaking(true);
@@ -216,7 +216,7 @@ export default function LockScreenModal({ storeConfig, onUnlock, onRecovered }) 
           </div>
           <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginTop: '2px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.35rem' }}>
             <Lock size={14} style={{ color: 'var(--accent-amber)' }} />
-            <span>Pokladna je uzamčena</span>
+            <span>{t('lock_screen.locked')}</span>
           </div>
         </div>
 
@@ -238,7 +238,7 @@ export default function LockScreenModal({ storeConfig, onUnlock, onRecovered }) 
                 gap: '0.5rem'
               }}>
                 <Lock size={16} />
-                <span>Přístup pozastaven na {lockoutSeconds} s z důvodu opakovaných pokusů</span>
+                <span>{t('lock_screen.lockout', { s: lockoutSeconds })}</span>
               </div>
             )}
 

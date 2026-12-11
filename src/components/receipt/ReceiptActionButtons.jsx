@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from '../../i18n/LanguageContext.jsx';
 import { Printer, RotateCcw, FileText } from 'lucide-react';
 
 export default function ReceiptActionButtons({
@@ -9,6 +10,7 @@ export default function ReceiptActionButtons({
   isInvoice,
   onPrintA4Invoice
 }) {
+  const { t } = useTranslation();
   return (
     <div style={{ display: 'flex', gap: '0.5rem', width: '100%', marginBottom: '0.85rem', flexWrap: 'wrap' }}>
       <button type="button"
@@ -18,7 +20,7 @@ export default function ReceiptActionButtons({
         disabled={isPrinting}
       >
         <Printer size={16} />
-        <span>{isPrinting ? 'Tisknu...' : (isInvoice ? '⚡ Tisk Faktury (Termo)' : (storeConfig?.directHardwarePrint !== false ? '⚡ Přímý Tisk Účtenky' : 'Tisk Účtenky'))}</span>
+        <span>{isPrinting ? t('receipt.printing_short') : (isInvoice ? t('receipt.print_invoice_thermo') : (storeConfig?.directHardwarePrint !== false ? t('receipt.print_direct') : t('receipt.print_plain')))}</span>
       </button>
 
       <button type="button"
@@ -27,7 +29,7 @@ export default function ReceiptActionButtons({
         onClick={onNewSale}
       >
         <RotateCcw size={16} />
-        <span>Nový Prodej</span>
+        <span>{t('receipt.new_sale')}</span>
       </button>
 
       {/* A4 Printable Invoice Button */}
@@ -52,7 +54,7 @@ export default function ReceiptActionButtons({
           onClick={onPrintA4Invoice}
         >
           <FileText size={18} />
-          <span>🖨️ Tisknout A4 Fakturu / Daňový doklad</span>
+          <span>{t('receipt.print_a4')}</span>
         </button>
       )}
 
@@ -63,9 +65,9 @@ export default function ReceiptActionButtons({
           className="key-btn"
           style={{ width: '100%', height: '34px', fontSize: '0.75rem', color: 'var(--text-muted)' }}
           onClick={() => onPrint(true)}
-          title="Otevřít systémové náhledové okno pro ladění a vývoj"
+          title={t('receipt.debug_title')}
         >
-          🐞 Náhled pro Vývoj (Debug Window)
+          {t('receipt.debug_label')}
         </button>
       )}
     </div>

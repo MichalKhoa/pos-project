@@ -349,7 +349,7 @@ export default function ParkedCartsDrawer({
                             cursor: 'pointer'
                           }}
                           onClick={() => handleStartEditNote(holdItem)}
-                          title="Kliknutím upravíte poznámku"
+                          title={t('parked_carts.edit_note_title')}
                         >
                           <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.82rem', color: 'var(--accent-amber)', fontWeight: '700' }}>
                             <Tag size={13} />

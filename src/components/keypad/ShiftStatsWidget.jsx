@@ -85,7 +85,7 @@ function ShiftStatsWidget({
             gap: '0.65rem',
             minHeight: '36px'
           }}
-          title={isExpanded ? 'Sbalit přehled směny' : 'Rozbalit přehled směny'}
+          title={isExpanded ? t('shift_stats.collapse') : t('shift_stats.expand')}
         >
           {/* Left: Title & Receipts Count */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexShrink: 0 }}>
@@ -379,7 +379,7 @@ function ShiftStatsWidget({
           userSelect: 'none',
           touchAction: 'manipulation'
         }}
-        title={isExpanded ? 'Sbalit přehled směny' : 'Rozbalit přehled směny'}
+        title={isExpanded ? t('shift_stats.collapse') : t('shift_stats.expand')}
       >
         <div style={{
           fontSize: '0.82rem',

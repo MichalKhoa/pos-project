@@ -267,7 +267,7 @@ export default function CashDrawerMovementModal({
               </h2>
               {currentShift && (
                 <div style={{ fontSize: '0.80rem', color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>
-                  Směna #{currentShift.shift_number} • {t('cash.current_balance') || 'Očekáváno'}: {parseFloat(currentShift.expected_cash || 0).toLocaleString('cs-CZ')} Kč
+                  {t('cash.shift_label', { shift: currentShift.shift_number })} • {t('cash.current_balance') || 'Očekáváno'}: {parseFloat(currentShift.expected_cash || 0).toLocaleString('cs-CZ')} Kč
                 </div>
               )}
             </div>
@@ -582,7 +582,7 @@ export default function CashDrawerMovementModal({
             <span>
               {savedSlip
                 ? (isSubmitting ? (t('cash.printing') || 'Tisknu...') : (t('cash.print_again') || 'Vytisknout znovu'))
-                : (isSubmitting ? 'Ukládám...' : (t('cash.submit_movement') || 'Zaznamenat pohyb'))}
+                : (isSubmitting ? t('cash.saving') : (t('cash.submit_movement') || 'Zaznamenat pohyb'))}
             </span>
           </button>
         </div>

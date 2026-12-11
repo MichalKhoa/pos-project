@@ -131,15 +131,15 @@ export default function ReceiptInspectorPanel({
           </span>
           {isRefund ? (
             <span className="status-badge" style={{ background: 'rgba(239, 68, 68, 0.15)', color: '#ef4444', borderColor: 'rgba(239, 68, 68, 0.3)', padding: '0.15rem 0.4rem', fontSize: '0.72rem' }}>
-              Storno
+              {t('history.refund_short')}
             </span>
           ) : isFullyRefunded ? (
             <span className="status-badge" style={{ background: 'rgba(245, 158, 11, 0.15)', color: 'var(--accent-amber)', borderColor: 'rgba(245, 158, 11, 0.3)', padding: '0.15rem 0.4rem', fontSize: '0.72rem' }}>
-              Vráceno
+              {t('history.status_refunded')}
             </span>
           ) : (
             <span className="status-badge" style={{ background: 'rgba(16, 185, 129, 0.15)', color: 'var(--accent-emerald)', borderColor: 'rgba(16, 185, 129, 0.3)', padding: '0.15rem 0.4rem', fontSize: '0.72rem' }}>
-              Platná
+              {t('history.status_valid')}
             </span>
           )}
         </div>
@@ -149,7 +149,7 @@ export default function ReceiptInspectorPanel({
             className="nav-tab"
             style={{ padding: '0.22rem 0.45rem', fontSize: '0.75rem' }}
             onClick={() => onOpenFullModal(saleData)}
-            title="Otevřít rozšířený náhled"
+            title={t('history.open_full')}
           >
             <Maximize2 size={13} />
           </button>
@@ -186,7 +186,7 @@ export default function ReceiptInspectorPanel({
           }}
           onClick={handlePrint}
           disabled={isPrinting}
-          title="Vytisknout účtenku na tiskárně"
+          title={t('history.print_title')}
         >
           <Printer size={15} />
           <span>{isPrinting ? t('receipt.printing') : t('receipt.print')}</span>
@@ -214,10 +214,10 @@ export default function ReceiptInspectorPanel({
             }}
             onClick={() => onInitiateRefund(saleData)}
             disabled={!canRefund(saleData)}
-            title={canRefund(saleData) ? 'Vystavit storno / vratku položek' : t('refund_guard.not_stored')}
+            title={canRefund(saleData) ? t('history.refund_items_title') : t('refund_guard.not_stored')}
           >
             <RotateCcw size={15} />
-            <span>{t('history.refund_short') || 'Storno'}</span>
+            <span>{t('history.refund_short')}</span>
           </button>
         )}
       </div>
