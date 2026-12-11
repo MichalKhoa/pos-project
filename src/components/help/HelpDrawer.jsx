@@ -1,20 +1,49 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { HELP_GROUPS, lessonsForGroup, getLesson } from '../../data/helpLessons.js';
-import { makeSearcher } from '../../utils/helpSearch.js';
+import { makeSearcher, normalize } from '../../utils/helpSearch.js';
+import { logHelpQuestion, updateHelpQuestion } from '../../api/posApi.js';
 import { useOwnKeyboard } from '../../utils/keyboardOwner.js';
 import { HELP_LABELS } from './helpLabels.js';
 import './help.css';
 
 /** Lesson list by group. A group with no lesson to show stays hidden. */
-export default function HelpDrawer({ storeConfig, onPick, onClose }) {
+export default function HelpDrawer({ storeConfig, onPick, onClose, getContext }) {
   // The drawer is mounted only while open; typing here must not reach the register shortcuts
   useOwnKeyboard(true);
   const [query, setQuery] = useState('');
   const ask = useMemo(() => makeSearcher(storeConfig), [storeConfig]);
   const result = query.trim() ? ask(query) : null;
+  // One log row per question: the row made on Enter (or on the first tap) is the one a later tap updates
+  const logged = useRef({ norm: '', id: null });
+  const screenName = () => {
+    const c = getContext?.();
+    return c ? (c.modal ? `${c.activeTab}:${c.modal}` : c.activeTab) : null;
+  };
+  const logQuestion = (outcome, lessonId) => {
+    const norm = normalize(query);
+    if (!result || !norm) return;
+    const fields = { text: query, norm_text: norm, screen: screenName(), local_score: result.score, local_gap: result.gap };
+    logged.current = { norm, id: logHelpQuestion({ ...fields, outcome, lesson_id: lessonId }) };
+  };
   const submit = (e) => {
     e.preventDefault();
-    if (result?.decision === 'direct') onPick(result.top);
+    if (!result) return;
+    if (result.decision === 'direct') {
+      logQuestion('local_direct', result.top);
+      onPick(result.top);
+    } else if (logged.current.norm !== normalize(query)) {
+      logQuestion(result.decision === 'none' ? 'no_match' : 'local_shown', null);
+    }
+  };
+  const pickResult = (id) => {
+    const norm = normalize(query);
+    if (logged.current.norm === norm && logged.current.id) {
+      // the row may still be saving; wait for its id, then mark the pick
+      Promise.resolve(logged.current.id).then((rowId) => rowId && updateHelpQuestion(rowId, { outcome: 'local_picked', lesson_id: id }));
+    } else {
+      logQuestion('local_picked', id);
+    }
+    onPick(id);
   };
   const groups = HELP_GROUPS
     .map((g) => ({ ...g, lessons: lessonsForGroup(g.id, storeConfig) }))
@@ -40,7 +69,7 @@ export default function HelpDrawer({ storeConfig, onPick, onClose }) {
           <section className="help-results" data-testid="help-results">
             <h3>{HELP_LABELS.didYouMean}</h3>
             {result.candidates.map((id) => (
-              <button key={id} type="button" className="help-lesson-btn help-result-btn" onClick={() => onPick(id)}>
+              <button key={id} type="button" className="help-lesson-btn help-result-btn" onClick={() => pickResult(id)}>
                 {getLesson(id).title.vi}
               </button>
             ))}

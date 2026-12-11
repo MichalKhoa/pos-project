@@ -79,7 +79,7 @@ export default function HelpProvider({ children }) {
   return (
     <HelpContext.Provider value={value}>
       {children}
-      {drawerOpen && <HelpDrawer storeConfig={signals.storeConfig} onPick={startLesson} onClose={closeDrawer} />}
+      {drawerOpen && <HelpDrawer storeConfig={signals.storeConfig} onPick={startLesson} onClose={closeDrawer} getContext={currentContext} />}
       {step && <CoachMark step={step} index={run.index} total={lesson.steps.length} onNext={() => goNext(run.index)} onStop={stopLesson} />}
     </HelpContext.Provider>
   );

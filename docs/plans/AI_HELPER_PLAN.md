@@ -4,8 +4,8 @@ Goal: a parent types or says a question in Vietnamese ("khách muốn trả lạ
 the app starts the matching guided lesson on the real screen. Builds on the manual
 (`docs/plans/USER_MANUAL_PLAN.md`, Phases 0 to 3 merged). This is its Phase 6.
 
-Status (2026-12-11): Part A core built (keywords, matcher, eval set draft; branch `feat/help-bot`).
-Not built yet: drawer search box (rest of 6a), log tables and endpoints (6b), Gemini (6c), review (6d).
+Status (2026-12-11): 6a and 6b built (keywords, matcher, drawer search box, log tables and endpoints; branch `feat/help-bot`).
+Not built yet: Gemini (6c), review screen and shop keywords endpoint writes (6d).
 The keywords and the eval set are machine-written drafts and need a native Vietnamese read.
 
 **Scope decision (2026-12-11): typed text only for now.** Voice (Part E) and a local
@@ -92,7 +92,7 @@ The AI is called only when all of these hold:
   (`run_schema_migrations` runs `Base.metadata.create_all`), so no migration is written.
 - `backend/routers/help.py`, registered in `backend/main.py`:
   - `POST /help/log` (no PIN; the drawer writes it; returns the row id),
-  - `PATCH /help/log/{id}` (no PIN; only `outcome` and `lesson_id`, only for a row
+  - `PUT /help/log/{id}` (PUT, not PATCH: the backend CORS list has no PATCH; no PIN; only `outcome` and `lesson_id`, only for a row
     younger than 10 minutes, only to the values in the transition table below),
   - `GET /help/log` and `GET /help/log/export` (admin PIN, JSON or CSV),
   - `GET /help/keywords` (no PIN; active shop keywords for the matcher),
@@ -101,7 +101,7 @@ The AI is called only when all of these hold:
 - "Confirmed" signal: an AI suggestion counts as confirmed only when the parent taps it
   and starts the lesson (`outcome` moves from `ai_suggested` to `ai_matched`).
 - Tests: write and read; truncation to 200; retention purge; PIN required on reads;
-  PATCH refuses old rows and bad transitions; no log row ever holds sale or customer
+  PUT refuses old rows and bad transitions; no log row ever holds sale or customer
   fields.
 
 ### C. Gemini fallback (backend + small frontend change)
@@ -199,15 +199,15 @@ Outcomes and how a row moves:
 |---|---|---|---|
 | `local_direct` | Clear winner, lesson started at once | POST | none |
 | `local_shown` | Top 3 buttons shown, nothing tapped yet | POST | `local_picked`, `ai_*` |
-| `local_picked` | Parent tapped one of the 3 | PATCH | none |
+| `local_picked` | Parent tapped one of the 3 | PUT | none |
 | `no_match` | Nothing matched and no AI call made (`note` says why) | POST | `ai_*` |
 | `ai_suggested` | AI returned a lesson, not tapped yet | `/help/ask` | `ai_matched` |
-| `ai_matched` | Parent tapped the AI suggestion (confirmed pair) | PATCH | none |
+| `ai_matched` | Parent tapped the AI suggestion (confirmed pair) | PUT | none |
 | `ai_none` | AI returned `none` | `/help/ask` | none |
 | `ai_error` | AI call failed or timed out | `/help/ask` | none |
 
 One row per question: the drawer creates it with POST, `/help/ask` and the parent's tap
-update it. The 10-minute rule on PATCH stops later edits to history.
+update it. The 10-minute rule on PUT stops later edits to history.
 
 Indexes: `ts`, `norm_text`. Nothing else; the table stays small (about 10 questions a
 day for 90 days is under 1,000 rows, well under 1 MB).
