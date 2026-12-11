@@ -6,6 +6,7 @@ import { useStoreConfig } from '../context/StoreConfigContext.jsx';
 import LanguageSelector from './LanguageSelector.jsx';
 import CashDrawerIcon from './CashDrawerIcon';
 import { getApiHost } from '../api/posApi';
+import HelpButton from './help/HelpButton.jsx';
 
 const FONT_SIZE_LABELS = {
   sm: 'S',
@@ -179,6 +180,7 @@ function Navbar({
     <header className={`navbar style-${navbarStyle}`}>
       {/* Left Island: Status & System Health */}
       <div className="nav-island-left">
+        <HelpButton />
         <div
           className="nav-status-indicator"
           title={isOnline ? (import.meta.env.DEV ? `Vývojový režim • Backend ${latency !== null ? latency : '--'} ms` : (storeConfig?.eetEnabled ? `EET 2.0 Online • Odezva: ${latency !== null ? latency : '--'} ms` : `Online • Odezva: ${latency !== null ? latency : '--'} ms`)) : (isConnecting ? t('settings.backend_connecting') : t('nav.offline'))}

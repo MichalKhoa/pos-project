@@ -262,7 +262,7 @@ npm run build
 python -m unittest discover -s backend/tests -p "test_*.py"
 ```
 
-Current baseline: 686 frontend tests (84 files) and 564 backend tests pass; the linter reports no errors. Run the backend tests with the interpreter from `backend/venv` so the dependencies resolve.
+Current baseline: 705 frontend tests (86 files) and 564 backend tests pass; the linter reports no errors. Run the backend tests with the interpreter from `backend/venv` so the dependencies resolve.
 
 ---
 

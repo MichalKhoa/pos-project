@@ -315,6 +315,7 @@ function QuickPresetGrid({
           <button
             type="button"
             className="nav-tab catalog-action-btn is-custom"
+            data-tour="custom-item-btn"
             onClick={handleOpenCustomItem}
             title={t('custom_item.title')}
           >

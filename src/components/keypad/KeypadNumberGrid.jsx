@@ -146,6 +146,7 @@ export default function KeypadNumberGrid({
       {/* Enter / Add to cart */}
       <button
         type="button"
+        data-tour="keypad-enter"
         className={`key-btn key-enter ${hasValidAmount ? 'key-enter-active' : ''} ${activeKey === 'ENTER' ? 'active-press' : ''}`}
         style={{
           background: isReturn && hasValidAmount

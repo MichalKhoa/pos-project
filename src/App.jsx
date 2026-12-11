@@ -48,6 +48,7 @@ import PresetsCatalogView from './components/PresetsCatalogView';
 import InventoryView from './components/InventoryView';
 import SettingsView from './components/SettingsView';
 import CustomerDisplayView from './components/CustomerDisplayView';
+import { useHelpSignals } from './hooks/useHelp.js';
 
 export default function App() {
   const { t } = useTranslation();
@@ -229,6 +230,14 @@ export default function App() {
     toggleAdminMode: handleToggleAdminMode
   } = useStoreConfig();
   const [paymentModalMethod, setPaymentModalMethod] = useState(null); // 'cash' | 'card' | 'split' | null
+  // Tell the guided help what is on screen so lessons advance on real events
+  useHelpSignals({
+    activeTab,
+    setActiveTab,
+    cartItems,
+    storeConfig,
+    modal: paymentModalMethod ? 'payment' : isCustomItemModalOpen ? 'custom' : null
+  });
   const [currentReceiptData, setCurrentReceiptData] = useState(null);
   const [refundTargetSale, setRefundTargetSale] = useState(null);
 

@@ -375,6 +375,7 @@ flowchart TB
         H5[usePosKeyboardShortcuts]
         H6[useAutoLock]
         H7[useTauri]
+        H8[useHelp]
     end
     Hooks --> Api["api/posApi.js<br/>(~85 exported calls)"]
     Hooks --> Utils["utils/<br/>tax, money, buildSalePayload,<br/>saleSync, refundSync, storage"]
@@ -387,8 +388,10 @@ flowchart TB
 | :-- | :-- |
 | `src/App.jsx` | State container, tab router, customer-display mode switch (`#/customer-display`) |
 | `src/api/posApi.js` | Single HTTP client; every backend call goes through it |
-| `src/hooks/` | `useCart` (lines addressed by `lineId`, parked carts, undo toast), `usePosCatalog`, `useUnsentSales`, `useOfflineSync`, `usePosKeyboardShortcuts`, `useAutoLock`, `useTauri` |
+| `src/hooks/` | `useCart` (lines addressed by `lineId`, parked carts, undo toast), `usePosCatalog`, `useUnsentSales`, `useOfflineSync`, `usePosKeyboardShortcuts`, `useAutoLock`, `useTauri`, `useHelp` (guided help context and `useHelpSignals`) |
 | `src/components/` | Cart, keypad, payment panels, receipt, history, inventory, settings sections, modals |
+| `src/components/help/` | Guided help for the register, Vietnamese only: `HelpProvider` (runs lessons, mounted in `main.jsx`), `HelpButton` (navbar), `HelpDrawer` (lesson list), `CoachMark` (dim overlay with a hole, card, `placeCard.js`), `helpLabels.js` |
+| `src/data/helpLessons.js` | Lesson data (`vi` shown, `cs` for the owner only). Help text stays out of `translations.js`; `{{key}}` in a step resolves to the `translations.vi` button label. Target anchors are `data-tour="..."` attributes; `App` reports tab, cart and open modal through `useHelpSignals` so steps advance on real events |
 | `src/utils/` | Money and VAT math (`tax.js`, `money.js`), sale payload (`buildSalePayload.js`), sync state (`saleSync.js`, `refundSync.js`), receipt HTML, barcode, storage wrapper |
 | `src/context/` | `StoreConfigContext` (store config), `ConfirmContext` (confirm dialogs) |
 | `src/i18n/` | cs, vi, en dictionary |

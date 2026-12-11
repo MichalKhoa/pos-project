@@ -43,7 +43,7 @@ function ClearedCartBanner({ snapshot, onRestore }) {
         </div>
       </div>
 
-      <button type="button" className="restore-cart-btn" onClick={onRestore}>
+      <button type="button" className="restore-cart-btn" data-tour="cart-restore" onClick={onRestore}>
         <RotateCcw size={16} />
         <span>{t('cart.restore_cart')}</span>
       </button>
@@ -233,6 +233,7 @@ function Cart({
 
               <button
                 type="button"
+                data-tour="cart-clear"
                 className="clear-cart-btn btn-danger is-icon"
                 onClick={() => {
                   setSelectedLineKey(null);
@@ -249,7 +250,7 @@ function Cart({
       </div>
 
       {/* Cart Items List */}
-      <div ref={itemsContainerRef} className={`cart-items-container cart-item-style-${activeCartItemStyle}`}>
+      <div ref={itemsContainerRef} data-tour="cart-list" className={`cart-items-container cart-item-style-${activeCartItemStyle}`}>
         {cartItems.length === 0 ? (
           <div className="empty-cart">
             {clearedCartSnapshot ? (
@@ -316,6 +317,7 @@ function Cart({
                     <div className="cart-stepper-box">
                       <button
                         type="button"
+                        data-tour="cart-qty-minus"
                         className={`cart-stepper-btn cart-stepper-btn-minus ${isLastUnit ? 'is-last' : ''}`}
                         onClick={(e) => {
                           e.stopPropagation();
@@ -329,6 +331,7 @@ function Cart({
                       <span className="cart-stepper-num">{formatQty(item.quantity)}</span>
                       <button
                         type="button"
+                        data-tour="cart-qty-plus"
                         className="cart-stepper-btn cart-stepper-btn-plus"
                         onClick={(e) => {
                           e.stopPropagation();
@@ -343,6 +346,7 @@ function Cart({
 
                     <button
                       type="button"
+                      data-tour="cart-line-delete"
                       className="cart-del-btn touch-target-lg"
                       onClick={(e) => {
                         e.stopPropagation();
@@ -430,6 +434,7 @@ function Cart({
         <div className="payment-actions-grid">
           <button
             type="button"
+            data-tour="pay-cash"
             className="pay-btn pay-btn-cash"
             style={{ background: isRefundTransaction ? '#dc2626' : undefined }}
             disabled={cartItems.length === 0}
