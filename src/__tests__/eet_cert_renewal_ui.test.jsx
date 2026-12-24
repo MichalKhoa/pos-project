@@ -14,6 +14,7 @@ vi.mock('../api/posApi', async (importOriginal) => {
   return {
     ...actual,
     fetchEetStatus: vi.fn(),
+    uploadEetCert: vi.fn(),
     renewEetCertificate: vi.fn(),
     saveEetAutoRenewBackend: vi.fn().mockResolvedValue({ status: 'SUCCESS' }),
     fetchStoreConfigBackend: vi.fn().mockResolvedValue({}),
@@ -108,6 +109,58 @@ describe('EET certificate renewal in the Technician tab', () => {
     renderTab();
     fireEvent.click(await screen.findByTestId('eet-renew-now-btn'));
     expect(await screen.findByTestId('eet-renew-result')).toHaveTextContent('CA rejected the renewal: no');
+  });
+});
+
+describe('EET certificate upload in the Technician tab', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    posApi.fetchEetStatus.mockResolvedValue({ environment: 'playground', renewal: renewal() });
+  });
+
+  it('disables upload until a file is chosen, then uploads and reloads diagnostics', async () => {
+    posApi.uploadEetCert.mockResolvedValue({ status: 'SUCCESS', message: 'Certifikát byl úspěšně nahrán a ověřen.' });
+    renderTab();
+
+    const uploadBtn = await screen.findByTestId('eet-cert-upload-btn');
+    expect(uploadBtn).toBeDisabled();
+
+    const file = new File(['p12-bytes'], 'store.p12', { type: 'application/x-pkcs12' });
+    fireEvent.change(screen.getByTestId('eet-cert-file-input'), { target: { files: [file] } });
+    fireEvent.change(screen.getByTestId('eet-cert-password-input'), { target: { value: 'secret123' } });
+    fireEvent.change(screen.getByTestId('eet-cert-env-select'), { target: { value: 'production' } });
+
+    expect(screen.getByTestId('eet-cert-choose-btn')).toHaveTextContent('store.p12');
+    expect(uploadBtn).not.toBeDisabled();
+
+    fireEvent.click(uploadBtn);
+
+    await waitFor(() => expect(posApi.uploadEetCert).toHaveBeenCalledWith(file, 'secret123', 'production'));
+    expect(await screen.findByTestId('eet-cert-upload-result')).toHaveTextContent(/úspěšně nahrán/i);
+    expect(screen.getByTestId('eet-cert-password-input')).toHaveValue('');
+    expect(uploadBtn).toBeDisabled();
+    await waitFor(() => expect(posApi.fetchSystemDiagnostics.mock.calls.length).toBeGreaterThanOrEqual(2));
+  });
+
+  it('shows the backend error message when upload fails', async () => {
+    posApi.uploadEetCert.mockResolvedValue({ status: 'ERROR', message: 'Wrong password' });
+    renderTab();
+
+    const file = new File(['bad'], 'store.p12', { type: 'application/x-pkcs12' });
+    fireEvent.change(await screen.findByTestId('eet-cert-file-input'), { target: { files: [file] } });
+    fireEvent.change(screen.getByTestId('eet-cert-password-input'), { target: { value: 'wrong' } });
+    fireEvent.click(screen.getByTestId('eet-cert-upload-btn'));
+
+    expect(await screen.findByTestId('eet-cert-upload-result')).toHaveTextContent('Wrong password');
+    expect(screen.getByTestId('eet-cert-password-input')).toHaveValue('wrong');
+  });
+
+  it('has all upload translation keys in cs, vi, and en', () => {
+    for (const lang of ['cs', 'vi', 'en']) {
+      for (const key of ['choose', 'env', 'env_playground', 'env_production', 'btn', 'running', 'success', 'error']) {
+        expect(translations[lang].settings[`tech_eet_upload_${key}`], `${lang}.${key}`).toBeTruthy();
+      }
+    }
   });
 });
 

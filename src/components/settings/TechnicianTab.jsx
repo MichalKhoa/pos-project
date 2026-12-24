@@ -12,6 +12,7 @@ import {
   restoreDatabaseSnapshot,
   downloadDiagnosticBundle,
   fetchEetStatus,
+  uploadEetCert,
   renewEetCertificate,
   saveEetAutoRenewBackend
 } from '../../api/posApi.js';
@@ -54,6 +55,15 @@ export default function TechnicianTab() {
   const [renewBusy, setRenewBusy] = useState(false);
   const [renewResult, setRenewResult] = useState(null);
 
+  // EET certificate upload state
+  const [certFile, setCertFile] = useState(null);
+  const [certPassword, setCertPassword] = useState('');
+  const [certEnv, setCertEnv] = useState('playground');
+  const [certUploading, setCertUploading] = useState(false);
+  const [certUploadResult, setCertUploadResult] = useState(null);
+  const certFileInputRef = useRef(null);
+  const certEnvSyncedRef = useRef(false);
+
   // VACUUM state
   const [vacuumLoading, setVacuumLoading] = useState(false);
   const [vacuumResult, setVacuumResult] = useState(null);
@@ -90,7 +100,13 @@ export default function TechnicianTab() {
     setDiagLoading(true);
     setDiagError(null);
     try {
-      fetchEetStatus().then((st) => setRenewal(st?.renewal || null));
+      fetchEetStatus().then((st) => {
+        setRenewal(st?.renewal || null);
+        if (!certEnvSyncedRef.current && (st?.environment === 'playground' || st?.environment === 'production')) {
+          certEnvSyncedRef.current = true;
+          setCertEnv(st.environment);
+        }
+      });
       const res = await fetchSystemDiagnostics(adminPin);
       if (res && res.status === 'SUCCESS') {
         setDiagnostics(res);
@@ -355,6 +371,33 @@ export default function TechnicianTab() {
     setRenewResult({ ok, status: res.status, message: res.message });
     setRenewBusy(false);
     fetchEetStatus().then((st) => setRenewal(st?.renewal || null));
+  };
+
+  const handleCertFileChange = (e) => {
+    const file = e.target.files?.[0] || null;
+    setCertFile(file);
+    setCertUploadResult(null);
+  };
+
+  const handleUploadCert = async () => {
+    if (!certFile || certUploading) return;
+    setCertUploading(true);
+    setCertUploadResult(null);
+    soundFx.playKeypadClick?.();
+    const res = await uploadEetCert(certFile, certPassword, certEnv);
+    const ok = res?.status === 'SUCCESS';
+    if (ok) {
+      soundFx.playSuccessChime?.();
+      setCertFile(null);
+      setCertPassword('');
+      if (certFileInputRef.current) certFileInputRef.current.value = '';
+      setCertUploadResult({ ok: true, message: res.message || t('settings.tech_eet_upload_success') });
+      loadDiagnostics();
+    } else {
+      soundFx.playErrorChime?.();
+      setCertUploadResult({ ok: false, message: res?.message || t('settings.tech_eet_upload_error') });
+    }
+    setCertUploading(false);
   };
 
   // Copy logs to clipboard
@@ -763,6 +806,96 @@ export default function TechnicianTab() {
                 )}
               </div>
             )}
+
+            {/* Upload PKCS#12 (.p12 / .pfx) certificate */}
+            <div
+              data-testid="eet-cert-upload"
+              style={{
+                marginTop: '0.35rem',
+                paddingTop: '0.5rem',
+                borderTop: '1px solid var(--border-color)',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '0.5rem',
+                fontSize: '0.8rem'
+              }}
+            >
+              <div style={{ fontWeight: '700' }}>{t('settings.cert_upload_label')}</div>
+
+              <input
+                type="file"
+                ref={certFileInputRef}
+                accept=".p12,.pfx"
+                style={{ display: 'none' }}
+                onChange={handleCertFileChange}
+                data-testid="eet-cert-file-input"
+              />
+
+              <button
+                type="button"
+                className="settings-action-btn secondary"
+                style={{ width: '100%', minHeight: '40px', padding: '0 0.85rem', gap: '0.4rem', fontSize: '0.82rem', overflow: 'hidden' }}
+                onClick={() => certFileInputRef.current?.click()}
+                disabled={certUploading}
+                data-testid="eet-cert-choose-btn"
+              >
+                <Upload size={14} style={{ flexShrink: 0 }} />
+                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  {certFile ? certFile.name : t('settings.tech_eet_upload_choose')}
+                </span>
+              </button>
+
+              <input
+                type="password"
+                className="settings-input"
+                autoComplete="new-password"
+                placeholder={t('settings.cert_password')}
+                aria-label={t('settings.cert_password')}
+                value={certPassword}
+                onChange={(e) => setCertPassword(e.target.value)}
+                disabled={certUploading}
+                style={{ width: '100%', minHeight: '40px', fontSize: '0.82rem' }}
+                data-testid="eet-cert-password-input"
+              />
+
+              <select
+                className="settings-input"
+                aria-label={t('settings.tech_eet_upload_env')}
+                value={certEnv}
+                onChange={(e) => setCertEnv(e.target.value)}
+                disabled={certUploading}
+                style={{ width: '100%', minHeight: '40px', fontSize: '0.82rem' }}
+                data-testid="eet-cert-env-select"
+              >
+                <option value="playground">{t('settings.tech_eet_upload_env_playground')}</option>
+                <option value="production">{t('settings.tech_eet_upload_env_production')}</option>
+              </select>
+
+              <button
+                type="button"
+                className="settings-action-btn primary"
+                style={{ alignSelf: 'flex-start', minHeight: '40px', padding: '0 0.85rem', gap: '0.4rem', fontSize: '0.82rem', whiteSpace: 'nowrap', flexShrink: 0 }}
+                onClick={handleUploadCert}
+                disabled={!certFile || certUploading}
+                data-testid="eet-cert-upload-btn"
+              >
+                <Upload size={14} />
+                <span>{certUploading ? t('settings.tech_eet_upload_running') : t('settings.tech_eet_upload_btn')}</span>
+              </button>
+
+              {certUploadResult && (
+                <div
+                  data-testid="eet-cert-upload-result"
+                  role="status"
+                  style={{
+                    color: certUploadResult.ok ? 'var(--accent-emerald)' : 'var(--accent-red)',
+                    wordBreak: 'break-word'
+                  }}
+                >
+                  {certUploadResult.message}
+                </div>
+              )}
+            </div>
 
             {/* Litestream replication indicator */}
             <div style={{ marginTop: '0.35rem', paddingTop: '0.5rem', borderTop: '1px solid var(--border-color)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.8rem' }}>
