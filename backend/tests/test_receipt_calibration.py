@@ -64,10 +64,12 @@ class TallItemTests(unittest.TestCase):
     def test_tall_rows_get_a_taller_pitch_then_restore_it(self):
         _, tall = print_sale({}, {**STANDARD, "receiptItemTextSize": "tall", "receiptLineDotsA": 30})
         out = tall.output
-        taller = out.index(b"\x1b3" + bytes([30 + 24]))
-        self.assertIn(b"\x1b3" + bytes([30]), out[taller:])
+        item_slice = out[out.index(b"Rohlik") - 20:out.index(b"===")]
+        taller = item_slice.index(b"\x1b3" + bytes([30 + 24]))
+        self.assertIn(b"\x1b3" + bytes([30]), item_slice[taller:])
         _, normal = print_sale({}, STANDARD)
-        self.assertNotIn(b"\x1b3" + bytes([LINE_DOTS_FONT_A + 24]), normal.output)
+        normal_slice = normal.output[normal.output.index(b"Rohlik") - 20:normal.output.index(b"===")]
+        self.assertNotIn(b"\x1b3" + bytes([LINE_DOTS_FONT_A + 24]), normal_slice)
 
 
 if __name__ == "__main__":

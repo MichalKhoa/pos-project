@@ -104,7 +104,7 @@ class StripDiacriticsTests(unittest.TestCase):
     def test_keeps_multiplication_sign_and_d_with_stroke(self):
         text = "\n".join(receipt_lines(self.print_stripped(), "ascii"))
         self.assertIn("Duong trang", text)
-        self.assertIn("0.350 kg x 89.90 Kc", text)
+        self.assertIn("0.350 kg x 89,90 Kc", text)
         self.assertIn("== DANOVY DOKLAD c. 2026-000001 ==", text)
 
     def test_keeps_dashes_quotes_and_euro_from_footer(self):

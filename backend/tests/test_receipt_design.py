@@ -64,7 +64,7 @@ class HierarchyTests(unittest.TestCase):
 
     def test_total_is_double_width_when_it_fits_half_the_line(self):
         # 48-column receipt: "CELKEM K ÚHRADĚ:" + value fits line_width // 2 = 24
-        _, printer = print_sale({"totalAmount": 42.0}, {"receiptFontSize": "standard"})
+        _, printer = print_sale({"totalAmount": 5.0}, {"receiptFontSize": "standard"})
         out = printer.output
         total_idx = out.find("CELKEM".encode("cp852"))
         preceding = out[:total_idx]
@@ -108,7 +108,7 @@ class MergedDetailLineTests(unittest.TestCase):
         _, printer = print_sale({"items": [{"name": "Cola", "price": 28.8, "quantity": 2, "vat": 21}]},
                                  {"receiptItemDensity": "compact"})
         text = "\n".join(receipt_lines(printer))
-        self.assertIn("2 × 28.80 Kč", text)
+        self.assertIn("2 × 28,80 Kč", text)
         self.assertNotIn("DPH", text)  # VAT still follows item_density == standard
 
     def test_long_weighted_name_and_vat_never_overflow_the_line(self):
@@ -125,8 +125,8 @@ class MergedDetailLineTests(unittest.TestCase):
     def test_quantity_two_prints_qty_times_price_and_vat_on_one_line(self):
         _, printer = print_sale({"items": [{"name": "Cola", "price": 28.8, "quantity": 2, "vat": 21}]})
         text = "\n".join(receipt_lines(printer))
-        self.assertIn("2 × 28.80 Kč", text)
-        self.assertRegex(text, r"2 × 28\.80 Kč\s+DPH 21%")
+        self.assertIn("2 × 28,80 Kč", text)
+        self.assertRegex(text, r"2 × 28,80 Kč\s+DPH 21%")
 
     def test_quantity_one_has_no_qty_times_price_line(self):
         _, printer = print_sale({"items": [{"name": "Rohlik", "price": 3.5, "quantity": 1, "vat": 12}],
@@ -168,7 +168,7 @@ class MoneyFormatTests(unittest.TestCase):
                                   "totalAmount": 12.0, "taxSummary": {}})
         lines = receipt_lines(printer)
         item_line = next(l for l in lines if l.startswith("Rohlik"))
-        self.assertIn("12.00 Kč", item_line)
+        self.assertIn("12,00 Kč", item_line)
 
 
 class RefundReverseTitleTests(unittest.TestCase):

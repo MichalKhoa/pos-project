@@ -49,20 +49,20 @@ class ReceiptPrintTests(unittest.TestCase):
         out = self._print({"paymentMethod": "cash", "totalAmount": 12, "cashRounding": 0.5,
                            "tenderedAmount": 20, "changeDue": 8})
         self.assertIn("Mezisoučet", out)
-        self.assertIn("11.50 Kč", out)
+        self.assertIn("11,50 Kč", out)
         self.assertIn("Zaokrouhlení", out)
-        self.assertIn("+0.50 Kč", out)
-        self.assertRegex(out, r"CELKEM K ÚHRADĚ:\s+12 Kč")
+        self.assertIn("+0,50 Kč", out)
+        self.assertRegex(out, r"CELKEM K ÚHRADĚ:\s+12,00 Kč")
 
     def test_server_shape_cash_receipt_prints_the_payable_total(self):
         out = self._print({"payment_method": "cash", "total_amount": 11.5, "cash_rounding": 0.5,
                            "tenderedAmount": 20, "changeDue": 8})
-        self.assertRegex(out, r"CELKEM K ÚHRADĚ:\s+12 Kč")
+        self.assertRegex(out, r"CELKEM K ÚHRADĚ:\s+12,00 Kč")
 
     def test_card_receipt_has_no_rounding_line(self):
         out = self._print({"paymentMethod": "card", "totalAmount": 3.5})
         self.assertNotIn("Zaokrouhlení", out)
-        self.assertRegex(out, r"CELKEM K ÚHRADĚ:\s+3\.50 Kč")
+        self.assertRegex(out, r"CELKEM K ÚHRADĚ:\s+3,50 Kč")
 
 
 if __name__ == "__main__":

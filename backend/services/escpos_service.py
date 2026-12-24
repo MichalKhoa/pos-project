@@ -14,6 +14,11 @@ logger = logging.getLogger("pos-escpos")
 _hardware_printer_lock = threading.RLock()
 
 
+def format_czk(amount: float) -> str:
+    """Format currency consistently with 2 decimal places and Czech comma separator."""
+    return f"{float(amount):.2f}".replace(".", ",") + " Kč"
+
+
 def receipt_totals(sale_data: dict):
     """Return (exact, rounding, payable) for a receipt; mirror of receiptTotals() in src/utils/receiptAmounts.js.
 
@@ -212,6 +217,11 @@ def set_escpos_font(printer, font: str = 'b', bold: bool = False, double_height:
         align_code = 0x01 if align == 'center' else (0x02 if align == 'right' else 0x00)
         raw += b'\x1ba' + bytes([align_code])
 
+        # GS ! n (Select character size: bits 0-2 height, bits 4-6 width)
+        # Ensures printers that ignore ESC ! size bits still render crisp double-height/width text.
+        size_byte = (0x10 if double_width else 0x00) | (0x01 if double_height else 0x00)
+        raw += b'\x1d!' + bytes([size_byte])
+
         if hasattr(printer, '_raw'):
             printer._raw(raw)
         else:
@@ -338,9 +348,9 @@ def write_label_value(printer, label: str, value: str, width: int, strip_diacrit
         write_receipt_text(printer, f"{line}\n", strip_diacritics, encoding)
 
 
-# D11: line pitch in dots (ESC 3 n), tighter than the printer's 1/6-inch default (about 1/6*203=34 dots).
+# D11: line pitch in dots (ESC 3 n), slightly tighter than the printer's 1/6-inch default (~34 dots).
 # Hardware calibration knobs: tune against a real printer in Phase 6, do not inline them.
-LINE_DOTS_FONT_A = 28
+LINE_DOTS_FONT_A = 32
 LINE_DOTS_FONT_B = 21
 
 # Character cell height in dots; a tall (double height) item row adds one cell to the line pitch
@@ -403,9 +413,14 @@ def set_line_spacing(printer, font: str = 'a', dots: int = None):
 
 
 def print_separator(printer, line: str, spacing="standard"):
-    """Print one rule line, then feed the extra dots: a preset name (D4) or a calibrated dot count."""
-    printer.text(line + "\n")
+    """Print one rule line with symmetric extra feed: a preset name (D4) or a calibrated dot count."""
     dots = spacing if isinstance(spacing, int) else SEPARATOR_SPACING_DOTS.get(spacing, 6)
+    if dots and hasattr(printer, '_raw'):
+        try:
+            printer._raw(b'\x1bJ' + bytes([dots]))
+        except Exception:
+            pass
+    printer.text(line + "\n")
     if dots and hasattr(printer, '_raw'):
         try:
             printer._raw(b'\x1bJ' + bytes([dots]))
@@ -440,6 +455,7 @@ _ESCPOS_CONTROL = re.compile(
     rb"\x1b[!MEatJ3dV-]."  # one argument byte; 'p' (drawer pulse) is 3 bytes, handled below
     rb"|\x1b[2@=]"          # no argument
     rb"|\x1bp..."           # drawer pulse: m t1 t2
+    rb"|\x1d!."              # GS ! character size
     rb"|\x1d[VhwfHBLW]\x41?.?"  # GS V / h / w / f / H / B: one or two argument bytes
     rb"|\x1d\(k.{3}[\x00-\xff]*?(?=\x1d\(k|\Z)",  # native QR blocks
     re.DOTALL,
@@ -866,14 +882,12 @@ class ESCPOSPrinterService:
                         legal_name_val = str(store_config.get('storeName') or store_config.get('store_name') or 'VoltFlow POS').strip()
                         store_name_val = display_name_val or legal_name_val
                         name_half_fits = len(store_name_val) <= line_width // 2
+                        set_line_spacing(printer, base_font, line_dots + FONT_HEIGHT_DOTS[base_font])
                         set_escpos_font(printer, font=base_font, bold=bold_store, align='center',
                                         double_height=True, double_width=name_half_fits)
                         write_wrapped(printer, store_name_val, (line_width // 2) if name_half_fits else line_width,
                                       strip_diacritics, encoding)
-
-                        # Short centered mark under the store name, distinct from the full-width separators.
-                        set_escpos_font(printer, font=base_font, bold=False, align='center')
-                        write_receipt_text(printer, "---\n", strip_diacritics, encoding)
+                        set_line_spacing(printer, base_font, line_dots)
 
                         set_escpos_font(printer, font=base_font, bold=False, align='center')
                         if store_config.get('street'):
@@ -891,7 +905,8 @@ class ESCPOSPrinterService:
                         # Audit M7: an empty field prints nothing, not "DIČ: " with no value
                         seller_ids = " | ".join(p for p in (ico_str and f"IČO: {ico_str}", dic_str and f"DIČ: {dic_str}") if p)
                         if seller_ids:
-                            write_wrapped(printer, f"{seller_ids} ({vat_badge})", line_width, strip_diacritics, encoding)
+                            write_wrapped(printer, seller_ids, line_width, strip_diacritics, encoding)
+                            write_wrapped(printer, f"({vat_badge})", line_width, strip_diacritics, encoding)
 
                         # Optional Store Contacts
                         if show_contacts:
@@ -947,7 +962,8 @@ class ESCPOSPrinterService:
                             if s_street or s_city:
                                 write_wrapped(printer, f" {s_street}, {s_city}", line_width, strip_diacritics, encoding)
                             if seller_ids:
-                                write_wrapped(printer, f" {seller_ids} ({vat_badge})", line_width, strip_diacritics, encoding)
+                                write_wrapped(printer, f" {seller_ids}", line_width, strip_diacritics, encoding)
+                                write_wrapped(printer, f" ({vat_badge})", line_width, strip_diacritics, encoding)
                             write_wrapped(printer, " Zapsán v živnostenském rejstříku", line_width, strip_diacritics, encoding)
                             raw_iban = (store_config.get('bankAccountIban') or store_config.get('bank_account_iban') or '').strip()
                             if raw_iban:
@@ -1036,7 +1052,6 @@ class ESCPOSPrinterService:
                                     set_line_spacing(printer, base_font, line_dots)
 
                             set_escpos_font(printer, font=base_font, bold=False, align='left')
-                            print_separator(printer, separator, sep_spacing)
 
                         else:
                             # ==================== RETAIL RECEIPT LAYOUT ====================
@@ -1057,7 +1072,7 @@ class ESCPOSPrinterService:
                             elif title_style == "banner":
                                 print_separator(printer, dash_line, sep_spacing)
                                 if len(raw_title) + 6 <= line_width:
-                                    write_receipt_text(printer, f"══ {raw_title} ══\n", strip_diacritics, encoding)
+                                    write_receipt_text(printer, f"== {raw_title} ==\n", strip_diacritics, encoding)
                                 else:  # no room for the decoration
                                     write_wrapped(printer, raw_title, line_width, strip_diacritics, encoding)
                                 print_separator(printer, dash_line, sep_spacing)
@@ -1109,7 +1124,7 @@ class ESCPOSPrinterService:
                                 qty = float(item.get('quantity', 1))
                                 disc = float(item.get('discountPercent') or item.get('discount_percent') or 0)
                                 tot = line_totals[idx]
-                                tot_str = f"{tot:.2f} Kč"  # D5: always two decimals in the item table
+                                tot_str = format_czk(tot)
                                 name_raw = str(item.get('name', 'Položka'))
                                 unit_val = item.get('unit') or ('kg' if (item.get('is_weighted') or item.get('isWeighted')) else 'ks')
                                 is_weighted = bool(item.get('is_weighted') or item.get('isWeighted') or (qty % 1 != 0) or (unit_val in ['kg', 'g']))
@@ -1135,7 +1150,8 @@ class ESCPOSPrinterService:
                                 detail_left = ""
                                 if is_weighted or qty != 1:
                                     qty_disp = f"{qty:.3f} {unit_val}" if is_weighted else (f"{int(qty)}" if qty % 1 == 0 else f"{qty:.2f}")
-                                    detail_left = f"  {qty_disp} × {float(item.get('price', 0)):.2f} Kč"
+                                    unit_price_str = format_czk(float(item.get('price', 0)))
+                                    detail_left = f"  {qty_disp} × {unit_price_str}"
                                 detail_right = ""
                                 if item_density == "standard":
                                     if show_disc and disc > 0:
@@ -1154,7 +1170,6 @@ class ESCPOSPrinterService:
                                             write_receipt_text(printer, f"{detail_right:>{line_width}}\n", strip_diacritics, encoding)
 
                             set_escpos_font(printer, font=base_font, bold=False, align='left')
-                            print_separator(printer, separator, sep_spacing)
 
                         # ==================== HIGH-CONTRAST TOTAL BANNER ====================
                         set_escpos_font(printer, font=base_font, bold=False, align='left')
@@ -1162,19 +1177,19 @@ class ESCPOSPrinterService:
 
                         exact_total, cash_rounding, tot_val_num = receipt_totals(sale_data)
                         if cash_rounding != 0:
-                            # D5: two decimals in the subtotal/rounding lines; the total below keeps whole koruna.
-                            fmt_money = lambda v: f"{v:.2f} Kč"
-                            write_label_value(printer, "Mezisoučet:", fmt_money(exact_total), line_width, strip_diacritics, encoding)
-                            write_label_value(printer, "Zaokrouhlení:", ('+' if cash_rounding > 0 else '') + fmt_money(cash_rounding), line_width, strip_diacritics, encoding)
-                        tot_val_str = f"{tot_val_num:.0f} Kč" if tot_val_num % 1 == 0 else f"{tot_val_num:.2f} Kč"
+                            write_label_value(printer, "Mezisoučet:", format_czk(exact_total), line_width, strip_diacritics, encoding)
+                            write_label_value(printer, "Zaokrouhlení:", ('+' if cash_rounding > 0 else '') + format_czk(cash_rounding), line_width, strip_diacritics, encoding)
+                        tot_val_str = format_czk(tot_val_num)
                         tot_label = "CELKEM K VRÁCENÍ:" if is_refund else "CELKEM K ÚHRADĚ:"
 
                         # Unified crisp bold total: double height, and double width when it still fits (D1, D14)
                         total_half_fits = len(tot_label) + len(tot_val_str) + 1 <= line_width // 2
                         total_width = (line_width // 2) if total_half_fits else line_width
+                        set_line_spacing(printer, base_font, line_dots + FONT_HEIGHT_DOTS[base_font])
                         set_escpos_font(printer, font=base_font, bold=bold_total, align='left',
                                         double_height=True, double_width=total_half_fits)
                         write_label_value(printer, tot_label, tot_val_str, total_width, strip_diacritics, encoding)
+                        set_line_spacing(printer, base_font, line_dots)
 
                         set_escpos_font(printer, font=base_font, bold=False, align='left')
                         print_separator(printer, double_line, sep_spacing)
@@ -1190,18 +1205,14 @@ class ESCPOSPrinterService:
                             chg = float(sale_data.get("changeDue") or sale_data.get("change_due") or 0)
                             # A refund has no tendered cash; a reprint has no stored tendered amount.
                             if not is_refund and tend > 0:
-                                tend_str = f"{tend:.0f} Kč" if tend % 1 == 0 else f"{tend:.2f} Kč"
-                                chg_str = f"{chg:.0f} Kč" if chg % 1 == 0 else f"{chg:.2f} Kč"
-                                write_label_value(printer, "Přijatá hotovost:", tend_str, line_width, strip_diacritics, encoding)
-                                write_label_value(printer, "Vrácená hotovost:", chg_str, line_width, strip_diacritics, encoding)
+                                write_label_value(printer, "Přijatá hotovost:", format_czk(tend), line_width, strip_diacritics, encoding)
+                                write_label_value(printer, "Vrácená hotovost:", format_czk(chg), line_width, strip_diacritics, encoding)
                         elif pm == "SPLIT" and sale_data.get("splitDetails"):
                             split = sale_data.get("splitDetails")
                             c_part = float(split.get('cash') or 0)
                             k_part = float(split.get('card') or 0)
-                            cash_part = f"{c_part:.0f} Kč" if c_part % 1 == 0 else f"{c_part:.2f} Kč"
-                            card_part = f"{k_part:.0f} Kč" if k_part % 1 == 0 else f"{k_part:.2f} Kč"
-                            write_label_value(printer, "- Uhrazeno Hotově:", cash_part, line_width, strip_diacritics, encoding)
-                            write_label_value(printer, "- Uhrazeno Kartou:", card_part, line_width, strip_diacritics, encoding)
+                            write_label_value(printer, "- Uhrazeno Hotově:", format_czk(c_part), line_width, strip_diacritics, encoding)
+                            write_label_value(printer, "- Uhrazeno Kartou:", format_czk(k_part), line_width, strip_diacritics, encoding)
 
                         # ==================== REKAPITULACE DPH ====================
                         tax_summary = sale_data.get("taxSummary") or sale_data.get("tax_summary")
@@ -1219,7 +1230,7 @@ class ESCPOSPrinterService:
                             write_receipt_text(printer, head + "\n", strip_diacritics, encoding)
                             print_separator(printer, dash_line, sep_spacing)
                             for t in tax_summary.values():
-                                cells = [f"{float(t.get(key, 0)):.2f}" for key in ("net", "tax", "gross")[:3 if gross_w else 2]]
+                                cells = [f"{float(t.get(key, 0)):.2f}".replace(".", ",") for key in ("net", "tax", "gross")[:3 if gross_w else 2]]
                                 widths_ = (net_w, tax_w, gross_w)
                                 if all(len(c) + 4 <= w for c, w in zip(cells, widths_)):
                                     cells = [f"{c} Kč" for c in cells]  # room for the currency, otherwise the bare number
@@ -1238,9 +1249,11 @@ class ESCPOSPrinterService:
                             write_wrapped(printer, eet_title, line_width, strip_diacritics, encoding)
                             set_escpos_font(printer, font=base_font, bold=False, align='left')
                             if fik:
-                                write_wrapped(printer, f"FIK: {fik}", line_width, strip_diacritics, encoding)
+                                write_wrapped(printer, "FIK:", line_width, strip_diacritics, encoding)
+                                write_wrapped(printer, f"  {fik}", line_width, strip_diacritics, encoding)
                             if bkp:
-                                write_wrapped(printer, f"BKP: {bkp}", line_width, strip_diacritics, encoding)
+                                write_wrapped(printer, "BKP:", line_width, strip_diacritics, encoding)
+                                write_wrapped(printer, f"  {bkp}", line_width, strip_diacritics, encoding)
                             if pkp and not fik:
                                 write_wrapped(printer, f"PKP: {pkp[:32]}...", line_width, strip_diacritics, encoding)
 
@@ -1295,7 +1308,9 @@ class ESCPOSPrinterService:
                         # ==================== FOOTER & BRANDING ====================
                         set_escpos_font(printer, font=base_font, bold=False, align='center')
                         print_separator(printer, separator, sep_spacing)
-                        footer_raw = store_config.get('receiptFooterLines') or store_config.get('receiptFooter') or "Děkujeme za váš nákup!"
+                        if not show_barcode:
+                            printer.text("\n")
+                        footer_raw = store_config.get('receiptFooterLines') or store_config.get('receiptFooter') or "Děkujeme za Váš nákup!"
                         set_escpos_font(printer, font=base_font, bold=bold_footer, align='center')
                         for f_line in footer_raw.splitlines():
                             if f_line.strip():

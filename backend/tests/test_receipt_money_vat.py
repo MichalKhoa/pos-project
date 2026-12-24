@@ -25,8 +25,8 @@ class LineTotalDecimalTests(unittest.TestCase):
         _, printer = print_sale({"items": [{"name": "X", "price": 2.675, "quantity": 1, "vat": 21}],
                                   "totalAmount": 2.68, "taxSummary": {}})
         lines = receipt_lines(printer)
-        self.assertTrue(any("2.68 Kč" in line for line in lines))
-        self.assertFalse(any("2.67 Kč" in line for line in lines))
+        self.assertTrue(any("2,68 Kč" in line for line in lines))
+        self.assertFalse(any("2,67 Kč" in line for line in lines))
 
 
 class CartDiscountLineSumTests(unittest.TestCase):
