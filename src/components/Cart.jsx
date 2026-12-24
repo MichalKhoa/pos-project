@@ -270,7 +270,9 @@ function Cart({
             )}
           </div>
         ) : (
-          cartItems.map((item, index) => {
+          // Render newest-added items on top while keeping cartItems chronological (receipts, undo, data-line-index)
+          [...cartItems].reverse().map((item, revIdx) => {
+            const index = cartItems.length - 1 - revIdx;
             const itemDisc = item.discountPercent || 0;
             const effectiveUnitPrice = item.price * (1 - itemDisc / 100);
             const lineTotal = effectiveUnitPrice * item.quantity;

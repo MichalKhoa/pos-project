@@ -83,6 +83,28 @@ function QuickPresetGrid({
     }
   })();
 
+  const categoryLayout = storeConfig?.presetCategoryLayout || (() => {
+    try {
+      return localStorage.getItem('pos_preset_category_layout') || 'rows';
+    } catch {
+      return 'rows';
+    }
+  })();
+  const isCategoryColumns = categoryLayout === 'columns';
+
+  const showCategoryChips = storeConfig?.showCategoryChips !== undefined
+    ? Boolean(storeConfig.showCategoryChips)
+    : (() => {
+        try {
+          const saved = localStorage.getItem('pos_show_category_chips');
+          return saved === null ? true : saved === 'true';
+        } catch {
+          return true;
+        }
+      })();
+  // When chips are hidden, keep all categories visible so the user cannot get stranded on one filter.
+  const effectiveCategory = showCategoryChips ? activeCategory : 'all';
+
   const gridColumnsSetting = storeConfig?.presetGridColumns || 'auto';
   const getGridStyle = () => {
     if (gridColumnsSetting === '3') return { gridTemplateColumns: 'repeat(3, 1fr)' };
@@ -99,14 +121,50 @@ function QuickPresetGrid({
       if (!isPinned) return false;
 
       // A typed search looks through every category, not only the open one.
-      const matchesCategory = searchTerm.trim() || activeCategory === 'all' || p.category === activeCategory;
+      const matchesCategory = searchTerm.trim() || effectiveCategory === 'all' || p.category === effectiveCategory;
       const matchesSearch = !searchTerm.trim() ||
         (p.name && p.name.toLowerCase().includes(searchTerm.toLowerCase())) ||
         (p.price && p.price.toString().includes(searchTerm)) ||
         (p.barcode && p.barcode.toLowerCase().includes(searchTerm.toLowerCase()));
       return matchesCategory && matchesSearch;
     });
-  }, [presets, activeCategory, searchTerm]);
+  }, [presets, effectiveCategory, searchTerm]);
+
+  const namedCategories = useMemo(
+    () => categories.filter(c => c.id !== 'all'),
+    [categories]
+  );
+
+  // Group tiles into labeled category rows when browsing All or searching across named categories.
+  const groupedSections = useMemo(() => {
+    if ((effectiveCategory !== 'all' && !searchTerm.trim()) || namedCategories.length === 0) return null;
+
+    const buckets = new Map(namedCategories.map(c => [c.id, { id: c.id, name: c.name, entries: [] }]));
+    const otherEntries = [];
+
+    filteredPresets.forEach((preset, filteredIndex) => {
+      const entry = { preset, filteredIndex };
+      const bucket = buckets.get(preset.category);
+      if (bucket) {
+        bucket.entries.push(entry);
+      } else {
+        otherEntries.push(entry);
+      }
+    });
+
+    const sections = [...buckets.values()].filter(s => s.entries.length > 0);
+    if (otherEntries.length > 0) {
+      sections.push({ id: '__other__', name: t('presets.uncategorized'), entries: otherEntries });
+    }
+    return sections;
+  }, [effectiveCategory, searchTerm, namedCategories, filteredPresets, t]);
+
+  const presetSectionIds = useMemo(() => {
+    if (!groupedSections) return null;
+    const ids = new Array(filteredPresets.length);
+    groupedSections.forEach(s => s.entries.forEach(({ filteredIndex }) => { ids[filteredIndex] = s.id; }));
+    return ids;
+  }, [groupedSections, filteredPresets.length]);
 
   const {
     draggedIndex,
@@ -120,9 +178,10 @@ function QuickPresetGrid({
   } = usePresetDragDrop({
     presets,
     filteredPresets,
-    activeCategory,
+    activeCategory: effectiveCategory,
     isEditMode,
-    onReorderPresets
+    onReorderPresets,
+    presetSectionIds
   });
 
   const handleTrashDragOver = (e) => {
@@ -350,15 +409,17 @@ function QuickPresetGrid({
         </div>
       </div>
 
-      {/* Category Filter Bar (Multi-line wrap + drag reorder) */}
-      <CategoryFilterBar
-        categories={categories}
-        activeCategory={activeCategory}
-        onSelectCategory={setActiveCategory}
-        isEditMode={isEditMode}
-        onManageCategories={handleOpenCategoryManager}
-        onReorderCategories={onReorderCategories}
-      />
+      {/* Category Filter Bar (optional; small row/column headers stay visible when hidden) */}
+      {showCategoryChips && (
+        <CategoryFilterBar
+          categories={categories}
+          activeCategory={activeCategory}
+          onSelectCategory={setActiveCategory}
+          isEditMode={isEditMode}
+          onManageCategories={handleOpenCategoryManager}
+          onReorderCategories={onReorderCategories}
+        />
+      )}
 
       {/* Edit Mode Control Bar with Category Management & Drag-to-Delete Trash Dropzone */}
       {isEditMode && (
@@ -418,27 +479,65 @@ function QuickPresetGrid({
         </div>
       )}
 
-      {/* Grid of Preset Cards */}
-      <div className={`preset-grid density-${density}`} style={getGridStyle()}>
-        {filteredPresets.map((preset, index) => (
-          <PresetTileCard
-            key={preset.id}
-            preset={preset}
-            index={index}
-            isEditMode={isEditMode}
-            isDraggingThis={draggedIndex === index}
-            isDragOverThis={dragOverIndex === index}
-            onDragStart={handleDragStart}
-            onDragOver={handleDragOver}
-            onDragLeave={handleDragLeave}
-            onDrop={handleDrop}
-            onDragEnd={handleDragEnd}
-            onClick={handleCardClick}
-            storeConfig={storeConfig}
-            buttonStyle={buttonStyle}
-          />
-        ))}
-      </div>
+      {/* Grid of Preset Cards (grouped by category rows/columns when browsing All or searching) */}
+      {groupedSections ? (() => {
+        // Avoid turning a single matching category into one full-width stacked column.
+        const useColumnsLayout = isCategoryColumns && groupedSections.length > 1;
+        return (
+          <div className={`preset-category-groups ${useColumnsLayout ? 'is-columns' : ''}`}>
+            {groupedSections.map((section) => (
+              <section key={section.id} className="preset-category-section" data-category-section={section.id}>
+                <div className="preset-category-header">
+                  <span className="preset-category-title" title={section.name}>{section.name}</span>
+                  <span className="preset-category-count">{section.entries.length}</span>
+                  <span className="preset-category-rule" aria-hidden="true" />
+                </div>
+                <div className={`preset-grid density-${density}`} style={useColumnsLayout ? undefined : getGridStyle()}>
+                  {section.entries.map(({ preset, filteredIndex }) => (
+                    <PresetTileCard
+                      key={preset.id}
+                      preset={preset}
+                      index={filteredIndex}
+                      isEditMode={isEditMode}
+                      isDraggingThis={draggedIndex === filteredIndex}
+                      isDragOverThis={dragOverIndex === filteredIndex}
+                      onDragStart={handleDragStart}
+                      onDragOver={handleDragOver}
+                      onDragLeave={handleDragLeave}
+                      onDrop={handleDrop}
+                      onDragEnd={handleDragEnd}
+                      onClick={handleCardClick}
+                      storeConfig={storeConfig}
+                      buttonStyle={buttonStyle}
+                    />
+                  ))}
+                </div>
+              </section>
+            ))}
+          </div>
+        );
+      })() : (
+        <div className={`preset-grid density-${density}`} style={getGridStyle()}>
+          {filteredPresets.map((preset, index) => (
+            <PresetTileCard
+              key={preset.id}
+              preset={preset}
+              index={index}
+              isEditMode={isEditMode}
+              isDraggingThis={draggedIndex === index}
+              isDragOverThis={dragOverIndex === index}
+              onDragStart={handleDragStart}
+              onDragOver={handleDragOver}
+              onDragLeave={handleDragLeave}
+              onDrop={handleDrop}
+              onDragEnd={handleDragEnd}
+              onClick={handleCardClick}
+              storeConfig={storeConfig}
+              buttonStyle={buttonStyle}
+            />
+          ))}
+        </div>
+      )}
 
       {/* Open Price Modal */}
       <OpenPriceModal

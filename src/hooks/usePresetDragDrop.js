@@ -1,6 +1,6 @@
 import { useState, useRef, useMemo, useLayoutEffect } from 'react';
 
-export function usePresetDragDrop({ presets, filteredPresets, activeCategory, isEditMode, onReorderPresets }) {
+export function usePresetDragDrop({ presets, filteredPresets, activeCategory, isEditMode, onReorderPresets, presetSectionIds = null }) {
   const [draggedIndex, setDraggedIndex] = useState(null);
   const [dragOverIndex, setDragOverIndex] = useState(null);
   const isDraggingRef = useRef(false);
@@ -15,6 +15,10 @@ export function usePresetDragDrop({ presets, filteredPresets, activeCategory, is
 
   const handleDragOver = (e, index) => {
     if (!isEditMode || draggedIndex === null) return;
+    if (presetSectionIds && presetSectionIds[draggedIndex] !== presetSectionIds[index]) {
+      if (dragOverIndex !== null) setDragOverIndex(null);
+      return;
+    }
     e.preventDefault();
     e.dataTransfer.dropEffect = 'move';
     if (dragOverIndex !== index) {
@@ -31,6 +35,11 @@ export function usePresetDragDrop({ presets, filteredPresets, activeCategory, is
   const handleDrop = (e, dropIndex) => {
     e.preventDefault();
     if (!isEditMode || draggedIndex === null || draggedIndex === dropIndex) {
+      setDraggedIndex(null);
+      setDragOverIndex(null);
+      return;
+    }
+    if (presetSectionIds && presetSectionIds[draggedIndex] !== presetSectionIds[dropIndex]) {
       setDraggedIndex(null);
       setDragOverIndex(null);
       return;

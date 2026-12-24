@@ -86,7 +86,15 @@ export default function LayoutSection({
               {t('settings.grid_density_label') || 'Počet sloupců dlaždic'}
             </span>
             <span className="settings-toggle-subtitle">
-              {config.presetGridColumns === 'auto' || !config.presetGridColumns ? t('settings.grid_auto_desc') || 'Automatické přizpůsobení velikosti obrazovky' : `${t('settings.grid_fixed_desc') || 'Pevně nastaveno na {count} sloupce'}`.replace('{count}', config.presetGridColumns)}
+              {(config.presetCategoryLayout || (() => {
+                try {
+                  return localStorage.getItem('pos_preset_category_layout') || 'rows';
+                } catch {
+                  return 'rows';
+                }
+              })()) === 'columns'
+                ? t('settings.grid_columns_rows_only_hint')
+                : (config.presetGridColumns === 'auto' || !config.presetGridColumns ? t('settings.grid_auto_desc') || 'Automatické přizpůsobení velikosti obrazovky' : `${t('settings.grid_fixed_desc') || 'Pevně nastaveno na {count} sloupce'}`.replace('{count}', config.presetGridColumns))}
             </span>
           </div>
 
@@ -108,6 +116,88 @@ export default function LayoutSection({
               </button>
             ))}
           </div>
+        </div>
+
+        {/* Category Layout Setting (Rows vs Columns) */}
+        <div className="settings-toggle-row" style={{ borderBottom: '1px solid var(--border-color)', paddingBottom: '0.9rem' }}>
+          <div className="settings-toggle-label-wrap">
+            <span className="settings-toggle-title">
+              {t('settings.category_layout_label')}
+            </span>
+            <span className="settings-toggle-subtitle">
+              {t('settings.category_layout_desc')}
+            </span>
+          </div>
+
+          <div className="settings-segmented-group">
+            {[
+              { id: 'rows', label: t('settings.category_layout_rows') },
+              { id: 'columns', label: t('settings.category_layout_columns') }
+            ].map(mode => {
+              const activeMode = config.presetCategoryLayout || (() => {
+                try {
+                  return localStorage.getItem('pos_preset_category_layout') || 'rows';
+                } catch {
+                  return 'rows';
+                }
+              })();
+              return (
+                <button
+                  key={mode.id}
+                  type="button"
+                  className={`settings-segmented-btn ${activeMode === mode.id ? 'active' : ''}`}
+                  onClick={() => {
+                    handleUpdate({ presetCategoryLayout: mode.id });
+                    try {
+                      localStorage.setItem('pos_preset_category_layout', mode.id);
+                    } catch (e) {
+                      console.warn(e);
+                    }
+                  }}
+                >
+                  {mode.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Show Category Chips Bar Toggle */}
+        <div className="settings-toggle-row" style={{ borderBottom: '1px solid var(--border-color)', paddingBottom: '0.9rem' }}>
+          <div className="settings-toggle-label-wrap">
+            <span className="settings-toggle-title">
+              {t('settings.show_category_chips_label')}
+            </span>
+            <span className="settings-toggle-subtitle">
+              {t('settings.show_category_chips_desc')}
+            </span>
+          </div>
+
+          <label className="settings-switch-toggle">
+            <input
+              type="checkbox"
+              checked={config.showCategoryChips !== undefined
+                ? Boolean(config.showCategoryChips)
+                : (() => {
+                    try {
+                      const saved = localStorage.getItem('pos_show_category_chips');
+                      return saved === null ? true : saved === 'true';
+                    } catch {
+                      return true;
+                    }
+                  })()}
+              onChange={e => {
+                const next = e.target.checked;
+                handleUpdate({ showCategoryChips: next });
+                try {
+                  localStorage.setItem('pos_show_category_chips', String(next));
+                } catch (err) {
+                  console.warn(err);
+                }
+              }}
+            />
+            <span className="settings-switch-slider" />
+          </label>
         </div>
 
         {/* Preset Button Size Setting */}

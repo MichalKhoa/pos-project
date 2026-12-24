@@ -99,6 +99,21 @@ describe('Cart auto-scroll (plan phase 3)', () => {
   const mk = (n, qty = 1) => Array.from({ length: n }, (_, i) => ({ id: i + 1, name: `P${i + 1}`, price: 10, quantity: qty, vat: 21 }));
   const ui = (items) => <LanguageProvider><CartComponent cartItems={items} {...baseProps} /></LanguageProvider>;
 
+  it('renders newly added items on top while preserving original data-line-index', () => {
+    Element.prototype.scrollIntoView = vi.fn();
+    const items = mk(2);
+    const { container, rerender } = render(ui(items));
+    const names = () => [...container.querySelectorAll('.cart-item-name-text')].map((el) => el.textContent.trim());
+    const indices = () => [...container.querySelectorAll('.cart-item-card')].map((el) => el.getAttribute('data-line-index'));
+
+    expect(names()).toEqual(['P2', 'P1']);
+    expect(indices()).toEqual(['1', '0']);
+
+    rerender(ui([...items, { id: 3, name: 'P3', price: 10, quantity: 1, vat: 21 }]));
+    expect(names()).toEqual(['P3', 'P2', 'P1']);
+    expect(indices()).toEqual(['2', '1', '0']);
+  });
+
   it('scrolls and flashes on add and on quantity increase, not on removal', () => {
     const calls = [];
     Element.prototype.scrollIntoView = vi.fn(function () { calls.push(this.getAttribute('data-line-index')); });
