@@ -54,6 +54,8 @@ export default function ReceiptPreviewPaper({
   const showLogo = Boolean(storeConfig?.receiptShowLogo);
   const logoBase64 = storeConfig?.receiptLogoBase64 || '';
 
+  const displayName = clean((storeConfig?.storeDisplayName || '').trim());
+  const legalName = clean((storeConfig?.storeName || '').trim());
   const customHeader = clean(storeConfig?.receiptCustomHeader || '');
   const vatStatus = storeConfig?.receiptVatPayerStatus || 'payer';
   const vatBadge = vatStatus === 'payer' ? 'Plátce DPH' : 'Neplátce DPH';
@@ -331,11 +333,16 @@ export default function ReceiptPreviewPaper({
                 textShadow: boldStore ? '0.35px 0 0 currentColor' : 'none'
               }}
             >
-              {clean(storeConfig?.storeName || 'VoltFlow POS')}
+              {displayName || legalName || 'VoltFlow POS'}
             </div>
 
             <div style={{ fontSize: is58mm ? '11.84px' : '13.44px', color: '#444' }}>{clean(storeConfig?.street)}</div>
             <div style={{ fontSize: is58mm ? '11.84px' : '13.44px', color: '#444' }}>{clean(storeConfig?.city)}</div>
+            {displayName && legalName && legalName !== displayName && (
+              <div className="receipt-legal-name" style={{ fontSize: is58mm ? '10.88px' : '12.16px', color: '#555', marginTop: '2px' }}>
+                {legalName}
+              </div>
+            )}
             <div style={{ marginTop: '2px', fontSize: is58mm ? '11.2px' : '12.8px', fontWeight: '700' }}>
               {sellerIds && `${sellerIds} (${vatBadge})`}
             </div>

@@ -80,6 +80,7 @@ export function generateReceiptHtml({ saleData, items, storeConfig, paperWidth }
   const receiptNum = escapeHtml(saleData.receiptNumber);
 
   const storeName = escapeHtml(storeConfig?.storeName || '');
+  const storeDisplayName = escapeHtml((storeConfig?.storeDisplayName || '').trim());
   const street = escapeHtml(storeConfig?.street || '');
   const city = escapeHtml(storeConfig?.city || '');
   const ico = escapeHtml(storeConfig?.ico || '');
@@ -407,9 +408,10 @@ export function generateReceiptHtml({ saleData, items, storeConfig, paperWidth }
               <img src="${logoBase64}" alt="Logo" style="max-width: ${is58mm ? '140px' : '180px'}; max-height: 60px; object-fit: contain; filter: grayscale(100%); margin: 0 auto; display: block;" />
             </div>
           ` : ''}
-          <div class="center" style="font-size: ${is58mm ? (isCompactFont ? '12px' : '13px') : (isCompactFont ? '15px' : '17px')}; font-weight: ${boldStore ? '900' : '700'}; text-transform: uppercase; letter-spacing: 0.5px;">${storeName}</div>
+          <div class="center" style="font-size: ${is58mm ? (isCompactFont ? '12px' : '13px') : (isCompactFont ? '15px' : '17px')}; font-weight: ${boldStore ? '900' : '700'}; text-transform: uppercase; letter-spacing: 0.5px;">${storeDisplayName || storeName}</div>
           <div class="center" style="font-size: ${is58mm ? '9px' : '11.5px'}; color: #333;">${street}</div>
           <div class="center" style="font-size: ${is58mm ? '9px' : '11.5px'}; color: #333;">${city}</div>
+          ${storeDisplayName && storeName && storeName !== storeDisplayName ? `<div class="center" style="font-size: ${is58mm ? '8.5px' : '10.5px'}; color: #555; margin-top: 2px;">${storeName}</div>` : ''}
           ${sellerIds ? `<div class="center" style="margin-top:2px; font-size: ${is58mm ? '8.5px' : '11px'}; font-weight: 700;">${sellerIds} (${vatBadge})</div>` : ''}
           ${showContacts && (phone || email) ? `
             <div class="center" style="font-size: ${is58mm ? '8px' : '10px'}; color: #444; margin-top: 1px;">

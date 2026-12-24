@@ -41,6 +41,22 @@ class HierarchyTests(unittest.TestCase):
         self.assertTrue(after_modes, "expected a mode reset after the store name")
         self.assertFalse(after_modes[0][0] & 0x10, "double height not reset after the store name")
 
+    def test_display_name_prints_prominently_and_owner_name_prints_small(self):
+        _, printer = print_sale({}, {"storeDisplayName": "Potraviny U Rohu", "storeName": "Jan Novak", "ico": "27082440"})
+        out = printer.output
+        display_mode = _mode_byte_before(out, b"Potraviny U Rohu")
+        owner_mode = _mode_byte_before(out, b"Jan Novak")
+        self.assertTrue(display_mode & 0x10, "display name should be double height")
+        self.assertFalse(owner_mode & 0x10, "legal owner name should print normal height")
+        self.assertLess(out.find(b"Potraviny U Rohu"), out.find(b"Jan Novak"))
+        self.assertLess(out.find(b"Jan Novak"), out.find(b"27082440"))
+
+    def test_empty_display_name_keeps_store_name_prominent(self):
+        _, printer = print_sale({}, {"storeDisplayName": "   ", "storeName": "Jan Novak"})
+        out = printer.output
+        self.assertTrue(_mode_byte_before(out, b"Jan Novak") & 0x10)
+        self.assertEqual(out.count(b"Jan Novak"), 1)
+
     def test_total_line_is_double_height(self):
         _, printer = print_sale({"totalAmount": 42.0}, {})
         mode = _mode_byte_before(printer.output, "CELKEM".encode("cp852"))

@@ -73,6 +73,7 @@ class StoreConfigModel(Base):
 
     id = Column(Integer, primary_key=True, default=1)
     store_name = Column(String, default="VoltFlow Store s.r.o.")
+    store_display_name = Column(String, default="")
     street = Column(String, default="Václavské náměstí 15")
     city = Column(String, default="110 00 Praha 1")
     ico = Column(String, default="")

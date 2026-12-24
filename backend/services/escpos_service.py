@@ -856,7 +856,9 @@ class ESCPOSPrinterService:
                             print_receipt_logo(printer, logo_base64, is_58mm)
 
                         # Store Header: double height, and double width too when it fits half the line (D1, D14)
-                        store_name_val = str(store_config.get('storeName', 'VoltFlow POS'))
+                        display_name_val = str(store_config.get('storeDisplayName') or store_config.get('store_display_name') or '').strip()
+                        legal_name_val = str(store_config.get('storeName') or store_config.get('store_name') or 'VoltFlow POS').strip()
+                        store_name_val = display_name_val or legal_name_val
                         name_half_fits = len(store_name_val) <= line_width // 2
                         set_escpos_font(printer, font=base_font, bold=bold_store, align='center',
                                         double_height=True, double_width=name_half_fits)
@@ -872,6 +874,8 @@ class ESCPOSPrinterService:
                             write_wrapped(printer, str(store_config.get('street')), line_width, strip_diacritics, encoding)
                         if store_config.get('city'):
                             write_wrapped(printer, str(store_config.get('city')), line_width, strip_diacritics, encoding)
+                        if display_name_val and legal_name_val and legal_name_val != display_name_val:
+                            write_wrapped(printer, legal_name_val, line_width, strip_diacritics, encoding)
 
                         vat_status = store_config.get("receiptVatPayerStatus", "payer")
                         is_payer = vat_status == "payer"

@@ -283,6 +283,7 @@ export const DEFAULT_PRESETS = [
 
 export const DEFAULT_STORE_CONFIG = {
   storeName: 'VoltFlow Store s.r.o.',
+  storeDisplayName: '',
   street: 'Václavské náměstí 15',
   city: '110 00 Praha 1',
   ico: '',

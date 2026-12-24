@@ -41,6 +41,23 @@ export default function StoreProfileSection({
 
         <div className="settings-field">
           <label className="settings-label">
+            {t('settings.store_display_name') || 'Název prodejny na účtence (volitelné)'}
+          </label>
+          <input
+            type="text"
+            className="settings-input"
+            value={config.storeDisplayName || ''}
+            placeholder={t('settings.store_display_name_placeholder') || 'např. Potraviny U Nádraží'}
+            onChange={e => setConfig({ ...config, storeDisplayName: e.target.value })}
+            onBlur={e => handleBlurField('storeDisplayName', e.target.value)}
+          />
+          <span style={{ fontSize: '0.74rem', color: 'var(--text-secondary)', marginTop: '0.25rem', display: 'block' }}>
+            {t('settings.store_display_name_desc') || 'Zobrazí se výrazně v záhlaví místo jména majitele/firmy. Právní název zůstane drobně u IČO/DIČ.'}
+          </span>
+        </div>
+
+        <div className="settings-field">
+          <label className="settings-label">
             {t('settings.store_name') || 'Název firmy / provozovny'}
           </label>
           <input

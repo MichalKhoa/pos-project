@@ -20,6 +20,7 @@ router = APIRouter(prefix="/api/v1/config", tags=["config"])
 
 class StoreConfigSchema(BaseModel):
     storeName: Optional[str] = None
+    storeDisplayName: Optional[str] = None
     street: Optional[str] = None
     city: Optional[str] = None
     ico: Optional[str] = None
@@ -115,6 +116,7 @@ def get_store_config(db: Session = Depends(get_db)):
 
     return {
         "storeName": config.store_name,
+        "storeDisplayName": getattr(config, 'store_display_name', "") or "",
         "street": config.street,
         "city": config.city,
         "ico": config.ico,
@@ -225,6 +227,7 @@ def update_store_config(request: Request, data: StoreConfigSchema, db: Session =
                           "Změna PIN kódu nebo zamykání vyžaduje Admin PIN.")
 
     if data.storeName is not None: config.store_name = data.storeName
+    if data.storeDisplayName is not None: config.store_display_name = data.storeDisplayName.strip()
     if data.street is not None: config.street = data.street
     if data.city is not None: config.city = data.city
     if data.ico is not None: config.ico = data.ico
