@@ -43,30 +43,30 @@ export default function UnsentSalesModal({ sales, isFlushing, onSend, onSendAll,
               <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.9rem' }}>
                 <thead>
                   <tr style={{ textAlign: 'left', color: 'var(--text-secondary)' }}>
-                    <th>{t('unsent_sales.receipt')}</th>
-                    <th>{t('unsent_sales.time')}</th>
-                    <th style={{ textAlign: 'right' }}>{t('unsent_sales.amount')}</th>
-                    <th>{t('unsent_sales.state')}</th>
-                    <th />
+                    <th style={{ padding: '0.45rem 0.65rem 0.45rem 0' }}>{t('unsent_sales.receipt')}</th>
+                    <th style={{ padding: '0.45rem 0.65rem' }}>{t('unsent_sales.time')}</th>
+                    <th style={{ padding: '0.45rem 0.85rem', textAlign: 'right', whiteSpace: 'nowrap' }}>{t('unsent_sales.amount')}</th>
+                    <th style={{ padding: '0.45rem 0.65rem' }}>{t('unsent_sales.state')}</th>
+                    <th style={{ padding: '0.45rem 0 0.45rem 0.5rem' }} />
                   </tr>
                 </thead>
                 <tbody>
                   {sales.map(s => (
                     <tr key={s.id} style={{ borderTop: '1px solid var(--border-color)' }}>
-                      <td>{s.receiptNumber}</td>
-                      <td>{parseSaleTimestamp(s.timestamp).toLocaleString('cs-CZ')}</td>
-                      <td style={{ textAlign: 'right' }}>{Number(s.totalAmount).toFixed(2)} Kč</td>
-                      <td>
+                      <td style={{ padding: '0.5rem 0.65rem 0.5rem 0', whiteSpace: 'nowrap' }}>{s.receiptNumber}</td>
+                      <td style={{ padding: '0.5rem 0.65rem', whiteSpace: 'nowrap' }}>{parseSaleTimestamp(s.timestamp).toLocaleString('cs-CZ')}</td>
+                      <td style={{ padding: '0.5rem 0.85rem', textAlign: 'right', whiteSpace: 'nowrap' }}>{Number(s.totalAmount).toFixed(2)} Kč</td>
+                      <td style={{ padding: '0.5rem 0.65rem' }}>
                         {t(`unsent_sales.${STATE_KEY[s.syncState]}`)}
                         {s.syncError ? ` (${s.syncError})` : ''}
                       </td>
-                      <td style={{ textAlign: 'right' }}>
+                      <td style={{ padding: '0.5rem 0 0.5rem 0.5rem', textAlign: 'right', whiteSpace: 'nowrap' }}>
                         <button
                           type="button"
                           className="btn btn-secondary"
                           disabled={isFlushing}
                           onClick={() => onSend([s.id])}
-                          style={{ minHeight: '44px', padding: '0 0.9rem' }}
+                          style={{ minHeight: '44px', padding: '0 0.9rem', whiteSpace: 'nowrap', flexShrink: 0 }}
                         >
                           {s.syncState === SYNC.REJECTED ? t('unsent_sales.retry') : t('unsent_sales.send')}
                         </button>

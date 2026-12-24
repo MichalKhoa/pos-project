@@ -338,11 +338,13 @@ def migrate_monetary_columns_to_decimal(db_path: str) -> list[str]:
     Raises on failure — never silently swallows migration errors.
     """
     import sqlite3
+    from contextlib import closing
 
     migrated: list[str] = []
 
-    with sqlite3.connect(db_path) as conn:
+    with closing(sqlite3.connect(db_path)) as conn:
         conn.execute("PRAGMA foreign_keys = OFF")
+        conn.execute("PRAGMA legacy_alter_table = ON")
         try:
             for table, ddl in _MONETARY_TABLE_DDL.items():
                 check_col = _MONETARY_CHECK_COL[table]
@@ -385,9 +387,75 @@ def migrate_monetary_columns_to_decimal(db_path: str) -> list[str]:
                     logger.error(f"migrate_monetary: failed recreating {table}: {exc}")
                     raise RuntimeError(f"migrate_monetary_columns_to_decimal: {table} failed") from exc
         finally:
+            conn.execute("PRAGMA legacy_alter_table = OFF")
             conn.execute("PRAGMA foreign_keys = ON")
 
     return migrated
+
+
+def repair_broken_sales_foreign_keys(db_path: str) -> list[str]:
+    """Repair child tables whose FK was rewritten to '_sales_old' by older SQLite migrations.
+
+    SQLite 3.26+ rewrites foreign keys during ALTER TABLE ... RENAME TO unless
+    PRAGMA legacy_alter_table = ON is set. This idempotently recreates any affected
+    eet_audit_logs table so its sale_id foreign key points back to sales(id).
+    """
+    import sqlite3
+    from contextlib import closing
+
+    if not db_path or db_path == ":memory:" or not os.path.exists(db_path):
+        return []
+
+    repaired: list[str] = []
+    with closing(sqlite3.connect(db_path, isolation_level=None)) as conn:
+        row = conn.execute(
+            "SELECT sql FROM sqlite_master WHERE type='table' AND name='eet_audit_logs'"
+        ).fetchone()
+        if not row or not row[0] or "_sales_old" not in row[0].lower():
+            return []
+
+        logger.warning("repair_broken_sales_foreign_keys: rebuilding eet_audit_logs (broken FK to _sales_old)")
+        conn.execute("PRAGMA foreign_keys = OFF")
+        conn.execute("PRAGMA legacy_alter_table = ON")
+        try:
+            conn.execute("BEGIN")
+            conn.execute("ALTER TABLE eet_audit_logs RENAME TO _eet_audit_logs_repair_old")
+            conn.execute(
+                """
+                CREATE TABLE eet_audit_logs (
+                    id INTEGER NOT NULL,
+                    sale_id VARCHAR NOT NULL,
+                    timestamp DATETIME NOT NULL,
+                    action VARCHAR NOT NULL,
+                    status VARCHAR NOT NULL,
+                    bkp VARCHAR,
+                    fik VARCHAR,
+                    request_hash VARCHAR,
+                    error_message VARCHAR,
+                    PRIMARY KEY (id),
+                    FOREIGN KEY(sale_id) REFERENCES sales (id)
+                )
+                """
+            )
+            cols_old = [r[1] for r in conn.execute("PRAGMA table_info('_eet_audit_logs_repair_old')").fetchall()]
+            cols_new = [r[1] for r in conn.execute("PRAGMA table_info('eet_audit_logs')").fetchall()]
+            shared = ", ".join(c for c in cols_new if c in cols_old)
+            conn.execute(
+                f"INSERT INTO eet_audit_logs ({shared}) SELECT {shared} FROM _eet_audit_logs_repair_old"
+            )
+            conn.execute("DROP TABLE _eet_audit_logs_repair_old")
+            conn.execute("COMMIT")
+            repaired.append("eet_audit_logs")
+            logger.info("repair_broken_sales_foreign_keys: eet_audit_logs FK restored to sales(id)")
+        except Exception as exc:
+            conn.execute("ROLLBACK")
+            logger.error(f"repair_broken_sales_foreign_keys: failed rebuilding eet_audit_logs: {exc}")
+            raise RuntimeError("repair_broken_sales_foreign_keys: eet_audit_logs failed") from exc
+        finally:
+            conn.execute("PRAGMA legacy_alter_table = OFF")
+            conn.execute("PRAGMA foreign_keys = ON")
+
+    return repaired
 
 
 def run_schema_migrations(engine=None):
@@ -416,6 +484,9 @@ def run_schema_migrations(engine=None):
             recreated = migrate_monetary_columns_to_decimal(db_path)
             if recreated:
                 logger.info(f"Monetary DECIMAL migration: recreated tables: {', '.join(recreated)}")
+            repaired = repair_broken_sales_foreign_keys(db_path)
+            if repaired:
+                logger.info(f"Foreign key repair: rebuilt tables: {', '.join(repaired)}")
         except Exception as e:
             logger.error(f"Monetary DECIMAL migration failed: {e}")
             raise

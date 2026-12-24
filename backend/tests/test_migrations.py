@@ -5,7 +5,13 @@ from sqlalchemy import create_engine, Column, Integer, String, Boolean, Float, t
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
-from migrations import run_schema_migrations, _get_column_sql_def, clear_fabricated_fik
+from migrations import (
+    run_schema_migrations,
+    _get_column_sql_def,
+    clear_fabricated_fik,
+    migrate_monetary_columns_to_decimal,
+    repair_broken_sales_foreign_keys,
+)
 
 
 class TestMigrations(unittest.TestCase):
@@ -104,6 +110,69 @@ class TestClearFabricatedFik(unittest.TestCase):
         run_schema_migrations(engine=engine)
         with engine.connect() as conn:
             self.assertIsNone(conn.execute(text("SELECT fik_code FROM sales WHERE id = 'off'")).scalar())
+
+
+class TestSalesForeignKeyRepair(unittest.TestCase):
+    def _make_temp_db(self):
+        import tempfile
+        fd, path = tempfile.mkstemp(suffix=".db")
+        os.close(fd)
+        self.addCleanup(lambda: os.path.exists(path) and os.remove(path))
+        return path
+
+    def test_monetary_migration_preserves_eet_audit_logs_fk(self):
+        import sqlite3
+        from contextlib import closing
+        db_path = self._make_temp_db()
+        with closing(sqlite3.connect(db_path)) as conn:
+            conn.execute(
+                "CREATE TABLE sales (id VARCHAR PRIMARY KEY, receipt_number VARCHAR, "
+                "timestamp DATETIME, total_amount FLOAT, payment_method VARCHAR, tax_summary TEXT)"
+            )
+            conn.execute(
+                "CREATE TABLE eet_audit_logs (id INTEGER PRIMARY KEY, sale_id VARCHAR NOT NULL, "
+                "timestamp DATETIME NOT NULL, action VARCHAR NOT NULL, status VARCHAR NOT NULL, "
+                "bkp VARCHAR, fik VARCHAR, request_hash VARCHAR, error_message VARCHAR, "
+                "FOREIGN KEY(sale_id) REFERENCES sales (id))"
+            )
+            conn.commit()
+
+        recreated = migrate_monetary_columns_to_decimal(db_path)
+        self.assertIn("sales", recreated)
+
+        with closing(sqlite3.connect(db_path)) as conn:
+            fk_rows = conn.execute("PRAGMA foreign_key_list('eet_audit_logs')").fetchall()
+            self.assertEqual([r[2] for r in fk_rows], ["sales"])
+
+    def test_repair_broken_eet_audit_logs_fk_preserves_rows(self):
+        import sqlite3
+        from contextlib import closing
+        db_path = self._make_temp_db()
+        with closing(sqlite3.connect(db_path)) as conn:
+            conn.execute("CREATE TABLE sales (id VARCHAR PRIMARY KEY)")
+            conn.execute("INSERT INTO sales (id) VALUES ('s1')")
+            conn.execute(
+                'CREATE TABLE eet_audit_logs (id INTEGER NOT NULL PRIMARY KEY, sale_id VARCHAR NOT NULL, '
+                'timestamp DATETIME NOT NULL, action VARCHAR NOT NULL, status VARCHAR NOT NULL, '
+                'bkp VARCHAR, fik VARCHAR, request_hash VARCHAR, error_message VARCHAR, '
+                'FOREIGN KEY(sale_id) REFERENCES "_sales_old" (id))'
+            )
+            conn.execute(
+                "INSERT INTO eet_audit_logs (id, sale_id, timestamp, action, status, fik) "
+                "VALUES (1, 's1', '2026-12-24 10:00:00', 'FIRST_SEND', 'EVD_OK', 'fik-123')"
+            )
+            conn.commit()
+
+        self.assertEqual(repair_broken_sales_foreign_keys(db_path), ["eet_audit_logs"])
+        # Second run is idempotent
+        self.assertEqual(repair_broken_sales_foreign_keys(db_path), [])
+
+        with closing(sqlite3.connect(db_path)) as conn:
+            conn.execute("PRAGMA foreign_keys = ON")
+            fk_rows = conn.execute("PRAGMA foreign_key_list('eet_audit_logs')").fetchall()
+            self.assertEqual([r[2] for r in fk_rows], ["sales"])
+            row = conn.execute("SELECT sale_id, fik FROM eet_audit_logs WHERE id = 1").fetchone()
+            self.assertEqual(row, ("s1", "fik-123"))
 
 
 if __name__ == "__main__":

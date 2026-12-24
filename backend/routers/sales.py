@@ -1052,6 +1052,10 @@ def create_sale(request: Request, sale: CreateSaleSchema, db: Session = Depends(
 
         db.add(db_sale)
         if config and config.eet_enabled:
+            # Flush parent SaleModel first: SQLAlchemy has no ORM relationship between
+            # SaleModel and EetAuditLogModel, so without flush() it can insert the audit
+            # row first and trip PRAGMA foreign_keys=ON.
+            db.flush()
             # Keeps the EET answer to the first send, so /offline-queue can show why a sale was rejected
             db.add(EetAuditLogModel(
                 sale_id=sale.id,
