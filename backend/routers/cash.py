@@ -1,5 +1,5 @@
 import uuid
-from datetime import datetime
+from datetime import datetime, time, timedelta, timezone
 from typing import Optional, List, Dict, Any
 from fastapi import APIRouter, Depends, HTTPException, status, BackgroundTasks
 from sqlalchemy.orm import Session
@@ -99,18 +99,46 @@ def _calculate_shift_metrics(shift: ShiftSessionModel, db: Session):
     }
 
 
+def _utc_to_local_date(dt: datetime):
+    """Converts a naive UTC datetime (stored in SQLite) to the host's local calendar date."""
+    local_tz = datetime.now().astimezone().tzinfo
+    return dt.replace(tzinfo=timezone.utc).astimezone(local_tz).date()
+
+
+def _local_midnight_utc(d) -> datetime:
+    """Returns naive UTC datetime for local midnight (00:00:00) of calendar date `d`."""
+    local_tz = datetime.now().astimezone().tzinfo
+    return datetime.combine(d, time.min, tzinfo=local_tz).astimezone(timezone.utc).replace(tzinfo=None)
+
+
 def _get_or_create_current_shift(db: Session) -> ShiftSessionModel:
-    """Finds current open shift session or creates a new one if none is active."""
+    """Finds current open shift session, auto-closing stale previous-day shifts on day rollover."""
     shift = (
         db.query(ShiftSessionModel)
         .filter(ShiftSessionModel.is_closed == False)
         .order_by(ShiftSessionModel.opened_at.desc())
         .first()
     )
+    opened_at_override = None
+    if shift:
+        today_local = _utc_to_local_date(datetime.utcnow())
+        if _utc_to_local_date(shift.opened_at) < today_local:
+            # Close yesterday's (or older) forgotten shift at local midnight so daily totals reset.
+            today_start_utc = _local_midnight_utc(today_local)
+            shift.closed_at = today_start_utc - timedelta(microseconds=1)
+            shift.is_closed = True
+            metrics = _calculate_shift_metrics(shift, db)
+            shift.expected_cash = metrics["expected_cash"]
+            shift.actual_cash = None
+            shift.discrepancy = None
+            db.commit()
+            shift = None
+            opened_at_override = today_start_utc
+
     if not shift:
         last_shift = (
             db.query(ShiftSessionModel)
-            .order_by(ShiftSessionModel.closed_at.desc(), ShiftSessionModel.opened_at.desc())
+            .order_by(ShiftSessionModel.shift_number.desc(), ShiftSessionModel.z_seq.desc())
             .first()
         )
         next_shift_num = (last_shift.shift_number + 1) if last_shift else 1
@@ -119,7 +147,7 @@ def _get_or_create_current_shift(db: Session) -> ShiftSessionModel:
         shift = ShiftSessionModel(
             id=str(uuid.uuid4()),
             shift_number=next_shift_num,
-            opened_at=datetime.utcnow(),
+            opened_at=opened_at_override or datetime.utcnow(),
             opening_cash=0.0,
             expected_cash=0.0,
             is_closed=False,

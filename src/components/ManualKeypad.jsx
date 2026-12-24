@@ -359,7 +359,7 @@ export default function ManualKeypad({
         />
 
         {/* Shift Quick Stats Mini-Widget Card */}
-        {shiftWidgetPosition !== 'bottom_presets' && (
+        {shiftWidgetPosition !== 'bottom_presets' && shiftWidgetPosition !== 'hidden' && (
           <ShiftStatsWidget
             shift={shift}
             unsent={unsent}

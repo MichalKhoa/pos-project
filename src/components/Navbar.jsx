@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useLayoutEffect } from 'react';
-import { ShoppingBag, History, Settings, Clock, Tag, Package, Lock, AlertTriangle, Power, BarChart3, Printer, Type, Wrench } from 'lucide-react';
+import { ShoppingBag, History, Settings, Clock, Tag, Package, Lock, AlertTriangle, Power, BarChart3, Printer, Type, Wrench, Maximize2 } from 'lucide-react';
 import voltflowLogo from '../assets/voltflow_logo_icon_nobg.png';
 import { useTranslation } from '../i18n/LanguageContext.jsx';
 import { useStoreConfig } from '../context/StoreConfigContext.jsx';
@@ -7,6 +7,7 @@ import LanguageSelector from './LanguageSelector.jsx';
 import CashDrawerIcon from './CashDrawerIcon';
 import { getApiHost } from '../api/posApi';
 import HelpButton from './help/HelpButton.jsx';
+import { useTauri } from '../hooks/useTauri.js';
 
 const FONT_SIZE_LABELS = {
   sm: 'S',
@@ -34,6 +35,7 @@ function Navbar({
   onPrintDailySummary
 }) {
   const { t, language } = useTranslation();
+  const { toggleFullscreen } = useTauri();
   const {
     fontSize,
     cycleFontSize,
@@ -435,6 +437,17 @@ function Navbar({
           })()}
 
           <div className="nav-tool-divider" />
+
+          {/* Fullscreen Toggle Button */}
+          <button
+            type="button"
+            className="nav-tool-btn"
+            onClick={toggleFullscreen}
+            title={t('nav.toggle_fullscreen')}
+            aria-label={t('nav.toggle_fullscreen')}
+          >
+            <Maximize2 size={15} />
+          </button>
 
           {/* Turn Off / Shutdown Button */}
           <button

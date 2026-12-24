@@ -47,8 +47,15 @@ if !errorlevel! neq 0 (
     )
 )
 
-if not exist "node_modules\.bin\tauri.cmd" (
-    echo [INFO] Installing Node.js dependencies and Tauri CLI...
+set "NEED_NPM_INSTALL=0"
+if not exist "node_modules\.bin\tauri.cmd" set "NEED_NPM_INSTALL=1"
+if not exist "node_modules\.package-lock.json" set "NEED_NPM_INSTALL=1"
+if "!NEED_NPM_INSTALL!"=="0" (
+    node -e "const fs=require('fs'),p=require('./package.json'),l=fs.existsSync('./package-lock.json')?require('./package-lock.json').packages:null,i=require('./node_modules/.package-lock.json').packages;const deps=Object.assign({},p.dependencies,p.devDependencies);for(const k of Object.keys(deps)){if(fs.existsSync('node_modules/'+k+'/package.json')===false)process.exit(1);}if(l){for(const k of Object.keys(l)){if(k.startsWith('node_modules/')&&Boolean(l[k].optional)===false){if(i[k]&&i[k].version===l[k].version)continue;process.exit(1);}}}"
+    if !errorlevel! neq 0 set "NEED_NPM_INSTALL=1"
+)
+if "!NEED_NPM_INSTALL!"=="1" (
+    echo [INFO] Installing/syncing Node.js dependencies and Tauri CLI...
     call npm install
     if !errorlevel! neq 0 (
         echo [ERROR] Failed to install Node.js dependencies.

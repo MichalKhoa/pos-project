@@ -2,7 +2,7 @@ import unittest
 import sys
 import os
 import uuid
-from datetime import datetime
+from datetime import datetime, timedelta
 from fastapi.testclient import TestClient
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
@@ -224,6 +224,35 @@ class TestCashManagement(unittest.TestCase):
         })
         self.assertEqual(z_res.status_code, 200)
         self.assertTrue(z_res.json()['success'])
+
+    def test_stale_shift_auto_closes_on_new_day(self):
+        # 1. Ensure an active shift exists, then backdate its opened_at to 2 days ago
+        res = self.client.get('/api/v1/cash/current-shift')
+        self.assertEqual(res.status_code, 200)
+        old_shift_data = res.json()
+        old_id = old_shift_data['id']
+        old_num = old_shift_data['shift_number']
+
+        old_row = self.db.query(ShiftSessionModel).filter(ShiftSessionModel.id == old_id).first()
+        old_row.opened_at = datetime.utcnow() - timedelta(days=2)
+        self.db.commit()
+
+        # 2. Fetching current-shift on a new day auto-closes the stale shift and opens a fresh one
+        new_res = self.client.get('/api/v1/cash/current-shift')
+        self.assertEqual(new_res.status_code, 200)
+        new_shift = new_res.json()
+        self.assertNotEqual(new_shift['id'], old_id)
+        self.assertEqual(new_shift['shift_number'], old_num + 1)
+        self.assertFalse(new_shift['is_closed'])
+        self.assertEqual(new_shift['receipts_count'], 0)
+        self.assertAlmostEqual(new_shift['total_revenue'], 0.0, places=2)
+
+        self.db.expire_all()
+        closed_row = self.db.query(ShiftSessionModel).filter(ShiftSessionModel.id == old_id).first()
+        self.assertTrue(closed_row.is_closed)
+        self.assertIsNotNone(closed_row.closed_at)
+        self.assertIsNone(closed_row.actual_cash)
+        self.assertIsNone(closed_row.discrepancy)
 
 
 if __name__ == '__main__':

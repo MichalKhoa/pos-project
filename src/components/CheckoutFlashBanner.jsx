@@ -21,9 +21,19 @@ export default function CheckoutFlashBanner({ flashBanner, onDismiss, change = n
   }, [flashBanner, onDismiss]);
 
   const showChange = change !== null && change > 0;
+
+  useEffect(() => {
+    if (!showChange) return;
+    const timer = setTimeout(() => {
+      if (onDismissChange) {
+        onDismissChange();
+      }
+    }, 30000);
+    return () => clearTimeout(timer);
+  }, [showChange, change, onDismissChange]);
+
   if (!flashBanner && !showChange) return null;
 
-  // Change has no timer: the cashier may still be counting coins.
   const changeCard = showChange && (
     <button type="button" className="change-due-card" onClick={onDismissChange} title={t('common.close')}>
       <Banknote size={34} style={{ flexShrink: 0 }} />

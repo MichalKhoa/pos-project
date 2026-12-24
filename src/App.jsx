@@ -1119,7 +1119,7 @@ export default function App() {
                       />
                     </div>
                   </div>
-                  {(storeConfig?.shiftWidgetPosition === 'bottom_presets' || (isTwoColumn && storeConfig?.shiftWidgetPosition !== 'under_cart')) && (
+                  {storeConfig?.shiftWidgetPosition !== 'hidden' && (storeConfig?.shiftWidgetPosition === 'bottom_presets' || (isTwoColumn && storeConfig?.shiftWidgetPosition !== 'under_cart')) && (
                     <ShiftStatsWidget
                       variant="slim"
                       shift={currentShift}

@@ -49,7 +49,7 @@ describe('CheckoutFlashBanner (F-011)', () => {
     expect(screen.getByText('3.50 Kč')).toBeInTheDocument();
   });
 
-  it('keeps the change to hand back on screen after the banner timer, until tapped (#0025)', () => {
+  it('keeps the change to hand back on screen after the banner timer, and auto-dismisses after 30s', () => {
     vi.useFakeTimers();
     try {
       const onDismissChange = vi.fn();
@@ -58,10 +58,15 @@ describe('CheckoutFlashBanner (F-011)', () => {
           <CheckoutFlashBanner flashBanner={null} onDismiss={vi.fn()} change={152} onDismissChange={onDismissChange} />
         </LanguageProvider>
       );
-      vi.advanceTimersByTime(60000);
+      vi.advanceTimersByTime(29999);
       expect(screen.getByText('152.00 Kč')).toBeInTheDocument();
+      expect(onDismissChange).not.toHaveBeenCalled();
+
       fireEvent.click(screen.getByText('152.00 Kč'));
-      expect(onDismissChange).toHaveBeenCalled();
+      expect(onDismissChange).toHaveBeenCalledTimes(1);
+
+      vi.advanceTimersByTime(1);
+      expect(onDismissChange).toHaveBeenCalledTimes(2);
     } finally {
       vi.useRealTimers();
     }

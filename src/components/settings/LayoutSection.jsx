@@ -685,6 +685,7 @@ export default function LayoutSection({
 
           <div className="settings-segmented-group" style={{ flexWrap: 'wrap' }}>
             {[
+              { id: 'hidden', label: t('settings.shift_widget_pos_hidden') || 'Skrytý' },
               { id: 'bottom_presets', label: t('settings.shift_widget_pos_presets') || 'Pod sortimentem' },
               { id: 'under_cart', label: t('settings.shift_widget_pos_cart') || 'Pod košíkem' },
               { id: 'keypad', label: t('settings.shift_widget_pos_keypad') || 'Na klávesnici' }
@@ -692,7 +693,7 @@ export default function LayoutSection({
               <button
                 key={pos.id}
                 type="button"
-                className={`settings-segmented-btn ${(config.shiftWidgetPosition || 'bottom_presets') === pos.id ? 'active' : ''}`}
+                className={`settings-segmented-btn ${(config.shiftWidgetPosition || 'hidden') === pos.id ? 'active' : ''}`}
                 onClick={() => {
                   handleUpdate({ shiftWidgetPosition: pos.id });
                   try {

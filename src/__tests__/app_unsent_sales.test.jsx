@@ -144,6 +144,7 @@ describe('sale that the server did not store (F-001 part 2, F-014)', () => {
   });
 
   it('the shift widget shows the server numbers and refreshes them after the sale is stored', async () => {
+    localStorage.setItem('voltflow_pos_config', JSON.stringify({ shiftWidgetPosition: 'bottom_presets' }));
     const posApi = await import('../api/posApi');
     posApi.getCurrentShift.mockResolvedValue({ receipts_count: 0, total_revenue: 0, total_cash_sales: 0, card_sales: 0 });
     renderAppWithProviders();
