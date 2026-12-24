@@ -50,14 +50,31 @@ class TestBackendHardening(unittest.TestCase):
         store_config = {"printerPaperWidth": "80", "storeName": "Test POS"}
         sale_data = {"receiptNumber": "2026-TEST01", "totalAmount": 100.0, "paymentMethod": "CASH"}
 
-        # Verify lock is acquired cleanly
+        # Verify lock is acquired cleanly and stays simulated (never touches hardware/win32print)
         res = service.print_receipt(sale_data, store_config)
         self.assertTrue(res["success"])
-        self.assertIn(res["status"], ["PRINTED", "SIMULATED"])
+        self.assertEqual(res["status"], "SIMULATED")
+        self.assertFalse(res["physical"])
 
         drawer_res = service.open_cash_drawer()
         self.assertTrue(drawer_res["success"])
-        self.assertIn(drawer_res["status"], ["OPENED", "SIMULATED"])
+        self.assertEqual(drawer_res["status"], "SIMULATED")
+        self.assertFalse(drawer_res["physical"])
+
+    def test_open_cash_drawer_never_uses_win32print_during_tests(self):
+        """Regression: even on a non-DUMMY interface, unittest must simulate the drawer kick."""
+        from unittest.mock import MagicMock, patch
+        import sys
+
+        fake_win32print = MagicMock()
+        service = ESCPOSPrinterService(interface_type="WIN32", address="Fake POS Printer")
+        with patch.dict(sys.modules, {"win32print": fake_win32print}):
+            drawer_res = service.open_cash_drawer()
+
+        self.assertTrue(drawer_res["success"])
+        self.assertEqual(drawer_res["status"], "SIMULATED")
+        self.assertFalse(drawer_res["physical"])
+        fake_win32print.OpenPrinter.assert_not_called()
 
     def test_sales_history_pagination_and_filtering(self):
         """Test GET /api/v1/sales pagination, date filtering, and X-Total-Count header."""

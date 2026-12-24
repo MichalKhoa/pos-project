@@ -590,6 +590,16 @@ class ESCPOSPrinterService:
         self.interface_type = interface_type.upper()
         self.address = address
 
+    def _is_simulated(self) -> bool:
+        """Returns True when hardware I/O must be skipped (dummy interface, test env, or unittest)."""
+        if self.interface_type in ["DUMMY", "SIMULATED", "VIRTUAL", "NONE", "BROWSER"]:
+            return True
+        if os.environ.get("POS_SIMULATE_PRINT") == "1" or os.environ.get("TESTING") == "1":
+            return True
+        if "unittest" in sys.modules and not os.environ.get("FORCE_HARDWARE_PRINT"):
+            return True
+        return False
+
     def _get_printer_device(self, job_name: str = "VoltFlow_POS_Job"):
         """
         Resolves, instantiates, and opens the physical ESC/POS hardware printer device.
@@ -597,11 +607,7 @@ class ESCPOSPrinterService:
         USB direct devices, Network IP (port 9100), and Serial COM ports.
         Returns opened printer device or None if in dummy/test mode or device unavailable.
         """
-        if self.interface_type in ["DUMMY", "SIMULATED", "VIRTUAL", "NONE", "BROWSER"]:
-            return None
-        if os.environ.get("POS_SIMULATE_PRINT") == "1" or os.environ.get("TESTING") == "1":
-            return None
-        if "unittest" in sys.modules and not os.environ.get("FORCE_HARDWARE_PRINT"):
+        if self._is_simulated():
             return None
 
         printer = None
@@ -1711,7 +1717,7 @@ class ESCPOSPrinterService:
                         pass
 
             # Direct Windows spooler pulse fallback if escpos device was unavailable
-            if os.name == 'nt':
+            if os.name == 'nt' and not self._is_simulated():
                 try:
                     import win32print
                     target_name = self.address
