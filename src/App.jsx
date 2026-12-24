@@ -487,6 +487,7 @@ export default function App() {
           // Sync highest receipt sequence number to localStorage
           const currentYear = new Date().getFullYear().toString();
           const yearPrefix = `${currentYear}-`;
+          const seqKey = `last_receipt_seq_${currentYear}`;
           let maxSeq = 0;
           for (const bs of backendSales) {
             if (bs.receiptNumber && bs.receiptNumber.startsWith(yearPrefix)) {
@@ -495,9 +496,9 @@ export default function App() {
             }
           }
           if (maxSeq > 0) {
-            const currentStoredSeq = parseInt(getStorageItem('last_receipt_seq', '0'), 10) || 0;
+            const currentStoredSeq = parseInt(getStorageItem(seqKey, '0'), 10) || 0;
             if (maxSeq > currentStoredSeq) {
-              setStorageItem('last_receipt_seq', String(maxSeq));
+              setStorageItem(seqKey, String(maxSeq));
             }
           }
 
@@ -859,7 +860,8 @@ export default function App() {
 
     const currentYear = new Date().getFullYear().toString();
     const yearPrefix = `${currentYear}-`;
-    let maxSeq = parseInt(getStorageItem('last_receipt_seq', '0'), 10) || 0;
+    const seqKey = `last_receipt_seq_${currentYear}`;
+    let maxSeq = parseInt(getStorageItem(seqKey, '0'), 10) || 0;
     for (const s of salesHistory) {
       if (s.receiptNumber && s.receiptNumber.startsWith(yearPrefix)) {
         const num = parseInt(s.receiptNumber.slice(yearPrefix.length), 10);
@@ -867,8 +869,8 @@ export default function App() {
       }
     }
     const nextSeq = maxSeq + 1;
-    setStorageItem('last_receipt_seq', String(nextSeq));
-    const nextReceiptNum = `${currentYear}-${nextSeq.toString().padStart(6, '0')}`;
+    setStorageItem(seqKey, String(nextSeq));
+    const nextReceiptNum = `${currentYear}-${nextSeq.toString().padStart(7, '0')}`;
 
     const { sale: newSale, finalGrandTotal } = buildSalePayload({
       id: `sale-${Date.now()}`,
@@ -905,8 +907,8 @@ export default function App() {
         if (assignedRn && assignedRn.startsWith(yearPrefix)) {
           const num = parseInt(assignedRn.slice(yearPrefix.length), 10);
           if (!isNaN(num)) {
-            const curSeq = parseInt(getStorageItem('last_receipt_seq', '0'), 10) || 0;
-            if (num > curSeq) setStorageItem('last_receipt_seq', String(num));
+            const curSeq = parseInt(getStorageItem(seqKey, '0'), 10) || 0;
+            if (num > curSeq) setStorageItem(seqKey, String(num));
           }
         }
         const enrichedSale = normalizeSale(applySendResult(pendingSale, backendRes));
